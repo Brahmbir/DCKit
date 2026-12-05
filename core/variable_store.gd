@@ -11,45 +11,14 @@ var _vars: Dictionary = { }
 
 #region Read
 ## Exactly what is stored: a plain value, a Callable, or a Deferred.
-## Used by the executor, which resolves live values itself.
-func get_value_raw(key: String) -> Variant:
-	return _vars.get(key) # null if absent
-
-
-## Real type back. Sync only: a Callable is called, a Deferred needs the
-## executor (ctx.resolve_var / DCKit.resolve_var) and returns the fallback.
-func get_value(key: String, fallback: Variant = null) -> Variant:
-	if not _vars.has(key):
-		return fallback
-	var v: Variant = _vars[key]
-	if v is Callable:
-		return v.call() if v.is_valid() else fallback
-	if v is Deferred:
-		return fallback
-	return v
-
-
-## get_value(), but only if it is of the wanted TYPE_* — otherwise fallback.
-func get_typed(key: String, type: int, fallback: Variant = null) -> Variant:
-	var v: Variant = get_value(key, null)
-	if v == null or typeof(v) != type:
-		return fallback
-	return v
+## Internal (the executor resolves it). Only meaningful after has():
+## null can mean "absent" or "stored null".
+func get_stored(key: String) -> Variant:
+	return _vars.get(key)
 
 
 func has(key: String) -> bool:
 	return _vars.has(key)
-
-
-## True for a Callable or a Deferred (static, plain values are false).
-func is_live(key: String) -> bool:
-	var v: Variant = _vars.get(key)
-	return v is Callable or v is Deferred
-
-
-## True only for a var.setd expression (needs the executor to resolve).
-func is_deferred(key: String) -> bool:
-	return _vars.get(key) is Deferred
 
 
 ## Copy of everything stored, unresolved.

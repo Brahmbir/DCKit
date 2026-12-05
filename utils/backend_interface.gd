@@ -2,6 +2,9 @@ extends RefCounted
 
 const UI_HOST_INTERFACE = preload("./ui_interface.gd")
 
+@warning_ignore("unused_signal")
+signal var_read_failed(key: String, message: String)
+
 
 func init_ui() -> UI_HOST_INTERFACE:
 	return null
@@ -88,26 +91,6 @@ func unlock_command(p_name: String) -> void:
 	return
 
 
-func get_var_value_raw(key: String) -> Variant:
-	return null
-
-
-func get_var_value(key: String, fallback: Variant = null) -> Variant:
-	return null
-
-
-func get_typed_var(key: String, type: int, fallback: Variant = null) -> Variant:
-	return null
-
-
-func is_var_live(key: String) -> bool:
-	return false
-
-
-func is_var_deferred(key: String) -> bool:
-	return false
-
-
 func set_var(key: String, value: Variant) -> bool:
 	return false
 
@@ -122,6 +105,14 @@ func delete_var(key: String) -> bool:
 
 func get_var_keys() -> Array:
 	return []
+
+
+func get_var(_key: String, default: Variant = null) -> Variant:
+	return default
+
+
+func require_var(_key: String) -> Variant:
+	return null
 
 
 func resolve_var(key: String) -> DCResult:

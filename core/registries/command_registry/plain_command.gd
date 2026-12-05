@@ -99,6 +99,8 @@ static func _method_info(fn: Callable) -> Dictionary:
 
 static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResult:
 	var raw = v
+	if raw == null and type != TYPE_NIL and type != TYPE_OBJECT:
+		return DCResult.fail("expected %s, got null." % type_string(type))
 	match type:
 		TYPE_NIL, TYPE_OBJECT:
 			return DCResult.ok(raw)

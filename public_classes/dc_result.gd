@@ -77,10 +77,18 @@ func full_message() -> String:
 	return "%s: %s" % [_source, message]
 
 
+## Console text for a real null (done() has no value and prints nothing).
+const NULL_TEXT := "null"
+
+
 func log_text() -> String:
 	if not success:
 		return full_message()
-	return message if not message.is_empty() else text()
+	if not message.is_empty():
+		return message
+	if has_value and value == null:
+		return NULL_TEXT
+	return text()
 
 
 ## Executor only. First stamp wins, so a failure bubbling up through outer commands keeps its origin.

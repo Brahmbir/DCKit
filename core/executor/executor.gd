@@ -385,7 +385,7 @@ func _resolve_variable(
 			return DCResult.from_literal("")
 		return DCResult.fail("Variable '$%s' is not defined." % node.name)
 
-	var value = _vars.get_value_raw(node.name)
+	var value = _vars.get_stored(node.name)
 	if value is Callable and not value.is_valid():
 		return DCResult.fail(
 			"Variable '$%s' is bound to a function that no longer exists." % node.name
@@ -427,8 +427,6 @@ func _resolve_stored(
 
 # String stays a literal (as before); anything else keeps its real type.
 func _wrap_value(value) -> DCResult:
-	if value == null:
-		return DCResult.from_literal("")
 	if value is String:
 		return DCResult.from_literal(value)
 	return DCResult.ok(value)

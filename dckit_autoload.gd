@@ -1,6 +1,8 @@
 extends Node
 
 signal console_visibility_changed(is_open: bool)
+## A get_var() read failed (broken binding or failing expression).
+signal var_read_failed(key: String, message: String)
 
 const BackendInterface = preload("./utils/backend_interface.gd")
 
@@ -34,6 +36,7 @@ func _init() -> void:
 		push_error("DCKit: backend instantiation returned null.")
 		return
 
+	_backend.var_read_failed.connect(var_read_failed.emit)
 	_dc_kit_ui = _backend.init_ui()
 	if _dc_kit_ui:
 		_dc_kit_ui.console_visibility_changed.connect(console_visibility_changed.emit)
@@ -173,34 +176,19 @@ func set_var(key: String, value: Variant) -> bool:
 	return _backend.set_var(key, value)
 
 
-func get_var_value_raw(key: String) -> Variant:
+## The value of a variable (static, live or lazy). Use `await`.
+## Missing or empty: `default`. A failed read: `default` plus one warning.
+func get_var(key: String, default: Variant = null) -> Variant:
+	if _guard():
+		return default
+	return await _backend.get_var(key, default)
+
+
+## Like get_var, but a missing or failing variable is an error (returns null). Use `await`.
+func require_var(key: String) -> Variant:
 	if _guard():
 		return null
-	return _backend.get_var_value_raw(key)
-
-
-func get_var_value(key: String, fallback: Variant = null) -> Variant:
-	if _guard():
-		return fallback
-	return _backend.get_var_value(key, fallback)
-
-
-func get_typed_var(key: String, type: int, fallback: Variant = null) -> Variant:
-	if _guard():
-		return fallback
-	return _backend.get_typed_var(key, type, fallback)
-
-
-func is_var_live(key: String) -> bool:
-	if _guard():
-		return false
-	return _backend.is_var_live(key)
-
-
-func is_var_deferred(key: String) -> bool:
-	if _guard():
-		return false
-	return _backend.is_var_deferred(key)
+	return await _backend.require_var(key)
 
 
 func has_var(key: String) -> bool:

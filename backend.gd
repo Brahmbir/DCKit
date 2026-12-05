@@ -188,23 +188,10 @@ func log_help(msg: String, details: String = "") -> void:
 
 
 #region Variable store API
-func get_var_value_raw(key: String) -> Variant:
-	return _var_store.get_value_raw(key)
-
-
-func get_typed_var(key: String, type: int, fallback: Variant = null) -> Variant:
-	return _var_store.get_typed(key, type, fallback)
-
-
-func is_var_live(key: String) -> bool:
-	return _var_store.is_live(key)
-
-
-func is_var_deferred(key: String) -> bool:
-	return _var_store.is_deferred(key)
-
+var _read_warned: Dictionary = { } # key -> last failure message already warned about
 
 func set_var(key: String, value: Variant) -> bool:
+	_read_warned.erase(key)
 	return _var_store.set_value(key, value).ok
 
 
@@ -213,6 +200,7 @@ func has_var(key: String) -> bool:
 
 
 func delete_var(key: String) -> bool:
+	_read_warned.erase(key)
 	return _var_store.delete(key)
 
 
@@ -220,15 +208,46 @@ func get_var_keys() -> Array:
 	return _var_store.get_keys()
 
 
-func get_var_value(key: String, fallback: Variant = null) -> Variant:
-	if _var_store.is_deferred(key):
-		_tracer.warn("get_var('%s') is a deferred variable, use 'await DCKit.resolve_var()'." % key)
-		return fallback
-	return _var_store.get_value(key, fallback)
-
-
 func resolve_var(key: String) -> DCResult:
 	return await _executor.resolve_var(key)
+
+
+## The value of a variable, whatever its kind (static, live or lazy).
+## Missing, or a lazy command with no value: `default`.
+## A failed read (broken binding, failing expression): `default`, plus one warning.
+## A stored null is a real null and is returned as it is.
+func get_var(key: String, default: Variant = null) -> Variant:
+	if not _var_store.has(key):
+		_read_warned.erase(key)
+		return default
+	var r: DCResult = await resolve_var(key)
+	if not r.success:
+		_report_read_failure(key, r.full_message())
+		return default
+	_read_warned.erase(key)
+	if not r.has_value:
+		return default
+	return r.value
+
+
+## Strict twin of get_var: a missing or failing variable is an error (and returns null).
+func require_var(key: String) -> Variant:
+	if not _var_store.has(key):
+		push_error("DCKit: variable '%s' is not defined." % key)
+		return null
+	var r: DCResult = await resolve_var(key)
+	if not r.success:
+		push_error("DCKit: variable '%s': %s" % [key, r.full_message()])
+		return null
+	return r.value
+
+
+func _report_read_failure(key: String, message: String) -> void:
+	var_read_failed.emit(key, message)
+	if _read_warned.get(key, "") == message:
+		return # one warning per variable and message, not one per read
+	_read_warned[key] = message
+	_tracer.warn("get_var('%s') failed: %s" % [key, message])
 #endregion
 
 
