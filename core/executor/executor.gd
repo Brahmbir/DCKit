@@ -50,6 +50,7 @@ signal state_changed
 
 const Profiler := preload("./profiler.gd")
 const Detail := _DCKitNS.Executor.StateTracker.Detail
+const Spec := _DCKitNS.Registries.Spec
 
 # Bare literals in [] and {} become int / float / bool / null (quoted text stays a String).
 const INFER_COLLECTION_LITERALS := true
@@ -562,7 +563,7 @@ func _enforce(r: DCResult, def: DCDefinition, index: int) -> DCResult:
 	var p = def.params[mini(index, def.params.size() - 1)]
 	if not r.has_value and not p.is_block:
 		return DCResult.fail("argument %d (%s): the command returned no value." % [index, p.name])
-	var err := DCSpec.check(r.value, p.spec)
+	var err := Spec.check(r.value, p.spec)
 	return r if err.is_empty() else DCResult.fail("argument %d (%s): %s" % [index, p.name, err])
 
 

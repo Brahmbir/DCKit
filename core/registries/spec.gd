@@ -1,4 +1,3 @@
-class_name DCSpec
 extends RefCounted
 ## A spec is a plain Dictionary describing one value. Every key is optional:
 ##   what it is      type  items  fields  choices
@@ -85,30 +84,17 @@ static func key_of(info: Dictionary, obj: Object = null) -> Dictionary:
 	return element(parts[0], obj) if parts.size() == 2 else { }
 
 
-## An array whose items follow `item` (a spec or shorthand); `rules` adds unique / min / max / validate / suggest ...
-static func as_array(item: Variant = null, rules: Variant = null) -> Dictionary:
-	var out := { }
-	if item != null:
-		out["items"] = normalize(item)
-	return merge(out, normalize(rules))
-
-
-## A dictionary with named `fields` ("key!" required, "key?" optional, "*" any other key); `rules` as above.
-static func as_dictionary(fields: Dictionary = { }, rules: Variant = null) -> Dictionary:
-	return merge({ "fields": normalize({ "fields": fields }).get("fields", { }) }, normalize(rules))
-
-
-## An enum: a GDScript enum or { name: value } Dictionary, an Array of names, or a hint string "A,B:5,C".
-static func as_enum(source: Variant) -> Dictionary:
-	var choices := { }
+static func choices_of(source: Variant) -> Dictionary:
 	if source is Dictionary:
-		choices = source
-	elif source is Array or source is PackedStringArray:
+		return source
+	if source is Array or source is PackedStringArray:
+		var names := { }
 		for n in source:
-			choices[str(n)] = str(n)
-	elif source is String:
-		choices = parse_enum(source)
-	return normalize({ "choices": choices })
+			names[str(n)] = str(n)
+		return names
+	if source is String:
+		return parse_enum(source)
+	return { }
 #endregion
 
 
@@ -309,6 +295,8 @@ static func normalize(raw: Variant) -> Dictionary:
 		return { "suggest": Array(raw) }
 	if raw is int:
 		return { "type": raw }
+	if raw is Object and raw.get("spec") is Dictionary:
+		return raw.get("spec")
 	if raw is Dictionary:
 		return _clean(raw)
 	push_error(

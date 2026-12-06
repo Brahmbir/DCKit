@@ -6,6 +6,8 @@ const Nodes := _DCKitNS.Analyzer.Nodes
 const Diagnostic := DCAnalysisResult.Diagnostic
 const Scope := DCAnalysisResult.Scope
 
+const Spec := _DCKitNS.Registries.Spec
+
 const MAX_DIAGNOSTICS := 100
 const FAR := 1 << 30
 
@@ -284,7 +286,7 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 				continue
 			var key: String = e.key.value
 			present[key] = true
-			var field = DCSpec.field_of(fields, key)
+			var field = Spec.field_of(fields, key)
 			if field == null:
 				if not fields.is_empty():
 					var names: Array = fields.keys().map(
@@ -334,8 +336,8 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 	elif n is Nodes.StringNode:
 		if spec.has("choices"):
 			var names: Array = spec["choices"].keys().map(str)
-			var typed := DCSpec._typed(n.value, spec)
-			if not DCSpec._in_choices(typed, spec["choices"]):
+			var typed := Spec._typed(n.value, spec)
+			if not Spec._in_choices(typed, spec["choices"]):
 				var d := _diag(
 					"Expected one of: %s." % ", ".join(PackedStringArray(names)),
 					n.start_pos,
@@ -356,7 +358,7 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 		for k in ["type", "min", "max"]: #INFO "validate" is runtime only
 			if spec.has(k):
 				rules[k] = spec[k]
-		var err := DCSpec.check(n.value, rules)
+		var err := Spec.check(n.value, rules)
 		if not err.is_empty():
 			out.append(
 				_diag(

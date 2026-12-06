@@ -141,34 +141,146 @@ class Param extends RefCounted:
 		name = p_name
 		_spec = Spec.normalize(p_spec)
 
+	## Inside Param.dictionary(): this field must be present.
+	var is_required := false
+
 	## name → value. Input matching a key resolves to its value before type coercion.
-	var choices: Dictionary = { }
+	var choices: Dictionary:
+		get:
+			return _spec.get("choices", { })
+		set(value):
+			_spec["choices"] = value
 
 
-	## Marks this param as an enum and suggests its keys.
-	func enum_of(source: Dictionary) -> Param:
-		choices = source
-		return suggest(source.keys())
+	static func scalar(name := ""):
+		return ScalarParam.new(name)
 
 
-	## Sets the param's BBCode description.
-	func describe(text: String) -> Param:
+	static func array(item: Variant = null, name := ""):
+		return ArrayParam.new(item, name)
+
+
+	static func dictionary(fields: Dictionary = { }, name := ""):
+		return DictionaryParam.new(fields, name)
+
+
+	## An enum: a GDScript enum or { name: value } Dictionary, an Array of names, or "A,B:5,C".
+	func enum_of(source: Variant):
+		choices = Spec.choices_of(source)
+		return self
+
+
+	func describe(text: String):
 		description = BbCodeUtils.close_bbcode(text)
 		return self
 
 
 	## Adds to the spec. Array / Callable → suggestions, TYPE_* → type, Dictionary → a full spec.
-	func suggest(source: Variant) -> Param:
+	func suggest(source: Variant):
 		_spec = Spec.merge(_spec, Spec.normalize(source))
 		return self
 
 
-	## Marks this param as consuming all remaining tokens.
-	func rest() -> Param:
+	func required():
+		is_required = true
+		return self
+
+
+	func rest():
 		is_rest = true
 		return self
 
 
-	func block() -> Param:
+	func block():
 		is_block = true
+		return self
+
+
+class ScalarParam extends Param:
+	func typed(type: int, hint: int = PROPERTY_HINT_NONE, hint_string: String = ""):
+		_spec = Spec.merge(_spec, Spec.of(type, hint, hint_string))
+		return self
+
+
+	func limit(low: Variant = null, high: Variant = null):
+		if low != null:
+			_spec["min"] = low
+		if high != null:
+			_spec["max"] = high
+		return self
+
+
+	func validate(fn: Callable):
+		_spec["validate"] = fn
+		return self
+
+
+class ArrayParam extends Param:
+	func _init(item: Variant = null, p_name := "") -> void:
+		super(p_name)
+		if item != null:
+			_spec["items"] = Spec.normalize(item)
+
+
+	func unique():
+		_spec["unique"] = true
+		return self
+
+
+	func limit(min_items: Variant = null, max_items: Variant = null):
+		if min_items != null:
+			_spec["min"] = min_items
+		if max_items != null:
+			_spec["max"] = max_items
+		return self
+
+
+	func validate(fn: Callable):
+		_spec["validate"] = fn
+		return self
+
+
+	func enum_of(_source: Variant):
+		push_error("An array's enum belongs to its item: Param.array(Param.scalar().enum_of(...)).")
+		return self
+
+
+class DictionaryParam extends Param:
+	func _init(fields: Dictionary = { }, p_name := "") -> void:
+		super(p_name)
+		for key in fields:
+			field(key, fields[key])
+
+
+	func field(key: String, schema: Variant):
+		var name := key.trim_suffix("!").trim_suffix("?")
+		if key.ends_with("!") or (schema is Param and schema.is_required):
+			name += "!"
+		var fields: Dictionary = _spec.get("fields", { })
+		fields[name] = Spec.normalize(schema)
+		_spec["fields"] = fields
+		return self
+
+
+	func open(value: Variant = null):
+		return field("*", value)
+
+
+	func limit(min_keys: Variant = null, max_keys: Variant = null):
+		if min_keys != null:
+			_spec["min"] = min_keys
+		if max_keys != null:
+			_spec["max"] = max_keys
+		return self
+
+
+	func validate(fn: Callable):
+		_spec["validate"] = fn
+		return self
+
+
+	func enum_of(_source: Variant):
+		push_error(
+			"A dictionary's enum belongs to a field: Param.dictionary({ key = Param.scalar().enum_of(...) })."
+		)
 		return self

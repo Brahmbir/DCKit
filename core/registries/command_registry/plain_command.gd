@@ -19,7 +19,6 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 
 	var names: Array[String] = []
 	var types: Array[int] = []
-	var sigs: Array[Dictionary] = [] # what each signature already says (see DCSpec.from_property)
 	var key_sigs: Array[Dictionary] = []
 	var params: Array[DCDefinition.Param] = []
 	var obj := fn.get_object()
@@ -28,9 +27,8 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 		names.append(meta.get("name", "arg%d" % i))
 		types.append(meta.get("type", TYPE_NIL))
 		var p := DCDefinition.Param.new(names[i])
-		sigs.append(Spec.from_property(meta, obj))
+		p.spec = Spec.from_property(meta, obj)
 		key_sigs.append(Spec.key_of(meta, obj))
-		p.spec = sigs[i]
 		var found := _detect_enum(obj, meta)
 		if not found.is_empty():
 			p.enum_of(found)
@@ -50,7 +48,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 			if not r.success:
 				return r
 			var p: DCDefinition.Param = slots[i]
-			var c := _coerce(_lookup(r.value, p.choices), types[i], sigs[i], key_sigs[i])
+			var c := _coerce(_lookup(r.value, p.choices), types[i], p.spec, key_sigs[i])
 			if not c.success:
 				var hint := (
 					""
@@ -150,46 +148,50 @@ static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResu
 	return DCResult.fail("expected %s, got %s." % [type_string(type), type_string(typeof(raw))])
 
 
-# One item / value / key: an enum goes through its choices, anything else through its type.
+# One item / value / key, following its spec all the way down.
 static func _coerce_spec(v: Variant, spec: Dictionary) -> DCResult:
 	if spec.has("choices"):
 		return _coerce_enum(v, spec["choices"])
-	return _coerce(v, spec.get("type", TYPE_NIL))
+	if v is Array and spec.has("items"):
+		return _coerce_array(v, spec)
+	if v is Dictionary and spec.has("fields"):
+		return _coerce_dictionary(v, spec, { })
+	return _coerce(v, spec.get("type", TYPE_NIL), spec)
 
 
-# Array[T] parameters need a typed array: coerce every item, then build it.
 static func _coerce_array(raw: Array, sig: Dictionary) -> DCResult:
 	var item: Dictionary = sig.get("items", { })
-	var item_t: int = item.get("type", TYPE_NIL)
-	if item_t <= TYPE_NIL:
+	if item.is_empty():
 		return DCResult.ok(raw)
+	var item_t: int = item.get("type", TYPE_NIL)
 	var out: Array = []
 	for i in raw.size():
 		var c := _coerce_spec(raw[i], item)
 		if not c.success:
 			return DCResult.fail("item %d %s" % [i, c.message])
 		out.append(c.value)
-	return DCResult.ok(Array(out, item_t, &"", null))
+	return DCResult.ok(Array(out, item_t, &"", null) if item_t > TYPE_NIL else out)
 
 
-# Dictionary[K, V] parameters likewise.
 static func _coerce_dictionary(raw: Dictionary, sig: Dictionary, key_sig: Dictionary) -> DCResult:
-	var value_spec: Dictionary = sig.get("fields", { }).get("*", { })
-	var key_t: int = key_sig.get("type", TYPE_NIL)
-	var val_t: int = value_spec.get("type", TYPE_NIL)
-	if key_t <= TYPE_NIL or val_t <= TYPE_NIL:
+	var fields: Dictionary = sig.get("fields", { })
+	if fields.is_empty() and key_sig.is_empty():
 		return DCResult.ok(raw)
 	var out := { }
 	for k in raw:
 		var ck := _coerce_spec(k, key_sig)
-		var cv := _coerce_spec(raw[k], value_spec)
 		if not ck.success:
 			return DCResult.fail("key '%s' %s" % [k, ck.message])
+		var field = Spec.field_of(fields, str(k))
+		var cv := _coerce_spec(raw[k], field if field != null else { })
 		if not cv.success:
 			return DCResult.fail("value of '%s' %s" % [k, cv.message])
 		out[ck.value] = cv.value
-	return DCResult.ok(Dictionary(out, key_t, &"", null, val_t, &"", null))
-
+	var key_t: int = key_sig.get("type", TYPE_NIL)
+	var val_t: int = fields.get("*", { }).get("type", TYPE_NIL)
+	if fields.size() == 1 and fields.has("*") and key_t > TYPE_NIL and val_t > TYPE_NIL:
+		return DCResult.ok(Dictionary(out, key_t, &"", null, val_t, &"", null)) # Dictionary[K, V] signature
+	return DCResult.ok(out)
 
 static func _coerce_enum(v: Variant, choices: Dictionary) -> DCResult:
 	var raw = v
