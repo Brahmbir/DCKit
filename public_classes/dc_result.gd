@@ -1,10 +1,30 @@
+## What a command hands back.
+##
+## [b]value[/b] is the data: what scripts, variables and nested commands receive
+## ([code]$x = some_command[/code]). It can be any Variant, including large strings, arrays and
+## dictionaries.
+## [br][b]message[/b] is the display text: what the console prints on success when it is not empty.
+## It is written by the command author and may use BBCode.
+##
+## The console prints [code]message[/code] if there is one, otherwise the text form of
+## [code]value[/code]. It never prints both. A command that wants its data visible puts it in the
+## message too (formatted however suits it); a command that returns a large value and wants a quiet
+## log leaves the message short or empty.
+##
+## Log file: valid style tags in a message are stripped; links, images and tables are kept in a
+## plain text form; unknown bracket text such as [code][net][/code] is left as typed. A command
+## echo is always written exactly as typed.
+##
+## Failures use [code]message[/code] only (see [method fail]).
 class_name DCResult
 extends RefCounted
 
 var success: bool
 
+## The data handed to scripts and variables. Not printed when [member message] is set.
 var value: Variant
 
+## Display text for the console and log. Overrides printing [member value]. May contain BBCode.
 var message: String
 
 var literal: bool
