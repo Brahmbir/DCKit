@@ -92,6 +92,8 @@ func run(path: String, ctx: DCContext) -> DCResult:
 	while not file.eof_reached():
 		actual_line += 1
 		var raw_line := file.get_line()
+		if actual_line == 1 and raw_line.begins_with("\ufeff"):
+			raw_line = raw_line.substr(1) # UTF-8 BOM: not whitespace, it would end up in the command name
 		var cmd_line := raw_line.strip_edges()
 		if cmd_line.is_empty() or cmd_line.begins_with("#"):
 			continue

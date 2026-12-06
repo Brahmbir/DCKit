@@ -85,8 +85,11 @@ func _append_entry(entry: _DCKitNS.Core.Tracer.LogEntry) -> void:
 func _trim_if_needed() -> void:
 	if _label.get_paragraph_count() < max_lines:
 		return
-	for i in mini(trim_lines, max_lines):
-		_label.remove_paragraph(0)
+	# Every removal normally invalidates and reflows the whole label, which is a visible hitch for
+	# hundreds in a row. Skip that for all but the last one, so the label reflows once.
+	var count := mini(trim_lines, max_lines)
+	for i in count:
+		_label.remove_paragraph(0, i < count - 1)
 
 
 func _on_cleared() -> void:
