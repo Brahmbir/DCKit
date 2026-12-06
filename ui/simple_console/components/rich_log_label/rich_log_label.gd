@@ -37,6 +37,17 @@ func _enter_tree() -> void:
 	_attach()
 
 
+func _ready() -> void:
+	if not _label:
+		printerr("_label is null")
+		return
+
+	var menu := _label.get_menu()
+
+	menu.transient = true
+	menu.always_on_top = true
+	menu.transparent = false
+
 func _exit_tree() -> void:
 	_detach()
 
@@ -56,6 +67,7 @@ func _ensure_label() -> void:
 	_label.bbcode_enabled = true
 	_label.scroll_following = true
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_label.context_menu_enabled = true
 	_label.selection_enabled = true
 	_label.fit_content = false
 	_label.focus_mode = Control.FOCUS_ACCESSIBILITY
@@ -88,7 +100,11 @@ func _render_entry(entry: _DCKitNS.Core.Tracer.LogEntry) -> void:
 		_label.push_color(COLOR_MAP.get("muted", Color.WHITE))
 	if entry.level == "HELP":
 		_label.push_italics()
-	_render_body(entry.content)
+	# Commands are raw user input: shown exactly as typed, never parsed.
+	if entry.kind == "COMMAND":
+		_label.add_text(entry.content)
+	else:
+		_render_body(entry.content)
 
 
 func _render_body(text: String) -> void:

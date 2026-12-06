@@ -21,5 +21,6 @@ focus_mode = 2
 theme_type_variation = &"Looger_RichTextLabel"
 bbcode_enabled = true
 scroll_following = true
+context_menu_enabled = true
 vertical_alignment = 2
 selection_enabled = true

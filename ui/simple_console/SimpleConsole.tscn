@@ -36,7 +36,7 @@ bg_color = Color(0.043137256, 0.043137256, 0.043137256, 0.93333334)
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_dlema"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hfuff"]
-bg_color = Color(0.17641899, 0.17641914, 0.17641908, 1)
+bg_color = Color(0.10124103, 0.10124097, 0.101241015, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6u0a8"]
 
@@ -57,7 +57,34 @@ corner_detail = 1
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_s3qfw"]
 
-[sub_resource type="FontVariation" id="FontVariation_ooera"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_i8vlo"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.4, 0.4, 0.4, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1ug5i"]
+bg_color = Color(0.072842635, 0.072842635, 0.072842635, 1)
+
+[sub_resource type="SystemFont" id="SystemFont_0nc27"]
+font_names = PackedStringArray("Monospace")
+subpixel_positioning = 0
+
+[sub_resource type="FontVariation" id="FontVariation_lw504"]
+fallbacks = Array[Font]([SubResource("SystemFont_0nc27")])
+base_font = ExtResource("2_vwtn4")
+variation_opentype = {
+2003265652: 700
+}
+
+[sub_resource type="FontVariation" id="FontVariation_i8vlo"]
+base_font = ExtResource("2_0x88e")
+variation_opentype = {
+2003265652: 700
+}
+
+[sub_resource type="FontVariation" id="FontVariation_1ug5i"]
 base_font = ExtResource("2_0x88e")
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_0x88e"]
@@ -65,6 +92,9 @@ base_font = ExtResource("2_0x88e")
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_7jkh5"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_4jtcb"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_62p4c"]
+bg_color = Color(0.006466695, 0.0064666974, 0.0064666937, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4k44y"]
 content_margin_left = 4.0
@@ -89,10 +119,6 @@ expand_margin_top = 32.0
 expand_margin_right = 8.0
 expand_margin_bottom = 6.0
 
-[sub_resource type="SystemFont" id="SystemFont_0nc27"]
-font_names = PackedStringArray("Monospace")
-subpixel_positioning = 0
-
 [sub_resource type="FontVariation" id="FontVariation_l7cum"]
 fallbacks = Array[Font]([SubResource("SystemFont_0nc27")])
 base_font = ExtResource("2_vwtn4")
@@ -116,7 +142,7 @@ Button/styles/pressed = SubResource("StyleBoxEmpty_34r5h")
 Button/styles/pressed_mirrored = SubResource("StyleBoxEmpty_dlema")
 CMD_MarginContainer/base_type = &"MarginContainer"
 CMD_MarginContainer/constants/margin_top = 8
-ErrorList_PanelContainer/base_type = &"Black_PanelContainer"
+ErrorList_PanelContainer/base_type = &"PanelContainer"
 ErrorList_PanelContainer/styles/panel = SubResource("StyleBoxFlat_hfuff")
 HBoxContainer/constants/separation = 14
 HBoxContainer_LineEdit/constants/separation = 12
@@ -150,19 +176,20 @@ Looger_RichTextLabel/font_sizes/bold_italics_font_size = 20
 Looger_RichTextLabel/font_sizes/italics_font_size = 20
 Looger_RichTextLabel/font_sizes/mono_font_size = 20
 Looger_RichTextLabel/font_sizes/normal_font_size = 20
-Looger_RichTextLabel/fonts/bold_italics_font = SubResource("FontVariation_ooera")
-Looger_RichTextLabel/fonts/italics_font = SubResource("FontVariation_ooera")
 MarginContainer/constants/margin_bottom = 16
 MarginContainer/constants/margin_left = 16
 MarginContainer/constants/margin_right = 16
 MarginContainer/constants/margin_top = 16
+PopupMenu/styles/hover = SubResource("StyleBoxFlat_i8vlo")
+PopupMenu/styles/panel = SubResource("StyleBoxFlat_1ug5i")
 RichTextLabel/font_sizes/bold_font_size = 18
 RichTextLabel/font_sizes/bold_italics_font_size = 18
 RichTextLabel/font_sizes/italics_font_size = 18
 RichTextLabel/font_sizes/mono_font_size = 18
 RichTextLabel/font_sizes/normal_font_size = 18
-RichTextLabel/fonts/bold_italics_font = SubResource("FontVariation_ooera")
-RichTextLabel/fonts/italics_font = SubResource("FontVariation_ooera")
+RichTextLabel/fonts/bold_font = SubResource("FontVariation_lw504")
+RichTextLabel/fonts/bold_italics_font = SubResource("FontVariation_i8vlo")
+RichTextLabel/fonts/italics_font = SubResource("FontVariation_1ug5i")
 TextEdit/colors/caret_color = Color(0.8745098, 0.8745098, 0.8745098, 0.6862745)
 TextEdit/colors/current_line_color = Color(1, 1, 1, 0)
 TextEdit/colors/selection_color = Color(0.5019608, 0.5019608, 0.5019608, 0.4509804)
@@ -172,6 +199,11 @@ TextEdit/constants/outline_size = 2
 TextEdit/styles/focus = SubResource("StyleBoxEmpty_0x88e")
 TextEdit/styles/normal = SubResource("StyleBoxEmpty_7jkh5")
 TextEdit/styles/read_only = SubResource("StyleBoxEmpty_4jtcb")
+TooltipPanel/colors/title_color = Color(0, 0, 0, 1)
+TooltipPanel/colors/title_outline_modulate = Color(0, 0, 0, 1)
+TooltipPanel/styles/embedded_border = null
+TooltipPanel/styles/embedded_unfocused_border = null
+TooltipPanel/styles/panel = SubResource("StyleBoxFlat_62p4c")
 VBoxContainer/constants/separation = 14
 VScrollBar/styles/grabber = SubResource("StyleBoxFlat_6u0a8")
 VScrollBar/styles/grabber_highlight = SubResource("StyleBoxFlat_0mlb5")
@@ -379,18 +411,15 @@ void fragment() {
     COLOR = vec4(result, 1.0);
 }"
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_pvttc"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4k44y"]
 shader = SubResource("Shader_6pdhr")
 shader_parameter/effect_strength = 0.65
 shader_parameter/scanline_size = 4.0
 shader_parameter/scanline_strength = 0.16
 shader_parameter/phosphor_size = 12.0
 shader_parameter/phosphor_strength = 0.055
-shader_parameter/chromatic_shift = 0.85
+shader_parameter/chromatic_shift = 0.45
 shader_parameter/noise_strength = 0.008
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pvttc"]
-bg_color = Color(0, 0, 0, 0.34117648)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4jtcb"]
 content_margin_left = 0.0
@@ -439,10 +468,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.71907645, 0.71907645, 0.71907645, 0.61960787)
+color = Color(0.36910722, 0.3691074, 0.36910728, 0.61960787)
 
 [node name="CRTOverlay" type="Panel" parent="." unique_id=1011637646]
-material = SubResource("ShaderMaterial_pvttc")
+material = SubResource("ShaderMaterial_4k44y")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -450,15 +479,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-
-[node name="Background" type="Panel" parent="CRTOverlay" unique_id=919460706]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_pvttc")
 
 [node name="MarginContainer" type="MarginContainer" parent="CRTOverlay" unique_id=188025356]
 show_behind_parent = true

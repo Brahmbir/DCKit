@@ -29,7 +29,7 @@ bg_color = Color(0.043137256, 0.043137256, 0.043137256, 0.93333334)
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_dlema"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hfuff"]
-bg_color = Color(0.17641899, 0.17641914, 0.17641908, 1)
+bg_color = Color(0.10124103, 0.10124097, 0.101241015, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6u0a8"]
 
@@ -49,6 +49,16 @@ bg_color = Color(0.28974146, 0.2897415, 0.2897414, 1)
 corner_detail = 1
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_s3qfw"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_i8vlo"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.4, 0.4, 0.4, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1ug5i"]
+bg_color = Color(0.072842635, 0.072842635, 0.072842635, 1)
 
 [sub_resource type="SystemFont" id="SystemFont_0nc27"]
 font_names = PackedStringArray("Monospace")
@@ -116,7 +126,7 @@ Button/styles/normal_mirrored = SubResource("StyleBoxEmpty_er2vm")
 Button/styles/pressed = SubResource("StyleBoxEmpty_34r5h")
 Button/styles/pressed_mirrored = SubResource("StyleBoxEmpty_dlema")
 CMD_MarginContainer/base_type = &"MarginContainer"
-ErrorList_PanelContainer/base_type = &"Black_PanelContainer"
+ErrorList_PanelContainer/base_type = &"PanelContainer"
 ErrorList_PanelContainer/styles/panel = SubResource("StyleBoxFlat_hfuff")
 HBoxContainer/constants/separation = 0
 HBoxContainer_LineEdit/constants/separation = 12
@@ -152,6 +162,8 @@ MarginContainer/constants/margin_bottom = 16
 MarginContainer/constants/margin_left = 16
 MarginContainer/constants/margin_right = 16
 MarginContainer/constants/margin_top = 16
+PopupMenu/styles/hover = SubResource("StyleBoxFlat_i8vlo")
+PopupMenu/styles/panel = SubResource("StyleBoxFlat_1ug5i")
 RichTextLabel/font_sizes/bold_font_size = 16
 RichTextLabel/font_sizes/bold_italics_font_size = 16
 RichTextLabel/font_sizes/italics_font_size = 16

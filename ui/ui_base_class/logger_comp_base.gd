@@ -42,6 +42,7 @@ func _get_logger() -> _DCKitNS.Core.Tracer:
 func _attach() -> void:
 	var logger := _get_logger() as _DCKitNS.Core.Tracer
 	if logger == null:
+		printerr("logger is null in rich_log_label.gd")
 		return
 	if not logger.entry_added.is_connected(_append_entry):
 		logger.entry_added.connect(_append_entry)

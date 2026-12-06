@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://chm4u3x5uk6g5"]
 
-[ext_resource type="Script" uid="uid://b6sr41fd5uqaf" path="res://addons/dc_kit/ui/simple_console/components/error_list/error_list.gd" id="1_r5n8t"]
+[ext_resource type="Script" uid="uid://b6sr41fd5uqaf" path="res://addons/dckit/ui/simple_console/components/error_list/error_list.gd" id="1_r5n8t"]
 
 [node name="ErrorList" type="Panel" unique_id=983355271 node_paths=PackedStringArray("label")]
 modulate = Color(1, 1, 1, 0)

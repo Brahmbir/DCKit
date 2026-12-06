@@ -254,7 +254,7 @@ static func get_logging_directory() -> String:
 
 
 static func get_logging_max_session_files() -> int:
-	return mini(get_setting(LOGGING_MAX_SESSION_FILES, 5), 1) as int
+	return maxi(get_setting(LOGGING_MAX_SESSION_FILES, 5), 0) as int
 
 
 static func get_logging_print_threshold(

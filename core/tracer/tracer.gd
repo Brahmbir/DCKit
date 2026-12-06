@@ -153,6 +153,13 @@ class LogEntry extends RefCounted:
 	const _TAG_WIDTH: int = 5 # longest tag: ERROR
 
 	static var _bbcode: RegEx
+	static var _img: RegEx
+	static var _url_named: RegEx
+	static var _url_bare: RegEx
+	static var _table: RegEx
+	static var _cell: RegEx
+	static var _list_open: RegEx
+	static var _list_close: RegEx
 
 	var kind: String # COMMAND | SYSTEM | RESULT | LOG
 	var level: String # INFO | OK | FAIL | WARN | ERROR | HELP
@@ -180,7 +187,10 @@ class LogEntry extends RefCounted:
 	#   TAG   text  [details]
 	# Extra lines of multi-line text are indented under the text.
 	func format_line() -> String:
-		var text := to_plain_text().strip_edges(false, true).replace("\t", "  ")
+		var text := to_plain_text()
+		# Commands are logged exactly as typed: no whitespace cleanup either.
+		if kind != "COMMAND":
+			text = text.strip_edges(false, true).replace("\t", "  ")
 		text = text.replace("\n", "\n" + " ".repeat(_TAG_WIDTH + 1))
 		var line := "%-5s %s" % [tag if not tag.is_empty() else "LOG", text]
 		if not details.is_empty():
@@ -188,12 +198,55 @@ class LogEntry extends RefCounted:
 		return line.strip_edges(false, true)
 
 
+	# Text for the log file / Godot console.
+	#  - COMMAND: verbatim, the user must see exactly what they typed.
+	#  - Data tags: url/img use markdown syntax, tables become plain `| a | b |` rows
+	#    (no header delimiter), lists start/end on their own line.
+	#  - Style tags are stripped. Anything that is not a known tag stays as typed.
 	func to_plain_text() -> String:
+		if kind == "COMMAND":
+			return content
 		if _bbcode == null:
 			_bbcode = RegEx.create_from_string(
 				"\\[/?(?:%s)(?:[= ][^\\]]*)?\\]" % "|".join(_BBCODE_TAGS)
 			)
-		return _bbcode.sub(content, "", true)
+			_img = RegEx.create_from_string("(?s)\\[img(?:[= ][^\\]]*)?\\](.*?)\\[/img\\]")
+			_url_named = RegEx.create_from_string("(?s)\\[url=([^\\]]*)\\](.*?)\\[/url\\]")
+			_url_bare = RegEx.create_from_string("(?s)\\[url\\](.*?)\\[/url\\]")
+			_table = RegEx.create_from_string("(?s)\\[table(?:=(\\d+))?[^\\]]*\\](.*?)\\[/table\\]")
+			_list_open = RegEx.create_from_string("(?<=[^\\n])\\[(?:ul|ol)(?:[= ][^\\]]*)?\\]")
+			_list_close = RegEx.create_from_string("\\[/(?:ul|ol)\\](?!\\n|$)")
+			_cell = RegEx.create_from_string("(?s)\\[cell[^\\]]*\\](.*?)\\[/cell\\]")
+		var text := _img.sub(content, "![image]($1)", true)
+		text = _url_named.sub(text, "[$2]($1)", true)
+		text = _url_bare.sub(text, "$1", true)
+		text = _tables_to_markdown(text)
+		# Lists: no bullets, just make sure the block starts and ends on its own line.
+		text = _list_open.sub(text, "\n", true)
+		text = _list_close.sub(text, "\n", true)
+		# [lb]/[rb] are escapes for literal brackets: keep them out of the strip.
+		text = text.replace("[lb]", "\u0001").replace("[rb]", "\u0002")
+		text = _bbcode.sub(text, "", true)
+		return text.replace("\u0001", "[").replace("\u0002", "]")
+
+
+	func _tables_to_markdown(text: String) -> String:
+		var out := ""
+		var pos := 0
+		for m in _table.search_all(text):
+			out += text.substr(pos, m.get_start() - pos)
+			pos = m.get_end()
+			var cols := maxi(int(m.get_string(1)), 1)
+			var cells: Array[String] = []
+			for c in _cell.search_all(m.get_string(2)):
+				cells.append(c.get_string(1).replace("\n", " ").replace("|", "\\|"))
+			out += "\n"
+			for i in range(0, cells.size(), cols):
+				var row := cells.slice(i, i + cols)
+				while row.size() < cols:
+					row.append("")
+				out += "| " + " | ".join(row) + " |\n"
+		return out + text.substr(pos)
 
 
 	var tag: String # badge text: CMD | SYS | the level. "" for plain prints.
