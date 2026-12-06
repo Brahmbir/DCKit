@@ -28,6 +28,7 @@ var color_dict := {
 		"color_var_sigil": Color("D8C8FF"),
 		"color_key": Color("73DACA"),
 		"color_error": Color("F7768E"),
+		"color_escape": Color("89DDFF"),
 		"color_default": Color("D8DFF9"),
 		"color_comment": Color("565F89"),
 	},
@@ -40,6 +41,7 @@ var color_dict := {
 		"color_var_sigil": Color("D1C4E9"),
 		"color_key": Color("80DEEA"),
 		"color_error": Color("FF5252"),
+		"color_escape": Color("FF80AB"),
 		"color_default": Color("ECEFF1"),
 		"color_comment": Color("78909C"),
 	},
@@ -52,6 +54,7 @@ var color_dict := {
 		"color_var_sigil": Color("D8B4E2"),
 		"color_key": Color("8FBCBB"),
 		"color_error": Color("BF616A"),
+		"color_escape": Color("81A1C1"),
 		"color_default": Color("ECEFF4"),
 		"color_comment": Color("616E88"),
 	},
@@ -64,6 +67,7 @@ var color_dict := {
 		"color_var_sigil": Color("E5C8FF"),
 		"color_key": Color("94E2D5"),
 		"color_error": Color("F38BA8"),
+		"color_escape": Color("F5C2E7"),
 		"color_default": Color("CDD6F4"),
 		"color_comment": Color("7F849C"),
 	},
@@ -91,5 +95,6 @@ func _rebuild_colors() -> void:
 	_colors[Role.COMMENT] = c.color_comment
 	_colors[Role.KEY] = c.color_key
 	_colors[Role.ERROR] = c.color_error
+	_colors[Role.ESCAPE] = c.color_escape
 	if get_text_edit() != null:
 		clear_highlighting_cache()

@@ -3,6 +3,8 @@ extends "../../ui_base_class/highlighter_base.gd"
 var _pos := PackedInt32Array() # offset where each span starts, ascending
 var _roles := PackedInt32Array() # role in effect from that offset
 var _version := -1 # TextEdit version the spans belong to
+const ESCAPES := _DCKitNS.Analyzer.Token.ESCAPES
+
 var _lexer := _DCKitNS.Analyzer.Lexer.new()
 var _parser := _DCKitNS.Analyzer.Parser.new()
 
@@ -16,7 +18,7 @@ func set_analysis(result: DCAnalysisResult) -> void:
 	var tokens: Array = result.tokens
 	if tokens.back().start != te.text.length():
 		return
-	_build(tokens)
+	_build(tokens, te.text)
 	_version = te.get_version()
 	clear_highlighting_cache()
 
@@ -26,7 +28,7 @@ func _get_line_syntax_highlighting(line: int) -> Dictionary:
 	if _colors.is_empty():
 		_rebuild_colors()
 	if te.get_version() != _version:
-		_build(_analyze(te.text))
+		_build(_analyze(te.text), te.text)
 		_version = te.get_version()
 
 	var base := 0
@@ -54,7 +56,7 @@ func _analyze(text: String) -> Array:
 
 
 # Spans are role changes along the text; equal neighbours are merged.
-func _build(tokens: Array) -> void:
+func _build(tokens: Array, text: String) -> void:
 	_pos.clear()
 	_roles.clear()
 	var last_end := 0
@@ -64,12 +66,32 @@ func _build(tokens: Array) -> void:
 		if t.start > last_end:
 			_add(last_end, Role.NONE)
 		_add(t.start, t.role)
+		if t.type == TT.STRING or t.type == TT.TEXT:
+			_add_escapes(t, text)
 		last_end = t.end
 	if last_end < tokens.back().start:
 		_add(last_end, Role.NONE)
 
 
+# Marks the escape sequences the lexer consumes. An unknown pair ("\p") is literal text and keeps
+# the string colour; it is skipped as a pair exactly like the lexer does.
+func _add_escapes(t, text: String) -> void:
+	var i: int = t.start
+	while i < t.end - 1:
+		if text[i] != "\\":
+			i += 1
+			continue
+		if ESCAPES.contains(text[i + 1]):
+			_add(i, Role.ESCAPE)
+			if i + 2 < t.end:
+				_add(i + 2, t.role)
+		i += 2
+
+
 func _add(pos: int, role: int) -> void:
+	if not _pos.is_empty() and _pos[_pos.size() - 1] == pos:
+		_roles[_roles.size() - 1] = role # a span starting here already exists: the later role wins
+		return
 	if not _roles.is_empty() and _roles[_roles.size() - 1] == role:
 		return
 	_pos.append(pos)

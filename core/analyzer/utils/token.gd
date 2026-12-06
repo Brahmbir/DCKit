@@ -38,7 +38,11 @@ enum Role {
 	PUNCT,
 	KEY, # dictionary key (set by the parser)
 	ERROR,
+	ESCAPE, # a consumed escape sequence inside a string (\n, \\, \", ...)
 }
+
+## Characters after a backslash that the lexer consumes (keep in sync with Lexer._unescape).
+const ESCAPES := "ntr\\\"'`$"
 
 const CONSTANTS := ["true", "false", "null"]
 

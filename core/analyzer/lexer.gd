@@ -493,6 +493,7 @@ func _has(c: int, flag: int) -> bool:
 	return c >= 0 and c < 128 and (_cls[c] & flag) != 0
 
 
+# Known escapes are consumed. Anything else keeps its backslash ("C:\\path" stays as typed).
 func _unescape(c: String) -> String:
 	match c:
 		"n":
@@ -501,8 +502,10 @@ func _unescape(c: String) -> String:
 			return "\t"
 		"r":
 			return "\r"
+		"\\", "\"", "'", "`", "$":
+			return c
 		_:
-			return c # \\ \" \' \` \$ and anything else: the character itself
+			return "\\" + c
 
 
 func _diag(msg: String, pos: int, len: int, sev := Diagnostic.Severity.ERROR) -> Diagnostic:
