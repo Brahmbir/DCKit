@@ -1,10 +1,10 @@
 ## Base class for DCKit command modules.
 ##
 ## Override only what you need:
-##   get_id()       — unique name of the module.
-##   get_commands() — the definitions this module provides.
-##   get_needs()    — Need flags for the services you want in setup().
-##   setup(services) — called once, before get_commands().
+##   get_module_id() — unique name of the module.
+##   get_command_definitions() — the definitions this module provides.
+##   get_required_services()  — Need flags for the services you want in setup().
+##   initialize(services) — called once, before get_command_definitions().
 class_name DCModule
 extends RefCounted
 
@@ -17,22 +17,25 @@ enum Need {
 }
 
 
-func get_id() -> String:
+func get_module_id() -> String:
 	return ""
 
 
-func get_commands() -> Array[DCDefinition]:
+func get_command_definitions() -> Array[DCDefinition]:
 	return []
 
 
-## Default: needs nothing, so setup() is never called.
-func get_needs() -> int:
+## Default: needs nothing, so initialize() is called with Services with null objects.
+func get_required_services() -> int:
 	return 0
 
 
-func setup(_services: Services) -> void:
+func initialize(_services: Services) -> void:
 	pass
 
+## Called when the module is unregistered.
+func shutdown() -> void:
+	pass
 
 ## What a module gets. Only the services it asked for are set.
 class Services extends RefCounted:

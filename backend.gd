@@ -1,10 +1,10 @@
 extends "./utils/backend_interface.gd"
 
-const CORE: Array[Resource] = [
+const CORE_BUILTIN_MODULES: Array[Script] = [
 	preload("./modules/variables_module.gd"),
 	preload("./modules/diagnostics_module.gd"),
 ]
-const OPTIONAL: Array[Dictionary] = [
+const OPTIONAL_BUILTIN_MODULES: Array[Dictionary] = [
 	{ "path": "modules/utility_module.gd", "setting": _DCKitSetting.MODULES_UTILITY },
 	{ "path": "modules/logic_module.gd", "setting": _DCKitSetting.MODULES_LOGIC },
 	{ "path": "modules/math_module.gd", "setting": _DCKitSetting.MODULES_MATH },
@@ -48,7 +48,7 @@ func _init() -> void:
 
 	_executor = _DCKitNS.Executor.Executor.new(_cmd_reg, _ctor_reg, _var_store, _analyzer, _tracer)
 
-	_register_modules()
+	_load_builtin_modules()
 
 
 func init_ui() -> UI_HOST_INTERFACE:
@@ -144,25 +144,66 @@ func unlock_command(p_name: String) -> void:
 	_cmd_reg.unlock(p_name)
 
 
-# Public: built-in and user modules take the same path. Add-only.
-func add_module(module: DCModule) -> bool:
-	if module == null or module.get_id().is_empty():
-		push_warning("DCKit: module is null or has no id.")
+# Public: built-in and user modules take the same path.
+func register_module(module: DCModule) -> bool:
+	if module == null:
+		push_warning("DCKit: module is null.")
 		return false
-	if _modules.has(module.get_id()):
-		push_warning("DCKit: module '%s' already added." % module.get_id())
-		return false
-	_modules[module.get_id()] = module
 
-	module.setup(_build_services(module.get_needs())) # always called; default is a no-op
-	for def in module.get_commands():
-		_cmd_reg.register(def)
+	var id := module.get_module_id()
+
+	if id.is_empty():
+		push_warning("DCKit: module has no id.")
+		return false
+
+	if _modules.has(id):
+		push_warning("DCKit: module '%s' already registered." % id)
+		return false
+
+	var services := _build_services(module.get_required_services())
+
+	# Initialize module.
+	module.initialize(services)
+
+	for definition in module.get_command_definitions():
+		if not _cmd_reg.register(definition, id):
+			push_error("DCKit: failed to register command for module '%s'." % id)
+
+			# Rollback previously registered commands.
+			_cmd_reg.unregister_owner(id)
+
+			module.shutdown()
+			return false
+
+	# Commit module registration.
+	_modules[id] = module
+
 	return true
 
 
-# Lets callers reach a module's own public API (e.g. batch aliases).
+func unregister_module(id: String) -> bool:
+	if not _modules.has(id):
+		push_warning("DCKit: module '%s' is not registered." % id)
+		return false
+
+	var module: DCModule = _modules[id]
+
+	# Remove commands belonging to this module.
+	_cmd_reg.unregister_owner(id)
+
+	# Notify module that it is being removed.
+	module.shutdown()
+
+	_modules.erase(id)
+	return true
+
+
+# Public: retrieves a registered module.
 func get_module(id: String) -> DCModule:
 	return _modules.get(id)
+	
+func get_module_ids() -> Array:
+	return _modules.keys()
 #endregion
 
 
@@ -189,6 +230,7 @@ func log_help(msg: String, details: String = "") -> void:
 
 #region Variable store API
 var _read_warned: Dictionary = { } # key -> last failure message already warned about
+
 
 func set_var(key: String, value: Variant) -> bool:
 	_read_warned.erase(key)
@@ -251,16 +293,16 @@ func _report_read_failure(key: String, message: String) -> void:
 #endregion
 
 
-func _register_modules() -> void:
-	for path in CORE:
-		add_module(path.new())
+func _load_builtin_modules() -> void:
+	for path in CORE_BUILTIN_MODULES:
+		register_module(path.new())
 
-	for entry in OPTIONAL:
+	for entry in OPTIONAL_BUILTIN_MODULES:
 		if not _DCKitSetting.is_module_enabled(entry.setting):
 			continue # skipped before anything is created or set up
-		var module_res := load(get_script().resource_path.get_base_dir().path_join(entry.path))
-		if module_res:
-			add_module(module_res.new())
+		var module_res := load(get_script().resource_path.get_base_dir().path_join(entry.path)) as Script
+		if module_res and module_res.can_instantiate():
+			register_module(module_res.new())
 
 
 func _build_services(needs: int) -> DCModule.Services:

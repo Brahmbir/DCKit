@@ -7,21 +7,21 @@ var _profiler: _DCKitNS.Executor.Profiler = null
 var _registry: _DCKitNS.Registries.CommandRegistry = null
 
 
-func get_id() -> String:
+func get_module_id() -> String:
 	return "dckit_diagnostics"
 
 
-func get_needs() -> int:
+func get_required_services() -> int:
 	return Need.LOGGER | Need.PROFILER | Need.REGISTRY
 
 
-func setup(services: Services) -> void:
+func initialize(services: Services) -> void:
 	_logger = services.logger as _DCKitNS.Core.Tracer
 	_profiler = services.profiler as _DCKitNS.Executor.Profiler
 	_registry = services.registry as _DCKitNS.Registries.CommandRegistry
 
 
-func get_commands() -> Array[DCDefinition]:
+func get_command_definitions() -> Array[DCDefinition]:
 	return [_clear(), _profile(), _help(), _list_cmd()]
 
 

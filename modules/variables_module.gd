@@ -9,19 +9,19 @@ extends DCModule
 var _vars: _DCKitNS.Core.VariableStore = null
 
 
-func get_id() -> String:
+func get_module_id() -> String:
 	return "dckit_variables"
 
 
-func get_needs() -> int:
+func get_required_services() -> int:
 	return Need.VARIABLES
 
 
-func setup(services: Services) -> void:
+func initialize(services: Services) -> void:
 	_vars = services.variables as _DCKitNS.Core.VariableStore
 
 
-func get_commands() -> Array[DCDefinition]:
+func get_command_definitions() -> Array[DCDefinition]:
 	return [
 		_set_var(),
 		_setd_var(),

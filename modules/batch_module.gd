@@ -18,17 +18,17 @@ var _predefined_files: Dictionary[String, String] = {
 }
 
 
-func get_id() -> String:
+func get_module_id() -> String:
 	return "dckit_batch"
 
 
 ## Needs no services, but still has to initialise: the batch root comes
 ## from a project setting, so it is resolved here, not in a field initializer.
-func setup(_services: Services) -> void:
+func initialize(_services: Services) -> void:
 	_root_folder = _resolve_batch_root(_DCKitSetting.get_batch_directory())
 
 
-func get_commands() -> Array[DCDefinition]:
+func get_command_definitions() -> Array[DCDefinition]:
 	return [_bat()]
 
 

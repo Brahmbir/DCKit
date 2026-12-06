@@ -14,39 +14,68 @@
 extends RefCounted
 
 var _commands: Dictionary = { } # primary name → DCDefinition
-var _aliases: Dictionary = { } # alias name   → primary name
+var _aliases: Dictionary = { } # alias name → primary name
+var _owners: Dictionary = { } # owner ID → Array[String] of primary names
 
 
 # Validates name then stores the definition and all its aliases.
 # Returns false + warns on invalid name, collision, or bad alias.
-func register(def: DCDefinition) -> bool:
+func register(def: DCDefinition, owner: String = "") -> bool:
+	if def == null:
+		push_warning("CommandRegistry: register() — definition is null.")
+		return false
+
 	var err := _validate_name(def.name)
 	if err != "":
 		push_warning("CommandRegistry: register('%s') — %s" % [def.name, err])
 		return false
+
 	if _commands.has(def.name):
 		push_warning("CommandRegistry: '%s' already registered — ignored." % def.name)
 		return false
+
 	_commands[def.name] = def
+
+	if not owner.is_empty():
+		if not _owners.has(owner):
+			_owners[owner] = []
+
+		_owners[owner].append(def.name)
+
 	var requested := def.aliases.duplicate()
 	def.clear_aliases()
+
 	for a in requested:
 		add_alias(def.name, a)
+
 	return true
+
+
+func unregister_owner(owner_id: String) -> void:
+	if not _owners.has(owner_id):
+		return
+
+	var owned_commands: Array = _owners[owner_id]
+
+	for command_name in owned_commands:
+		_remove_command(command_name)
+
+	_owners.erase(owner_id)
 
 
 # Removes a command and all its aliases. Returns false + warns if locked or absent.
 func unregister(name: String) -> bool:
 	var def: DCDefinition = get_definition(name)
+
 	if def == null:
 		push_warning("CommandRegistry: unregister('%s') — not found." % name)
 		return false
+
 	if def.locked:
 		push_warning("CommandRegistry: '%s' is locked — unregister denied." % name)
 		return false
-	_commands.erase(def.name)
-	for a in def.aliases:
-		_aliases.erase(a)
+
+	_remove_command(def.name)
 	return true
 
 
@@ -218,6 +247,25 @@ func get_alias_matches(query: String) -> Array:
 
 func has(name: String) -> bool:
 	return _commands.has(name) or _aliases.has(name)
+
+
+func _remove_command(name: String) -> void:
+	var def: DCDefinition = _commands.get(name)
+	if def == null:
+		return
+
+	_commands.erase(name)
+
+	for alias in def.aliases:
+		_aliases.erase(alias)
+
+	def.clear_aliases()
+
+	for owner_id in _owners:
+		_owners[owner_id].erase(name)
+
+		if _owners[owner_id].is_empty():
+			_owners.erase(owner_id)
 
 
 func _rank_matches(items: Array, query: String, text_fn: Callable, sort_fn: Callable) -> Array:

@@ -6,11 +6,11 @@ const MAX_TREE_DEPTH := 32
 const MAX_TREE_LINES := 500
 
 
-func get_id() -> String:
+func get_module_id() -> String:
 	return "dckit_system"
 
 
-func get_commands() -> Array[DCDefinition]:
+func get_command_definitions() -> Array[DCDefinition]:
 	return [_sys_info_cmd(), _perf_cmd(), _tree_cmd(), _orphans_cmd()]
 
 

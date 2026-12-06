@@ -28,11 +28,11 @@ static func _parse_duration(text: String) -> float:
 	return -1.0
 
 
-func get_id() -> String:
+func get_module_id() -> String:
 	return "dckit_utility"
 
 
-func get_commands() -> Array[DCDefinition]:
+func get_command_definitions() -> Array[DCDefinition]:
 	return [_echo_cmd(), _wait_cmd(), _abort_cmd(), _time_cmd(), _type_of_cmd()]
 
 

@@ -3,11 +3,11 @@
 extends DCModule
 
 
-func get_id() -> String:
+func get_module_id() -> String:
 	return "dckit_math"
 
 
-func get_commands() -> Array[DCDefinition]:
+func get_command_definitions() -> Array[DCDefinition]:
 	return [
 		_add_cmd(),
 		_sub_cmd(),

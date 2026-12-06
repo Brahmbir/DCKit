@@ -18,11 +18,11 @@ var _NUMBER_PARSERS: Array[Callable] = [
 ]
 
 
-func get_id() -> String:
+func get_module_id() -> String:
 	return "dckit_logic"
 
 
-func get_commands() -> Array[DCDefinition]:
+func get_command_definitions() -> Array[DCDefinition]:
 	return [
 		_if_cmd(),
 		_not_cmd(),
