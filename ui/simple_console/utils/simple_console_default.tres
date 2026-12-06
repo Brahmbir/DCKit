@@ -50,10 +50,6 @@ corner_detail = 1
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_s3qfw"]
 
-[sub_resource type="FontVariation" id="FontVariation_ooera"]
-base_font = ExtResource("2_ooera")
-variation_embolden = 0.55
-
 [sub_resource type="SystemFont" id="SystemFont_0nc27"]
 font_names = PackedStringArray("Monospace")
 subpixel_positioning = 0
@@ -152,8 +148,6 @@ Looger_RichTextLabel/font_sizes/bold_italics_font_size = 16
 Looger_RichTextLabel/font_sizes/italics_font_size = 16
 Looger_RichTextLabel/font_sizes/mono_font_size = 16
 Looger_RichTextLabel/font_sizes/normal_font_size = 16
-Looger_RichTextLabel/fonts/bold_italics_font = SubResource("FontVariation_ooera")
-Looger_RichTextLabel/fonts/italics_font = SubResource("FontVariation_ooera")
 MarginContainer/constants/margin_bottom = 16
 MarginContainer/constants/margin_left = 16
 MarginContainer/constants/margin_right = 16
