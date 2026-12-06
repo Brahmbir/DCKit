@@ -2,7 +2,7 @@
 ## Resolves args, coerces to the function's declared types, wraps the return in DCResult.ok.
 extends RefCounted
 
-const Spec := preload("../spec.gd")
+const Spec := _DCKitNS.Registries.Spec
 
 
 static func build(p_name: String, fn: Callable, p_description: String) -> DCDefinition:
@@ -80,9 +80,14 @@ static func _lookup(v: Variant, choices: Dictionary) -> Variant:
 			return val.call() if val is Callable else val
 	return v
 
+
 static func _returns_nothing(info: Dictionary) -> bool:
 	var r: Dictionary = info.get("return", { })
-	return not r.is_empty() and r.get("type", TYPE_NIL) == TYPE_NIL and (r.get("usage", 0) & PROPERTY_USAGE_NIL_IS_VARIANT) == 0
+	return (
+		not r.is_empty() and r.get("type", TYPE_NIL) == TYPE_NIL
+		and (r.get("usage", 0) & PROPERTY_USAGE_NIL_IS_VARIANT) == 0
+	)
+
 
 static func _method_info(fn: Callable) -> Dictionary:
 	var obj := fn.get_object()
@@ -105,9 +110,16 @@ static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResu
 		TYPE_FLOAT:
 			if raw is float or raw is int:
 				return DCResult.ok(float(raw))
-			if raw is String and raw.is_valid_float():
-				return DCResult.ok(raw.to_float())
+			if raw is String:
+				var special = _DCKitNS.Registries.parse_special(raw)
+				if special != null:
+					return DCResult.ok(special)
+				if raw.is_valid_float():
+					return DCResult.ok(raw.to_float())
 		TYPE_INT:
+			var why := _DCKitNS.Registries.range_error(DCResult.ok(raw))
+			if not why.is_empty():
+				return DCResult.fail("expected int, but the value %s." % why)
 			if raw is int:
 				return DCResult.ok(raw)
 			if raw is float and is_equal_approx(raw, roundf(raw)):
@@ -128,9 +140,9 @@ static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResu
 				return DCResult.ok(raw != 0)
 			if raw is String:
 				match raw.strip_edges().to_lower():
-					"true", "yes", "1","on":
+					"true", "1":
 						return DCResult.ok(true)
-					"false", "no", "0","off":
+					"false", "0":
 						return DCResult.ok(false)
 		TYPE_STRING:
 			return DCResult.ok(v if v is String else var_to_str(v))
@@ -192,6 +204,7 @@ static func _coerce_dictionary(raw: Dictionary, sig: Dictionary, key_sig: Dictio
 	if fields.size() == 1 and fields.has("*") and key_t > TYPE_NIL and val_t > TYPE_NIL:
 		return DCResult.ok(Dictionary(out, key_t, &"", null, val_t, &"", null)) # Dictionary[K, V] signature
 	return DCResult.ok(out)
+
 
 static func _coerce_enum(v: Variant, choices: Dictionary) -> DCResult:
 	var raw = v

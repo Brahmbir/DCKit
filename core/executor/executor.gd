@@ -342,6 +342,8 @@ func _execute(
 func _resolve_node(node, exec: _DCKitNS.Executor.Execution, root_ctx: DCContext) -> DCResult:
 	if node is _DCKitNS.Analyzer.Parser.NullNode:
 		return DCResult.ok(null)
+	if node is _DCKitNS.Analyzer.Parser.FloatConstNode:
+		return DCResult.ok(node.value)
 	if node is _DCKitNS.Analyzer.Parser.StringNode:
 		return DCResult.from_literal(node.value)
 	if node is _DCKitNS.Analyzer.Parser.VariableNode:

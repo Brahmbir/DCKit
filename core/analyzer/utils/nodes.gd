@@ -20,6 +20,18 @@ class NullNode extends AstNode:
 		end_pos = p_end
 
 
+## The bare keywords `INF` and `NAN`: real float values, like the GDScript constants. Quoted
+## "INF" stays a StringNode.
+class FloatConstNode extends AstNode:
+	var value: float
+
+
+	func _init(p_value: float, p_start := -1, p_end := -1) -> void:
+		value = p_value
+		start_pos = p_start
+		end_pos = p_end
+
+
 class CommandNode extends AstNode:
 	var name: String
 	var name_pos: int

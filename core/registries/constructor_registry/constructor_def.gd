@@ -209,7 +209,7 @@ class PartHint extends RefCounted:
 		return func(value: String) -> String:
 			if value.is_empty() or value.begins_with("$"):
 				return ""
-			if value.is_valid_float():
+			if value.is_valid_float() or value.to_lower().trim_prefix("-").trim_prefix("+") in ["inf", "nan"]:
 				return ""
 			return "'%s' is not a number." % value
 

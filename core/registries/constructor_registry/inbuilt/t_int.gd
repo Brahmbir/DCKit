@@ -11,6 +11,9 @@
 #
 #   CTOR / CMD float  → truncated toward zero
 #
+#   LITERAL  "1e30"   → null  (outside the 64-bit range: fails instead of wrapping/clamping)
+#   LITERAL  "nan"    → null  (also "inf", "-inf")
+#
 # Usage in other type files
 #
 #   const DCInt = preload("./t_int.gd")
@@ -32,15 +35,22 @@ static func extract(val: DCResult) -> Variant:
 	if r is int:
 		return r
 	if r is float:
+		if not _DCKitNS.Registries.float_fits(r):
+			return null
 		return int(r)
 	if r is String:
 		var s := (r as String).strip_edges()
 		# Direct integer string
 		if s.is_valid_int():
+			if not _DCKitNS.Registries.int_string_fits(s):
+				return null
 			return int(s)
 		# float string: "3.0", "2.0"
 		if s.is_valid_float():
-			return int(float(s))
+			var f := float(s)
+			if not _DCKitNS.Registries.float_fits(f):
+				return null
+			return int(f)
 		return null
 
 	return null
@@ -53,7 +63,8 @@ static func part_hint(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries
+		_DCKitNS
+		.Registries
 		.ConstructorDef
 		.PartHint
 		.new(p_name, "<int>", p_desc)
@@ -73,6 +84,9 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		if parts.size() == 1:
 			var i = extract(parts[0])
 			if i == null:
+				var why := _DCKitNS.Registries.range_error(parts[0])
+				if not why.is_empty():
+					return DCResult.fail("Int: %s %s." % [_label(parts[0]), why])
 				return DCResult.fail("Int: cannot convert %s to an integer." % _label(parts[0]))
 			return i
 
@@ -85,11 +99,16 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "[color=gray]Floating-point values are truncated toward zero.[/color]",
 		[
 			_DCKitNS.Registries.ConstructorDef.TypeSignature.new("Zero value", []),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Coerce to integer",
 				[
 					(
-						_DCKitNS.Registries
+						_DCKitNS
+						.Registries
 						.ConstructorDef
 						.PartHint
 						.new("value", "<int>", "Any integer, float, or numeric string.")

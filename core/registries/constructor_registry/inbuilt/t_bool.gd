@@ -4,8 +4,8 @@
 #
 # extract() behaviour by origin
 #
-#   LITERAL  "true"  "yes"  "1"   (case-insensitive) → true
-#   LITERAL  "false" "no"   "0"   (case-insensitive) → false
+#   LITERAL  "true"  "yes"  "1"  "on"  (case-insensitive) → true
+#   LITERAL  "false" "no"   "0"  "off" (case-insensitive) → false
 #   LITERAL  anything else                            → null
 #   CTOR / CMD  bool                                  → returned directly
 #   CTOR / CMD  int     0                             → false

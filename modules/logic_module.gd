@@ -553,7 +553,7 @@ func _parse_float(s: String) -> Variant:
 	if s.is_valid_int() or not s.is_valid_float():
 		return null # ints belong to _parse_int
 	var f := s.to_float()
-	return f if is_finite(f) else null
+	return f # INF and NAN are real floats (NAN compares false with everything, like GDScript)
 
 
 func _parse_prefixed(s: String, prefix: String, digits: String) -> Variant:

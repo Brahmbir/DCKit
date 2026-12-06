@@ -10,6 +10,7 @@ const Diagnostic := DCAnalysisResult.Diagnostic
 # Nodes stay reachable as Parser.<Name> for the executor / analyzer / autocomplete.
 const AstNode := Nodes.AstNode
 const NullNode := Nodes.NullNode
+const FloatConstNode := Nodes.FloatConstNode
 const CommandNode := Nodes.CommandNode
 const StringNode := Nodes.StringNode
 const TemplateNode := Nodes.TemplateNode
@@ -148,6 +149,9 @@ func _parse_value() -> AstNode:
 			elif t.value == "null":
 				var tok := _next()
 				node = NullNode.new(tok.start, tok.end)
+			elif t.value == "INF" or t.value == "NAN":
+				var tok := _next()
+				node = FloatConstNode.new(INF if tok.value == "INF" else NAN, tok.start, tok.end)
 			else:
 				node = _literal()
 		TT.NUMBER, TT.STRING:
