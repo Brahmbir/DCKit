@@ -52,6 +52,27 @@ corner_detail = 1
 
 [sub_resource type="FontVariation" id="FontVariation_ooera"]
 base_font = ExtResource("2_ooera")
+variation_embolden = 0.55
+
+[sub_resource type="SystemFont" id="SystemFont_0nc27"]
+font_names = PackedStringArray("Monospace")
+subpixel_positioning = 0
+
+[sub_resource type="FontVariation" id="FontVariation_lw504"]
+fallbacks = Array[Font]([SubResource("SystemFont_0nc27")])
+base_font = ExtResource("1_0jfm5")
+variation_opentype = {
+2003265652: 700
+}
+
+[sub_resource type="FontVariation" id="FontVariation_i8vlo"]
+base_font = ExtResource("2_ooera")
+variation_opentype = {
+2003265652: 700
+}
+
+[sub_resource type="FontVariation" id="FontVariation_1ug5i"]
+base_font = ExtResource("2_ooera")
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_0x88e"]
 
@@ -77,10 +98,6 @@ expand_margin_left = 8.0
 expand_margin_top = 32.0
 expand_margin_right = 8.0
 expand_margin_bottom = 6.0
-
-[sub_resource type="SystemFont" id="SystemFont_0nc27"]
-font_names = PackedStringArray("Monospace")
-subpixel_positioning = 0
 
 [sub_resource type="FontVariation" id="FontVariation_l7cum"]
 fallbacks = Array[Font]([SubResource("SystemFont_0nc27")])
@@ -146,8 +163,9 @@ RichTextLabel/font_sizes/bold_italics_font_size = 16
 RichTextLabel/font_sizes/italics_font_size = 16
 RichTextLabel/font_sizes/mono_font_size = 16
 RichTextLabel/font_sizes/normal_font_size = 16
-RichTextLabel/fonts/bold_italics_font = SubResource("FontVariation_ooera")
-RichTextLabel/fonts/italics_font = SubResource("FontVariation_ooera")
+RichTextLabel/fonts/bold_font = SubResource("FontVariation_lw504")
+RichTextLabel/fonts/bold_italics_font = SubResource("FontVariation_i8vlo")
+RichTextLabel/fonts/italics_font = SubResource("FontVariation_1ug5i")
 TextEdit/colors/caret_color = Color(0.8745098, 0.8745098, 0.8745098, 0.6862745)
 TextEdit/colors/current_line_color = Color(1, 1, 1, 0)
 TextEdit/colors/selection_color = Color(0.5019608, 0.5019608, 0.5019608, 0.4509804)
