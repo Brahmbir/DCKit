@@ -2,8 +2,6 @@ extends "./dckit_host_interface.gd"
 
 signal placement_changed(mode: _DCKitSetting.ConsoleMode, edge: _DCKitSetting.WindowEdge)
 
-const WINDOW_MODE_SUPPORTED := true
-
 @export_group("Console Scene")
 @export var console_scene: PackedScene = preload("./simple_console/SimpleConsole.tscn")
 
@@ -105,14 +103,7 @@ func get_console_node() -> _DCKitNS.UI.ConsoleBase:
 func set_mode(new_mode: _DCKitSetting.ConsoleMode) -> void:
 	if new_mode == _mode:
 		return
-	if new_mode == _DCKitSetting.ConsoleMode.WINDOW and not WINDOW_MODE_SUPPORTED:
-		push_warning(
-			"DckitUiHost: window mode is not supported; staying in %s mode."
-			% _DCKitSetting.ConsoleMode.keys()[_mode]
-		)
-		if not OS.has_feature('dev'):
-			return
-
+	
 	if _console and _open:
 		_console.release_focus_on_input()
 
