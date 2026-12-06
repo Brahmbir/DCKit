@@ -128,19 +128,21 @@ func _time_cmd() -> DCDefinition:
 
 			var elapsed_ms := float(Time.get_ticks_usec() - start) / 1000.0
 
+			var timing := "Executed in %.3f ms." % elapsed_ms
 			if not result.success:
-				return DCResult.fail(
-					"%s\nExecuted in %.3f ms." % [result.full_message(), elapsed_ms]
-				)
+				return DCResult.fail(_join_lines(result.full_message(), timing))
 
-			return DCResult.ok(
-				elapsed_ms,
-				"%s\nExecuted in %.3f ms." % [result.log_text(), elapsed_ms],
-			),
+			return DCResult.ok(elapsed_ms, _join_lines(result.log_text(), timing)),
 		"Measures how long a nested command takes.",
 		[DCDefinition.Param.new("command").describe("Command to execute.")],
 		true,
 	)
+
+
+# Joins with a newline only when there is text before it (a result with no text would otherwise
+# leave the output starting with a blank line).
+func _join_lines(text: String, line: String) -> String:
+	return line if text.is_empty() else "%s\n%s" % [text, line]
 
 
 func _type_of_cmd() -> DCDefinition:
