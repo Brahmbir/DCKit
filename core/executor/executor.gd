@@ -285,6 +285,8 @@ func _execute(
 		func(key: String, fallback) -> DCResult:
 			var var_node := _DCKitNS.Analyzer.Parser.VariableNode.new(key, fallback != null)
 			var_node.fallback = fallback
+			if fallback != null:
+				var_node.modifier = ":" # var.get <key> <default> is forgiving, like ${key:default}
 			return await _resolve_node(var_node, exec, effective_root),
 	)
 
@@ -372,9 +374,11 @@ func _resolve_node(node, exec: _DCKitNS.Executor.Execution, root_ctx: DCContext)
 	return DCResult.from_literal("")
 
 
-# $name  ${name}  → missing = FAIL
-# ${name?}        → missing = ""
-# ${name:node}    → missing = resolve fallback node recursively
+# $name  ${name}   → missing = FAIL
+# ${name?}         → missing = ""
+# ${name?node}     → missing = resolve the fallback node (null and "" are kept)
+# ${name:}         → missing, null or "" = ""
+# ${name:node}     → missing, null or "" = resolve the fallback node
 func _resolve_variable(
 	node: _DCKitNS.Analyzer.Parser.VariableNode,
 	exec: _DCKitNS.Executor.Execution,
@@ -382,9 +386,7 @@ func _resolve_variable(
 ) -> DCResult:
 	if not _vars.has(node.name):
 		if node.is_silent:
-			if node.fallback != null:
-				return await _resolve_node(node.fallback, exec, root_ctx)
-			return DCResult.from_literal("")
+			return await _fallback_or_empty(node, exec, root_ctx)
 		return DCResult.fail("Variable '$%s' is not defined." % node.name)
 
 	var value = _vars.get_stored(node.name)
@@ -393,9 +395,19 @@ func _resolve_variable(
 			"Variable '$%s' is bound to a function that no longer exists." % node.name
 		)
 	var r: DCResult = await _resolve_stored(node.name, value, exec, root_ctx)
-	if node.fallback != null and r.success and _is_empty(r.value):
-		return await _resolve_node(node.fallback, exec, root_ctx) # ':' also covers null and ""
+	if node.modifier == ":" and r.success and _is_empty(r.value):
+		return await _fallback_or_empty(node, exec, root_ctx) # ':' also covers null and ""
 	return r
+
+
+func _fallback_or_empty(
+	node: _DCKitNS.Analyzer.Parser.VariableNode,
+	exec: _DCKitNS.Executor.Execution,
+	root_ctx: DCContext,
+) -> DCResult:
+	if node.fallback != null:
+		return await _resolve_node(node.fallback, exec, root_ctx)
+	return DCResult.from_literal("")
 
 
 func _is_empty(v: Variant) -> bool:

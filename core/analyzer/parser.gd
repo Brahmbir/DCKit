@@ -318,7 +318,7 @@ func _parse_braced(node: VariableNode, dollar: Token) -> AstNode:
 		if r.type != TT.END and not _is_stop(r.type):
 			_error("Expected '}' to close '${'.", r.start, maxi(r.end - r.start, 1)) \
 					.with_hint(
-				"A variable takes one modifier: ${name!}, ${name?} or ${name:fallback}."
+				"A variable takes one modifier: ${name?fallback} or ${name:fallback}."
 			)
 			close = _recover_to(TT.RBRACE)
 		if close == null:
@@ -329,6 +329,11 @@ func _parse_braced(node: VariableNode, dollar: Token) -> AstNode:
 	return node
 
 
+# The only modifiers, and only inside braces:
+#   ${name?}          "" when the variable is missing
+#   ${name?fallback}  the fallback when the variable is missing (null and "" are kept as they are)
+#   ${name:}          "" when the variable is missing, null or empty
+#   ${name:fallback}  the fallback when the variable is missing, null or empty
 func _modifier(node: VariableNode) -> void:
 	var t := _peek()
 	match t.type:
@@ -339,17 +344,14 @@ func _modifier(node: VariableNode) -> void:
 			node.end_pos = t.end
 			if _starts_value(_peek().type):
 				var v := _peek()
-				var has_colon: bool = (
-					v.type == TT.WORD and v.glued and String(v.value).begins_with(":")
-				)
-				_error("'?' takes no value.", t.start, 1) \
-						.with_hint("Did you mean ${%s:...} for a fallback?" % node.name) \
-						.with_fix(
-					"Use ':' for a fallback",
-					t.start,
-					v.start + 1 if has_colon else t.end,
-					":",
-				)
+				var lead := String(v.value).left(1) if v.type == TT.WORD and v.glued else ""
+				if lead == ":" or lead == "?": # ${x?:b} and ${x??b}
+					_error("'?%s' is not an operator." % lead, t.start, 2) \
+							.with_hint(
+						"Use ${%s:fallback} (missing, null or empty) or ${%s?fallback} (missing only)."
+						% [node.name, node.name]
+					) \
+							.with_fix("Use '%s'" % lead, t.start, v.start + 1, lead)
 				node.fallback = _parse_value()
 				node.end_pos = node.fallback.end_pos
 		TT.COLON:
@@ -360,9 +362,6 @@ func _modifier(node: VariableNode) -> void:
 			if _starts_value(_peek().type):
 				node.fallback = _parse_value()
 				node.end_pos = node.fallback.end_pos
-			else:
-				_error("Expected a fallback value after ':'.", t.start, 1) \
-						.with_hint("Write ${name:value}, or ${name?} for an optional variable.")
 #endregion
 
 
@@ -647,7 +646,7 @@ func _check_glued(node: AstNode) -> void:
 		)
 		if n.value == "?":
 			d.with_fix("Add braces", node.start_pos, n.end, "${%s?}" % node.name)
-		elif lead == ":" and String(n.value).length() > 1:
+		elif (lead == ":" or lead == "?") and String(n.value).length() > 1:
 			d.with_fix("Add braces", node.start_pos, n.end, "${%s%s}" % [node.name, n.value])
 	elif node is VariableNode and node.modifier.is_empty():
 		var d := _error("Text directly after '$%s'." % node.name, n.start, span) \
