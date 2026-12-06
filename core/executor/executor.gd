@@ -155,6 +155,9 @@ func abort() -> void:
 		root.abort()
 	if _active_ctx != null:
 		_active_ctx.abort()
+	# Between two chain steps _active_ctx is null: the flag above stops the chain before the next
+	# step, so listeners must still hear about it.
+	if _active_ctx != null or _tracker.is_running():
 		command_aborted.emit()
 
 
