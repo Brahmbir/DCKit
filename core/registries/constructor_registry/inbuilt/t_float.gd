@@ -93,6 +93,9 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 
 		return DCResult.fail("Float: expected 0 or 1 part — got %d." % parts.size())
 
+	var const_names: Array = _DCKitNS.Registries.FLOAT_CONSTS.keys()
+	const_names.sort()
+
 	return _DCKitNS.Registries.ConstructorDef.new(
 		"Float",
 		handler,
@@ -103,18 +106,21 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 			.Registries
 			.ConstructorDef
 			.TypeSignature
+			.new("Named constant", [const_part(const_names)]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
 			.new(
 				"Coerce to float",
 				[
-					(
-						_DCKitNS
-						.Registries
-						.ConstructorDef
-						.PartHint
-						.new("value", "<float>", "Any numeric or string value to convert.")
-						.validate(_DCKitNS.Registries.ConstructorDef.PartHint.float_validator())
-						.accepts([TYPE_FLOAT, TYPE_INT, TYPE_STRING])
-					)
+					_DCKitNS
+					.Registries
+					.ConstructorDef
+					.PartHint
+					.new("value", "<float>", "Any numeric or string value to convert.")
+					.validate(_DCKitNS.Registries.ConstructorDef.PartHint.float_validator())
+					.accepts([TYPE_FLOAT, TYPE_INT, TYPE_STRING])
 				],
 			),
 		],

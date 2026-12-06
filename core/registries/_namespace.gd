@@ -7,19 +7,18 @@ const ConstructorRegistry := preload("./constructor_registry/constructor_registr
 const Spec := preload("./spec.gd")
 
 
-# "inf", "-inf", "nan" (any case, optional sign) are real Godot floats (INF, NAN).
-# Returns null when the text is not one of them.
+const FLOAT_CONSTS := { "INF": INF, "NAN": NAN }
+
+
+# "inf", "-INF", "nan" (any case, optional sign). null when it is not one of the CONSTS.
 static func parse_special(s: String) -> Variant:
-	var t := s.strip_edges().to_lower()
+	var t := s.strip_edges().to_upper()
 	var neg := t.begins_with("-")
-	if t.begins_with("-") or t.begins_with("+"):
+	if neg or t.begins_with("+"):
 		t = t.substr(1)
-	match t:
-		"inf":
-			return -INF if neg else INF
-		"nan":
-			return NAN
-	return null
+	if not FLOAT_CONSTS.has(t):
+		return null
+	return -FLOAT_CONSTS[t] if neg else FLOAT_CONSTS[t]
 
 
 # Why extract() returned null for a value that looks numeric: "" when it is not a range problem.

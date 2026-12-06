@@ -456,7 +456,8 @@ func _colon_follows(cur: int) -> bool:
 	return j < _input.length() and _input[j] == ":"
 
 
-# What a type alone implies: true / false for bool, the constructor for a constructor type.
+# What a type alone implies: true / false for bool, INF / NAN for float, null for untyped slots,
+# the constructor for a constructor type.
 func _typed_items(type, loc: Dictionary) -> Array:
 	if not type is int:
 		return []
@@ -467,10 +468,29 @@ func _typed_items(type, loc: Dictionary) -> Array:
 				CompletionItem.new(label, CompletionItem.Kind.VALUE, "", _value_insert(label, loc))
 			)
 		return out
-	if loc.mode == Mode.STRING or loc.mode == Mode.TEMPLATE or type == TYPE_NIL:
-		return []
+	var in_text: bool = loc.mode == Mode.STRING or loc.mode == Mode.TEMPLATE
+	if type == TYPE_FLOAT:
+		var consts: Array = []
+		for label in _rank({ "INF": "", "NAN": "" }, loc.prefix):
+			consts.append(
+				CompletionItem.new(label, CompletionItem.Kind.VALUE, "float", _value_insert(label, loc))
+			)
+		if in_text:
+			return consts
+		return consts + _type_items(loc.prefix).filter(
+			func(i):
+				return i.label == "float",
+		)
+	# Untyped and object slots accept null. Only offered once something is typed: it would
+	# otherwise crowd every empty slot, and inside text it would be the plain string "null".
+	var nulls: Array = []
+	if (type == TYPE_NIL or type == TYPE_OBJECT) and not in_text and not loc.prefix.is_empty():
+		for label in _rank({ "null": "" }, loc.prefix):
+			nulls.append(CompletionItem.new(label, CompletionItem.Kind.VALUE, "", label))
+	if in_text or type == TYPE_NIL:
+		return nulls
 	var wanted := type_string(type)
-	return _type_items(loc.prefix).filter(
+	return nulls + _type_items(loc.prefix).filter(
 		func(i):
 			return i.label == wanted,
 	)
