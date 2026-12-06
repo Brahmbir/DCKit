@@ -1,9 +1,9 @@
 extends RefCounted
 
-const UI_HOST_INTERFACE = preload("./ui_interface.gd")
-
 @warning_ignore("unused_signal")
 signal var_read_failed(key: String, message: String)
+
+const UI_HOST_INTERFACE = preload("./ui_interface.gd")
 
 
 func init_ui() -> UI_HOST_INTERFACE:
@@ -89,6 +89,22 @@ func lock_command(p_name: String) -> void:
 
 func unlock_command(p_name: String) -> void:
 	return
+
+
+func register_module(module: DCModule) -> bool:
+	return false
+
+
+func unregister_module(id: String) -> bool:
+	return false
+
+
+func get_module(id: String) -> DCModule:
+	return null
+
+
+func get_module_ids() -> Array:
+	return []
 
 
 func set_var(key: String, value: Variant) -> bool:

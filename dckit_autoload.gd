@@ -166,6 +166,30 @@ func unlock_command(p_name: String) -> void:
 	if _guard():
 		return
 	_backend.unlock_command(p_name)
+
+
+func register_module(module: DCModule) -> bool:
+	if _guard():
+		return false
+	return _backend.register_module(module)
+
+
+func unregister_module(id: String) -> bool:
+	if _guard():
+		return false
+	return _backend.unregister_module(id)
+
+
+func get_module(id: String) -> DCModule:
+	if _guard():
+		return null
+	return _backend.get_module(id)
+
+
+func get_module_ids() -> Array:
+	if _guard():
+		return []
+	return _backend.get_module_ids()
 #endregion
 
 

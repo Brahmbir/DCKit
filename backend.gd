@@ -29,6 +29,7 @@ var _input_feedback_controller: _DCKitNS.UI.InputFeedbackController = null
 var _dckit_host_ref := WeakRef.new()
 
 var _modules: Dictionary = { } # id → DCModule
+var _protected_modules: Dictionary = { } # id → bool
 
 
 func _init() -> void:
@@ -144,8 +145,37 @@ func unlock_command(p_name: String) -> void:
 	_cmd_reg.unlock(p_name)
 
 
-# Public: built-in and user modules take the same path.
 func register_module(module: DCModule) -> bool:
+	return _register_module(module, false)
+
+
+func unregister_module(id: String) -> bool:
+	if _protected_modules.has(id):
+		push_warning("DCKit: cannot unregister internal module '%s'." % id)
+		return false
+
+	if not _modules.has(id):
+		push_warning("DCKit: module '%s' is not registered." % id)
+		return false
+
+	var module: DCModule = _modules[id]
+
+	_cmd_reg.unregister_owner(id)
+	module.shutdown()
+	_modules.erase(id)
+
+	return true
+
+
+func get_module(id: String) -> DCModule:
+	return _modules.get(id)
+
+
+func get_module_ids() -> Array:
+	return _modules.keys()
+
+
+func _register_module(module: DCModule, internal: bool) -> bool:
 	if module == null:
 		push_warning("DCKit: module is null.")
 		return false
@@ -161,49 +191,21 @@ func register_module(module: DCModule) -> bool:
 		return false
 
 	var services := _build_services(module.get_required_services())
-
-	# Initialize module.
 	module.initialize(services)
 
 	for definition in module.get_command_definitions():
 		if not _cmd_reg.register(definition, id):
 			push_error("DCKit: failed to register command for module '%s'." % id)
-
-			# Rollback previously registered commands.
 			_cmd_reg.unregister_owner(id)
-
 			module.shutdown()
 			return false
 
-	# Commit module registration.
 	_modules[id] = module
 
+	if internal:
+		_protected_modules[id] = true
+
 	return true
-
-
-func unregister_module(id: String) -> bool:
-	if not _modules.has(id):
-		push_warning("DCKit: module '%s' is not registered." % id)
-		return false
-
-	var module: DCModule = _modules[id]
-
-	# Remove commands belonging to this module.
-	_cmd_reg.unregister_owner(id)
-
-	# Notify module that it is being removed.
-	module.shutdown()
-
-	_modules.erase(id)
-	return true
-
-
-# Public: retrieves a registered module.
-func get_module(id: String) -> DCModule:
-	return _modules.get(id)
-	
-func get_module_ids() -> Array:
-	return _modules.keys()
 #endregion
 
 
@@ -295,14 +297,16 @@ func _report_read_failure(key: String, message: String) -> void:
 
 func _load_builtin_modules() -> void:
 	for path in CORE_BUILTIN_MODULES:
-		register_module(path.new())
+		_register_module(path.new(), true)
 
 	for entry in OPTIONAL_BUILTIN_MODULES:
 		if not _DCKitSetting.is_module_enabled(entry.setting):
-			continue # skipped before anything is created or set up
+			continue
+
 		var module_res := load(get_script().resource_path.get_base_dir().path_join(entry.path)) as Script
+
 		if module_res and module_res.can_instantiate():
-			register_module(module_res.new())
+			_register_module(module_res.new(), true)
 
 
 func _build_services(needs: int) -> DCModule.Services:
