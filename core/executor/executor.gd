@@ -337,6 +337,8 @@ func _execute(
 # root_ctx passed from DCContext.arg() — the command's own context,
 # used as abort parent for anything resolved under it.
 func _resolve_node(node, exec: _DCKitNS.Executor.Execution, root_ctx: DCContext) -> DCResult:
+	if node is _DCKitNS.Analyzer.Parser.NullNode:
+		return DCResult.ok(null)
 	if node is _DCKitNS.Analyzer.Parser.StringNode:
 		return DCResult.from_literal(node.value)
 	if node is _DCKitNS.Analyzer.Parser.VariableNode:
@@ -364,7 +366,7 @@ func _resolve_node(node, exec: _DCKitNS.Executor.Execution, root_ctx: DCContext)
 		if not inner.has_value:
 			return DCResult.done() # keep "no value" when the result is rebuilt
 		return DCResult.ok(inner.value)
-		
+
 	if node is _DCKitNS.Analyzer.Parser.ErrorNode:
 		return DCResult.fail("Cannot evaluate an invalid expression.")
 	return DCResult.from_literal("")
@@ -536,8 +538,6 @@ func _collection_literal(node: _DCKitNS.Analyzer.Parser.StringNode) -> Variant:
 			return true
 		"false":
 			return false
-		"null":
-			return null
 	return s
 
 

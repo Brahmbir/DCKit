@@ -14,7 +14,7 @@ const TokenType := Token.Type
 const Role := Token.Role
 const Diagnostic := DCAnalysisResult.Diagnostic
 
-const C_DOT := 46 
+const C_DOT := 46
 const C_DQUOTE := 34
 const C_HASH := 35
 const C_DOLLAR := 36
@@ -200,6 +200,8 @@ func _lex_word() -> void:
 		_i += 1
 	var raw := _s.substr(start, _i - start)
 	_push(TokenType.NUMBER if _is_number(raw) else TokenType.WORD, start, _i, raw)
+	if Token.CONSTANTS.has(raw):
+		tokens.back().role = Role.NUMBER # true / false / null are painted like numbers
 
 
 func _stops(c: int) -> bool:
@@ -334,7 +336,11 @@ func _lex_compact(start: int) -> void:
 			var end := _i
 			while end < _n and _has(_s.unicode_at(end), F_IDC):
 				end += 1
-			_diag("Numbered variables ($1, $2 ...) are reserved for script arguments.", start, end - start)
+			_diag(
+				"Numbered variables ($1, $2 ...) are reserved for script arguments.",
+				start,
+				end - start,
+			)
 			_i = end
 			return
 		_diag("Expected a variable name after '$'.", start, 1) \
@@ -358,7 +364,10 @@ func _lex_braced(start: int) -> void:
 	var name_start := _i
 	while _i < _n:
 		var c := _s.unicode_at(_i)
-		if _has(c, F_END) or c == C_RBRACE or c == C_COLON or c == C_QMARK or c == C_DOT or c == C_LBRACKET:
+		if (
+			_has(c, F_END) or c == C_RBRACE or c == C_COLON
+			or c == C_QMARK or c == C_DOT or c == C_LBRACKET
+		):
 			break
 		_i += 1
 	var name := _s.substr(name_start, _i - name_start)
@@ -378,7 +387,9 @@ func _lex_braced(start: int) -> void:
 			elif not (bad == 0 and ch.is_valid_int()):
 				msg = "Invalid character '%s' in variable name '%s'." % [ch, name]
 			_diag(msg, name_start + bad, 1) \
-					.with_hint("Names use letters, digits and '_'. Use ${name?} for optional or ${name:fallback} for a default.")
+					.with_hint(
+				"Names use letters, digits and '_'. Use ${name?} for optional or ${name:fallback} for a default."
+			)
 	_skip_ws()
 	if _i < _n and (_s.unicode_at(_i) == C_DOT or _s.unicode_at(_i) == C_LBRACKET):
 		var path_start := _i # reserved: ${name.key} and ${name[0]}

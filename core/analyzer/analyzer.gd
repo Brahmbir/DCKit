@@ -366,6 +366,19 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 					Diagnostic.Severity.ERROR,
 				)
 			)
+	elif n is Nodes.NullNode:
+		var t: int = spec.get("type", TYPE_NIL)
+		if t != TYPE_NIL and t != TYPE_OBJECT and t != TYPE_STRING: # untyped slots accept null
+			out.append(
+				_diag(
+					"Expected %s, got null." % type_string(t),
+					n.start_pos,
+					span,
+					Diagnostic.Severity.ERROR,
+				) \
+						.with_hint("Write \"null\" in quotes to pass the text.") \
+						.with_fix("Quote it", n.start_pos, n.end_pos, "\"null\""),
+			)
 #endregion
 
 

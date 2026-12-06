@@ -9,6 +9,7 @@ const Diagnostic := DCAnalysisResult.Diagnostic
 
 # Nodes stay reachable as Parser.<Name> for the executor / analyzer / autocomplete.
 const AstNode := Nodes.AstNode
+const NullNode := Nodes.NullNode
 const CommandNode := Nodes.CommandNode
 const StringNode := Nodes.StringNode
 const TemplateNode := Nodes.TemplateNode
@@ -142,7 +143,13 @@ func _parse_value() -> AstNode:
 	match t.type:
 		TT.WORD:
 			var nx := _peek_next()
-			node = _parse_constructor() if nx.type == TT.LPAREN and nx.glued else _literal()
+			if nx.type == TT.LPAREN and nx.glued:
+				node = _parse_constructor()
+			elif t.value == "null":
+				var tok := _next()
+				node = NullNode.new(tok.start, tok.end)
+			else:
+				node = _literal()
 		TT.NUMBER, TT.STRING:
 			node = _literal()
 		TT.QUOTE_OPEN:

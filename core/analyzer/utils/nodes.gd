@@ -13,6 +13,13 @@ class AstNode:
 		return []
 
 
+## The bare keyword `null`: a real null value, not text. Quoted "null" stays a StringNode.
+class NullNode extends AstNode:
+	func _init(p_start := -1, p_end := -1) -> void:
+		start_pos = p_start
+		end_pos = p_end
+
+
 class CommandNode extends AstNode:
 	var name: String
 	var name_pos: int

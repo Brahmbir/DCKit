@@ -40,6 +40,8 @@ enum Role {
 	ERROR,
 }
 
+const CONSTANTS := ["true", "false", "null"]
+
 var type: int
 var start: int
 var end: int # exclusive, source offset
