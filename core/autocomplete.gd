@@ -86,7 +86,11 @@ func get_completions() -> Dictionary:
 
 	# Variables can appear in any slot — decided by what is typed, not by the scope.
 	if loc.mode == Mode.VARIABLE:
-		return { start = loc.start, items = _variable_items(loc, cur) }
+		return {
+			start = loc.start,
+			end = cur + loc.suffix.length(),
+			items = _variable_items(loc, cur),
+		}
 
 	var in_text: bool = loc.mode == Mode.STRING or loc.mode == Mode.TEMPLATE
 	var items: Array = []
@@ -105,7 +109,7 @@ func get_completions() -> Dictionary:
 				items.append_array(_type_items(loc.prefix))
 		ScopeKind.ARRAY_ITEM, ScopeKind.DICT_KEY, ScopeKind.DICT_VALUE:
 			items = _collection_items(scope, loc, cur)
-	return { start = loc.start, items = _unique(items) }
+	return { start = loc.start, end = cur + loc.suffix.length(), items = _unique(items) }
 
 
 #region WHAT IS UNDER THE CURSOR
@@ -258,9 +262,9 @@ func _spec_items(
 
 
 ## `suggest` is an Array of strings, a Dictionary { value: description }, or a Callable returning either:
-##   func()                 candidates, computed once while the cursor stays in the slot and ranked here
-##   func(prefix)           live: called on every change, its order is final
-##   func(prefix, context)  live, with suffix / previous arguments / siblings / collection path
+##   func()                  candidates, computed once while the cursor stays in the slot and ranked here
+##   func(kind, position)    same, told which slot (kind: "arg" | "item" | "value" | "key")
+##   returns a Callable      live: func(prefix, suffix), called on every change, its order is final
 func _suggested(
 	source,
 	loc: Dictionary,
@@ -400,7 +404,7 @@ func _value_items(
 	var in_text: bool = loc.mode == Mode.STRING or loc.mode == Mode.TEMPLATE
 	var concrete: bool = spec.get("type", TYPE_NIL) != TYPE_NIL
 	if (
-			items.is_empty() and not spec.has("suggest") and not concrete and not in_text \
+		items.is_empty() and not spec.has("suggest") and not concrete and not in_text \
 				and not spec.has("items")
 		and not spec.has("fields")
 	):
@@ -471,7 +475,12 @@ func _typed_items(type, loc: Dictionary) -> Array:
 		var consts: Array = []
 		for label in _rank({ "INF": "", "NAN": "" }, loc.prefix):
 			consts.append(
-				CompletionItem.new(label, CompletionItem.Kind.VALUE, "float", _value_insert(label, loc))
+				CompletionItem.new(
+					label,
+					CompletionItem.Kind.VALUE,
+					"float",
+					_value_insert(label, loc),
+				)
 			)
 		if in_text:
 			return consts
@@ -550,10 +559,11 @@ func _value_insert(text: String, loc: Dictionary) -> String:
 			return text.replace("\\", "\\\\").replace("'", "\\'")
 		Mode.TEMPLATE:
 			return text.replace("\\", "\\\\").replace("\"", "\\\"").replace("${", "\\${")
-	return text if _is_bare(text, loc.in_dict) else "'" + text.replace("\\", "\\\\").replace(
-		"'",
-		"\\'",
-	) + "'"
+	return (
+		text
+		if _is_bare(text, loc.in_dict)
+		else "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
+	)
 
 
 func _is_bare(text: String, in_dict: bool) -> bool:

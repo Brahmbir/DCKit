@@ -103,7 +103,7 @@ func get_console_node() -> _DCKitNS.UI.ConsoleBase:
 func set_mode(new_mode: _DCKitSetting.ConsoleMode) -> void:
 	if new_mode == _mode:
 		return
-	
+
 	if _console and _open:
 		_console.release_focus_on_input()
 

@@ -2,7 +2,7 @@ extends Container
 
 var _logger_ref: WeakRef = null
 
-var _hint := """[i][b][color=gray]Keyboard shortcuts:[/color][/b]
+var _hint := """[b][color=gray]Keyboard shortcuts:[/color][/b]
 [color=#858aa0][color=gray]Autocomplete[/color]
 		[b]Ctrl+Space[/b] — toggle autocomplete
 		[b]Up[/b] / [b]Down[/b] / [b]Tab[/b] — navigate suggestions (when open)
@@ -13,7 +13,7 @@ var _hint := """[i][b][color=gray]Keyboard shortcuts:[/color][/b]
 		[b]Ctrl+Up[/b] / [b]Ctrl+Down[/b] — navigate prefix-matched history
 [color=gray]Misc[/color]
 		[b]Enter[/b] — submit
-		[b]Ctrl+Shift+Space[/b] — expand/collapse info panel[/i][/color]"""
+		[b]Ctrl+Shift+Space[/b] — expand/collapse info panel[/color]"""
 
 
 func set_colour_map(data := { }):

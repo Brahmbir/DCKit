@@ -55,9 +55,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 					if p.choices.is_empty()
 					else " Try: %s." % ", ".join(PackedStringArray(p.choices.keys()))
 				)
-				return DCResult.fail(
-					"argument %d (%s): %s%s" % [i, p.name, c.message, hint]
-				)
+				return DCResult.fail("argument %d (%s): %s%s" % [i, p.name, c.message, hint])
 			values.append(c.value)
 
 		var ret = await fn.callv(values)

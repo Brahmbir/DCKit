@@ -78,16 +78,6 @@ func unregister(name: String) -> bool:
 	_remove_command(def.name)
 	return true
 
-func _merge_into(p: DCDefinition.Param, param: DCDefinition.Param) -> DCDefinition.Param:
-	if not param.name.is_empty():
-		p.name = param.name
-	if not param.description.is_empty():
-		p.description = param.description
-	p.is_rest = p.is_rest or param.is_rest
-	p.is_block = p.is_block or param.is_block
-	p.suggest(param.spec)
-	return p
-
 
 ## Merges a built Param into the param at `index` (gaps are padded with argN). The existing Param object
 ## stays, because registered functions hold references to it.
@@ -97,7 +87,12 @@ func set_param(command: String, index: int, param: DCDefinition.Param) -> DCDefi
 
 
 ## Names the param at `index` and merges `spec` into it: an Array / Callable / TYPE_* / spec Dictionary.
-func set_param_spec(command: String, index: int, p_name: String, spec: Variant = null) -> DCDefinition.Param:
+func set_param_spec(
+	command: String,
+	index: int,
+	p_name: String,
+	spec: Variant = null,
+) -> DCDefinition.Param:
 	var p := _param_slot(command, index)
 	if p == null:
 		return null
@@ -136,17 +131,6 @@ func set_params(command: String, params: Array) -> void:
 			set_param_spec(command, i, existing, entry)
 
 
-func _param_slot(command: String, index: int) -> DCDefinition.Param:
-	var def := get_definition(command)
-	if def == null or index < 0:
-		push_warning("CommandRegistry: unknown command '%s' or bad param index %d." % [command, index])
-		return null
-	while def.params.size() <= index:
-		def.params.append(DCDefinition.Param.new("arg%d" % def.params.size()))
-	return def.params[index]
-
-
-
 ## Merges a built Param into the param at `index`. The existing Param object stays (registered functions
 ## hold references to it); the given one adds its name, description, flags and spec on top.
 func apply_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
@@ -161,6 +145,7 @@ func apply_param(command: String, index: int, param: DCDefinition.Param) -> DCDe
 	p.is_block = p.is_block or param.is_block
 	p.suggest(param.spec)
 	return p
+
 
 # Descriptive only: later params shift down. Doesn't change what the function accepts.
 func remove_param(command: String, index: int) -> bool:
@@ -306,6 +291,29 @@ func get_alias_matches(query: String) -> Array:
 
 func has(name: String) -> bool:
 	return _commands.has(name) or _aliases.has(name)
+
+
+func _merge_into(p: DCDefinition.Param, param: DCDefinition.Param) -> DCDefinition.Param:
+	if not param.name.is_empty():
+		p.name = param.name
+	if not param.description.is_empty():
+		p.description = param.description
+	p.is_rest = p.is_rest or param.is_rest
+	p.is_block = p.is_block or param.is_block
+	p.suggest(param.spec)
+	return p
+
+
+func _param_slot(command: String, index: int) -> DCDefinition.Param:
+	var def := get_definition(command)
+	if def == null or index < 0:
+		push_warning(
+			"CommandRegistry: unknown command '%s' or bad param index %d." % [command, index]
+		)
+		return null
+	while def.params.size() <= index:
+		def.params.append(DCDefinition.Param.new("arg%d" % def.params.size()))
+	return def.params[index]
 
 
 func _remove_command(name: String) -> void:

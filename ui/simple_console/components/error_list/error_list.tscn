@@ -15,6 +15,8 @@ size_flags_vertical = 0
 theme_type_variation = &"ErrorList_PanelContainer"
 script = ExtResource("1_r5n8t")
 label = NodePath("MarginContainer/RichTextLabel")
+col_text = null
+col_sub = null
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=578650757]
 layout_mode = 1

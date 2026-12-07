@@ -20,6 +20,8 @@ var _start := 0
 var _items: Array = [] # Array[_DCKitNS.Core.AutoComplete.CompletionItem]
 var _tag_regex := RegEx.create_from_string(_DETAIL_TAGS)
 
+var _end := 0
+
 
 func _ready() -> void:
 	if toggle_shortcut == null:
@@ -106,12 +108,12 @@ func get_selected_text() -> String:
 	return item_list.get_item_text(_selected_index) if has_items() else ""
 
 
-func accept() -> void:
+func accept(replace := false) -> void:
 	if not has_items():
 		return
 	var item = _items[_selected_index]
 	hide_popup()
-	item_accepted.emit(_start, item.insert)
+	item_accepted.emit(_start, item.insert, _end if replace else -1)
 
 
 func input_handler(event: InputEvent) -> bool:
@@ -145,7 +147,7 @@ func input_handler(event: InputEvent) -> bool:
 				return true
 		KEY_ENTER, KEY_KP_ENTER:
 			if not event.echo and has_items():
-				accept()
+				accept(event.shift_pressed)
 				get_viewport().set_input_as_handled()
 				return true
 			return false
@@ -156,6 +158,14 @@ func input_handler(event: InputEvent) -> bool:
 				return true
 
 	return false
+
+
+func _on_autocomplete_need_update() -> void:
+	var r := _autocomplete.get_completions()
+	_start = r.start
+	_end = r.get("end", _start)
+	_items = r.items
+	populate()
 
 
 func _on_scale_change(_v := 1):
@@ -238,13 +248,6 @@ func _item_height() -> float:
 func _frame_margin() -> float:
 	var panel := item_list.get_theme_stylebox("panel")
 	return panel.get_margin(SIDE_TOP) + panel.get_margin(SIDE_BOTTOM) if panel else 0.0
-
-
-func _on_autocomplete_need_update() -> void:
-	var r := _autocomplete.get_completions()
-	_start = r.start
-	_items = r.items
-	populate()
 
 
 func _on_item_activated(index: int) -> void:

@@ -117,10 +117,10 @@ func _toggle_history():
 		return
 
 
-func _on_completion_accepted(start: int, label: String):
-	var caret := text_edit.get_caret_column()
-	if start < caret:
-		text_edit.remove_text(0, start, 0, caret)
+func _on_completion_accepted(start: int, label: String, end := -1):
+	var to := maxi(text_edit.get_caret_column(), end)
+	if start < to:
+		text_edit.remove_text(0, start, 0, to)
 	text_edit.set_caret_column(start)
 	text_edit.insert_text_at_caret(label)
 

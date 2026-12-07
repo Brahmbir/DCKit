@@ -150,7 +150,10 @@ func _apply_fix(diag, fix_index: int, controller) -> void:
 	if fix_index < 0 or fix_index >= diag.fixes.size() or not controller.is_current(te.text):
 		return
 	var edits: Array = diag.fixes[fix_index].edits.duplicate()
-	edits.sort_custom(func(a, b): return a.start > b.start) # back to front keeps offsets valid
+	edits.sort_custom(
+		func(a, b):
+			return a.start > b.start,
+	) # back to front keeps offsets valid
 	te.begin_complex_operation()
 	for e in edits:
 		if e.end > e.start:
@@ -227,6 +230,9 @@ func _default_theme_changed():
 		new_theme.set_font_size(property, "RichTextLabel", scales.em_font(.75))
 
 	new_theme.set_constant("caret_width", "TextEdit", scales.em_font(0.5))
+
+	new_theme.set_constant("font_separator_size", "PopupMenu", scales.em_font(0.75))
+	new_theme.set_constant("font_size", "PopupMenu", scales.em_font(0.75))
 
 	new_theme.set_constant("icon_max_width", "Button", scales.em_font(0.9))
 
