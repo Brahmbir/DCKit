@@ -93,13 +93,29 @@ func register(p_name: String, fn: Callable, description: String = "") -> bool:
 	return register_def(DCDefinition.from_function(p_name, fn, description))
 
 
-func set_param(
+func set_param_spec(
 	command: String,
 	index: int,
 	p_name: String,
-	suggestor: Variant = null,
+	spec: Variant = null,
 ) -> DCDefinition.Param:
-	return _cmd_reg.set_param(command, index, p_name, suggestor)
+	return _cmd_reg.set_param_spec(command, index, p_name, spec)
+
+
+func apply_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return _cmd_reg.apply_param(command, index, param)
+
+
+func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return _cmd_reg.insert_param(command, index, param)
+
+
+func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
+	return _cmd_reg.add_param(command, param)
+
+
+func set_params(command: String, params: Array) -> void:
+	_cmd_reg.set_params(command, params)
 
 
 func remove_param(command: String, index: int) -> bool:

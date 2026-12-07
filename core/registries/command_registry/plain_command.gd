@@ -41,7 +41,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 		var given := ctx.args_length()
 		if given < required or given > count:
 			var expected := str(count) if required == count else "%d-%d" % [required, count]
-			return DCResult.fail("%s expects %s argument(s), got %d." % [p_name, expected, given])
+			return DCResult.fail("expected %s argument(s), got %d." % [expected, given])
 		var values: Array = []
 		for i in given:
 			var r: DCResult = await ctx.arg(i)
@@ -56,7 +56,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 					else " Try: %s." % ", ".join(PackedStringArray(p.choices.keys()))
 				)
 				return DCResult.fail(
-					"%s: argument %d (%s) %s%s" % [p_name, i, p.name, c.message, hint]
+					"argument %d (%s): %s%s" % [i, p.name, c.message, hint]
 				)
 			values.append(c.value)
 
@@ -164,9 +164,13 @@ static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResu
 static func _coerce_spec(v: Variant, spec: Dictionary) -> DCResult:
 	if spec.has("choices"):
 		return _coerce_enum(v, spec["choices"])
-	if v is Array and spec.has("items"):
+	if spec.has("items"):
+		if not v is Array:
+			return DCResult.fail("expected Array, got %s." % type_string(typeof(v)))
 		return _coerce_array(v, spec)
-	if v is Dictionary and spec.has("fields"):
+	if spec.has("fields"):
+		if not v is Dictionary:
+			return DCResult.fail("expected Dictionary, got %s." % type_string(typeof(v)))
 		return _coerce_dictionary(v, spec, { })
 	return _coerce(v, spec.get("type", TYPE_NIL), spec)
 
@@ -180,7 +184,7 @@ static func _coerce_array(raw: Array, sig: Dictionary) -> DCResult:
 	for i in raw.size():
 		var c := _coerce_spec(raw[i], item)
 		if not c.success:
-			return DCResult.fail("item %d %s" % [i, c.message])
+			return DCResult.fail("item %d: %s" % [i, c.message])
 		out.append(c.value)
 	return DCResult.ok(Array(out, item_t, &"", null) if item_t > TYPE_NIL else out)
 
@@ -193,11 +197,11 @@ static func _coerce_dictionary(raw: Dictionary, sig: Dictionary, key_sig: Dictio
 	for k in raw:
 		var ck := _coerce_spec(k, key_sig)
 		if not ck.success:
-			return DCResult.fail("key '%s' %s" % [k, ck.message])
+			return DCResult.fail("key '%s': %s" % [k, ck.message])
 		var field = Spec.field_of(fields, str(k))
 		var cv := _coerce_spec(raw[k], field if field != null else { })
 		if not cv.success:
-			return DCResult.fail("value of '%s' %s" % [k, cv.message])
+			return DCResult.fail("value of '%s': %s" % [k, cv.message])
 		out[ck.value] = cv.value
 	var key_t: int = key_sig.get("type", TYPE_NIL)
 	var val_t: int = fields.get("*", { }).get("type", TYPE_NIL)

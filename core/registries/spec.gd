@@ -184,6 +184,10 @@ static func check(value: Variant, spec: Dictionary) -> String:
 	var v = _typed(value, spec)
 	if spec.has("choices") and not _in_choices(v, spec["choices"]):
 		return "expected one of: %s." % ", ".join(PackedStringArray(spec["choices"].keys()))
+	if spec.has("items") and not v is Array:
+		return "expected an array."
+	if spec.has("fields") and not v is Dictionary:
+		return "expected a dictionary."
 	var err := ""
 	if v is Array:
 		err = _check_array(v, spec)

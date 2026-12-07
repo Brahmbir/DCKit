@@ -237,6 +237,12 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 	if spec.is_empty() or n == null or n.bad:
 		return
 	var span := maxi(n.end_pos - n.start_pos, 1)
+	var wants_array := spec.has("items")
+	var wants_dict := spec.has("fields")
+	if (wants_array and (n is Nodes.StringNode or n is Nodes.NullNode or n is Nodes.DictNode)) \
+			or (wants_dict and (n is Nodes.StringNode or n is Nodes.NullNode or n is Nodes.ArrayNode)):
+		out.append(_diag("Expected %s here." % ("an array" if wants_array else "a dictionary"), n.start_pos, span, Diagnostic.Severity.ERROR))
+		return
 	if n is Nodes.ArrayNode:
 		var count: int = n.items.size()
 		if spec.has("min") and count < spec["min"]:

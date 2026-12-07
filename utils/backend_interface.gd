@@ -42,13 +42,29 @@ func register(p_name: String, fn: Callable, description: String = "") -> bool:
 	return false
 
 
-func set_param(
+func set_param_spec(
 	command: String,
 	index: int,
 	p_name: String,
 	suggestor: Variant = null,
 ) -> DCDefinition.Param:
 	return null
+
+
+func apply_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return null
+
+
+func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return null
+
+
+func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
+	return null
+
+
+func set_params(command: String, params: Array) -> void:
+	pass
 
 
 func remove_param(command: String, index: int) -> bool:

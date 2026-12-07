@@ -78,30 +78,89 @@ func unregister(name: String) -> bool:
 	_remove_command(def.name)
 	return true
 
+func _merge_into(p: DCDefinition.Param, param: DCDefinition.Param) -> DCDefinition.Param:
+	if not param.name.is_empty():
+		p.name = param.name
+	if not param.description.is_empty():
+		p.description = param.description
+	p.is_rest = p.is_rest or param.is_rest
+	p.is_block = p.is_block or param.is_block
+	p.suggest(param.spec)
+	return p
 
-# Names (and optionally suggests for) the param at `index`. Pads any gap with argN.
-# Returns the Param so advanced callers can chain .describe() / .rest(). Null on failure.
-func set_param(
-	command: String,
-	index: int,
-	p_name: String,
-	suggestor: Variant = null,
-) -> DCDefinition.Param:
+
+## Merges a built Param into the param at `index` (gaps are padded with argN). The existing Param object
+## stays, because registered functions hold references to it.
+func set_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	var p := _param_slot(command, index)
+	return null if p == null or param == null else _merge_into(p, param)
+
+
+## Names the param at `index` and merges `spec` into it: an Array / Callable / TYPE_* / spec Dictionary.
+func set_param_spec(command: String, index: int, p_name: String, spec: Variant = null) -> DCDefinition.Param:
+	var p := _param_slot(command, index)
+	if p == null:
+		return null
+	p.name = p_name
+	if spec != null:
+		p.suggest(spec)
+	return p
+
+
+## Appends a new param after the existing ones.
+func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
+	var def := get_definition(command)
+	return null if def == null else insert_param(command, def.params.size(), param)
+
+
+## Inserts a new param at `index`; the later ones move up.
+func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	var def := get_definition(command)
+	if def == null or param == null or index < 0 or index > def.params.size():
+		push_warning("CommandRegistry: cannot insert a param into '%s' at %d." % [command, index])
+		return null
+	var p := DCDefinition.Param.new(param.name if not param.name.is_empty() else "arg%d" % index)
+	def.params.insert(index, p)
+	return _merge_into(p, param)
+
+
+## Defines every param at once: each entry is a Param, or any spec form (the existing name is kept).
+func set_params(command: String, params: Array) -> void:
+	for i in params.size():
+		var entry = params[i]
+		if entry is DCDefinition.Param:
+			set_param(command, i, entry)
+		else:
+			var def := get_definition(command)
+			var existing: String = def.params[i].name if def != null and i < def.params.size() else "arg%d" % i
+			set_param_spec(command, i, existing, entry)
+
+
+func _param_slot(command: String, index: int) -> DCDefinition.Param:
 	var def := get_definition(command)
 	if def == null or index < 0:
-		push_warning(
-			"CommandRegistry: set_param('%s', %d) — unknown command or bad index."
-			% [command, index]
-		)
+		push_warning("CommandRegistry: unknown command '%s' or bad param index %d." % [command, index])
 		return null
 	while def.params.size() <= index:
 		def.params.append(DCDefinition.Param.new("arg%d" % def.params.size()))
-	var p := def.params[index]
-	p.name = p_name
-	if suggestor != null:
-		p.suggest(suggestor) # Callable or Array
-	return p
+	return def.params[index]
 
+
+
+## Merges a built Param into the param at `index`. The existing Param object stays (registered functions
+## hold references to it); the given one adds its name, description, flags and spec on top.
+func apply_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	var p := _param_slot(command, index)
+	if p == null or param == null:
+		return null
+	if not param.name.is_empty():
+		p.name = param.name
+	if not param.description.is_empty():
+		p.description = param.description
+	p.is_rest = p.is_rest or param.is_rest
+	p.is_block = p.is_block or param.is_block
+	p.suggest(param.spec)
+	return p
 
 # Descriptive only: later params shift down. Doesn't change what the function accepts.
 func remove_param(command: String, index: int) -> bool:

@@ -110,13 +110,30 @@ func register(p_name: String, fn: Callable, description: String = "") -> bool:
 	return false if _guard() else _backend.register(p_name, fn, description)
 
 
-func set_param(
+func set_param_spec(
 	command: String,
 	index: int,
 	p_name: String,
 	suggestor: Variant = null,
 ) -> DCDefinition.Param:
-	return null if _guard() else _backend.set_param(command, index, p_name, suggestor)
+	return null if _guard() else _backend.set_param_spec(command, index, p_name, suggestor)
+
+
+func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
+	return null if _guard() else _backend.add_param(command, param)
+
+
+func apply_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return null if _guard() else _backend.apply_param(command, index, param)
+
+
+func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return null if _guard() else _backend.insert_param(command, index, param)
+
+
+func set_params(command: String, params: Array) -> void:
+	if not _guard():
+		_backend.set_params(command, params)
 
 
 func remove_param(command: String, index: int) -> bool:
