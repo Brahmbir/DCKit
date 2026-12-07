@@ -1,5 +1,24 @@
 extends RefCounted
 
+class SpecInfo:
+	var type := ""
+	var rules := "" # "0..10 · unique"
+	var desc := ""
+	var choices: PackedStringArray = []
+	var used: PackedStringArray = [] # dictionary keys already written (key slots only)
+	var item: SpecInfo = null
+	var fields: Array[FieldInfo] = []
+
+	func has_content() -> bool:
+		return type != "" or rules != "" or not choices.is_empty() or not fields.is_empty()
+
+
+class FieldInfo:
+	var name := ""
+	var required := false
+	var spec: SpecInfo
+
+
 class SignatureInfo:
 	var type := ""
 	var title := ""
@@ -12,6 +31,7 @@ class ParamInfo:
 	var description := ""
 	var has_suggestions := false
 	var is_rest := false
+	var spec: SpecInfo = null
 
 
 class CommandInfo extends SignatureInfo:
@@ -30,6 +50,7 @@ class PartInfo:
 	var type_hint := ""
 	var description := ""
 	var accepted_types := ""
+	var spec: SpecInfo = null
 
 
 class TypeSignatureInfo:

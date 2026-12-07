@@ -363,7 +363,6 @@ func _subsequence(needle: String, hay: String) -> bool:
 	return j == needle.length()
 
 
-# Literal values of the arguments / parts before the slot (null for anything resolved at run time).
 #region COLLECTIONS
 # The spec of the collection under the cursor is found by walking the parameter's spec along scope.path.
 # A suggestion on an array spec applies to its items; `unique` hides values the array already holds.
@@ -515,27 +514,11 @@ func _siblings(scope) -> Array:
 
 
 func _collection_spec(scope) -> Dictionary:
-	var spec := _slot_spec(scope.owner)
-	for step in scope.path:
-		spec = spec.get("items", { }) if step is int else _field_spec(spec, step)
-	return spec
+	return scope.focus_spec()
 
 
 func _slot_spec(owner) -> Dictionary:
-	if owner == null:
-		return { }
-	var def = owner.get_active()
-	if def == null:
-		return { }
-	if owner.kind == ScopeKind.COMMAND:
-		var i: int = owner.param_index()
-		if i < 0 or i >= def.params.size():
-			return { } # the name, or an extra argument with no rest parameter
-		return def.params[i].spec
-	for sig in def.signatures:
-		if owner.part_index < sig.parts.size() and not sig.parts[owner.part_index].spec.is_empty():
-			return sig.parts[owner.part_index].spec
-	return { }
+	return owner.slot_spec() if owner != null else { }
 
 
 func _field_spec(spec: Dictionary, key: String) -> Dictionary:

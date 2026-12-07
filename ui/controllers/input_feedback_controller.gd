@@ -112,5 +112,5 @@ func _refresh_completions() -> void:
 func _scope_key(scope) -> Array:
 	if scope == null:
 		return []
-	return [scope.kind, scope.get_active(), scope.arg_index, scope.part_index]
+	return [scope.kind, scope.get_active(), scope.arg_index, scope.part_index, scope.index, scope.key, scope.path]
 #endregion

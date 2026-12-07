@@ -1,6 +1,8 @@
 class_name DCAnalysisResult
 extends RefCounted
 
+const Spec := preload("../core/registries/spec.gd")
+
 var tokens: Array = []
 var ast: Array = []
 var diagnostics: Array = []
@@ -149,6 +151,37 @@ class Scope:
 
 	func get_active():
 		return _active_ref.get_ref()
+
+
+	## The spec of the parameter / part the cursor is in ({} for the name or an extra argument).
+	func slot_spec() -> Dictionary:
+		var o: Scope = owner if owner != null else self
+		var def = o.get_active()
+		if def == null:
+			return { }
+		if o.kind == Kind.COMMAND:
+			var i := o.param_index()
+			return def.params[i].spec if i >= 0 and i < def.params.size() else { }
+		for sig in def.signatures:
+			if o.part_index < sig.parts.size() and not sig.parts[o.part_index].spec.is_empty():
+				return sig.parts[o.part_index].spec
+		return { }
+
+
+	## The spec of the collection under the cursor.
+	func focus_spec() -> Dictionary:
+		return Spec.at(slot_spec(), path)
+
+
+	## What the cursor is filling: the item / value spec inside a collection, else focus_spec().
+	func target_spec() -> Dictionary:
+		var s := focus_spec()
+		match kind:
+			Kind.ARRAY_ITEM:
+				return s.get("items", { })
+			Kind.DICT_VALUE:
+				return Spec.at(s, [key])
+		return s
 
 
 	## The parameter the cursor is on. For a command this is arg_index, except that a rest

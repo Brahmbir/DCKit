@@ -4,6 +4,7 @@ extends RefCounted
 
 signal definition_changed(info: _DCKitNS.UI.Signature.SignatureInfo) # null = nothing active
 signal active_changed(index: int)
+signal focus_changed(info: _DCKitNS.UI.Signature.SpecInfo, label: String) # info null = not inside a collection
 
 var current_info: _DCKitNS.UI.Signature.SignatureInfo = null
 var current_index: int = -1
@@ -21,19 +22,21 @@ func update(scope: DCAnalysisResult.Scope) -> void:
 		_clear()
 		return
 
+	# Inside an array / dictionary the panel stays on the parameter that holds it.
+	var o: DCAnalysisResult.Scope = scope.owner if scope.owner != null else scope
 	var index: int
-	match scope.kind:
+	match o.kind:
 		DCAnalysisResult.Scope.Kind.COMMAND:
-			index = scope.param_index()
+			index = o.param_index()
 		DCAnalysisResult.Scope.Kind.CONSTRUCTOR:
-			index = scope.part_index
+			index = o.part_index
 		_:
 			_clear()
 			return
 
 	if def != _cached_def:
 		_cached_def = def
-		_cached_info = _build_info(def, scope.kind)
+		_cached_info = _build_info(def, o.kind)
 	if _cached_info == null:
 		_clear()
 		return
@@ -46,6 +49,7 @@ func update(scope: DCAnalysisResult.Scope) -> void:
 	elif index != current_index:
 		current_index = index
 		active_changed.emit(index)
+	_update_focus(scope)
 
 
 func _build_info(def, kind: DCAnalysisResult.Scope.Kind) -> _DCKitNS.UI.Signature.SignatureInfo:
@@ -64,7 +68,8 @@ func _build_info(def, kind: DCAnalysisResult.Scope.Kind) -> _DCKitNS.UI.Signatur
 				pi.index = i
 				pi.name = p.name
 				pi.description = p.description
-				pi.has_suggestions = p.spec.has("suggest") # key name "suggest"
+				pi.has_suggestions = p.spec.has("suggest") or p.spec.has("choices")
+				pi.spec = _spec_info(p.spec)
 				pi.is_rest = p.is_rest
 				c.params.append(pi)
 			return c
@@ -84,12 +89,59 @@ func _build_info(def, kind: DCAnalysisResult.Scope.Kind) -> _DCKitNS.UI.Signatur
 					pt.type_hint = p.type_hint
 					pt.description = p.description
 					pt.accepted_types = p.accepted_types_label()
+					pt.spec = _spec_info(p.spec)
 					si.parts.append(pt)
 				k.signatures.append(si)
 			return k
 		_:
 			push_warning(kind, " not implemented")
 			return null
+
+
+func _update_focus(scope: DCAnalysisResult.Scope) -> void:
+	var label := ""
+	match scope.kind:
+		DCAnalysisResult.Scope.Kind.ARRAY_ITEM:
+			label = "item %d" % (maxi(scope.index, 0) + 1)
+		DCAnalysisResult.Scope.Kind.DICT_KEY:
+			label = "key"
+		DCAnalysisResult.Scope.Kind.DICT_VALUE:
+			label = "value of '%s'" % scope.key
+	var info: _DCKitNS.UI.Signature.SpecInfo = null
+	if not label.is_empty():
+		info = _spec_info(scope.target_spec())
+		if scope.kind == DCAnalysisResult.Scope.Kind.DICT_KEY:
+			info.used = PackedStringArray(scope.used_keys.map(str))
+	focus_changed.emit(info, label)
+
+
+func _spec_info(spec: Dictionary, depth := 0) -> _DCKitNS.UI.Signature.SpecInfo:
+	var s := _DCKitNS.UI.Signature.SpecInfo.new()
+	s.desc = spec.get("desc", "")
+	if spec.has("type"):
+		s.type = type_string(spec["type"])
+	elif spec.has("fields"):
+		s.type = "Dictionary"
+	elif spec.has("items"):
+		s.type = "Array"
+	if spec.has("choices"):
+		s.choices = PackedStringArray(spec["choices"].keys().map(str))
+	var rules := PackedStringArray()
+	if spec.has("min") or spec.has("max"):
+		rules.append("%s..%s" % [spec.get("min", ""), spec.get("max", "")])
+	if spec.get("unique", false):
+		rules.append("unique")
+	s.rules = " · ".join(rules)
+	if depth < 3:
+		if spec.has("items"):
+			s.item = _spec_info(spec["items"], depth + 1)
+		for k: String in spec.get("fields", { }):
+			var f := _DCKitNS.UI.Signature.FieldInfo.new()
+			f.required = k.ends_with("!")
+			f.name = k.trim_suffix("!").trim_suffix("?")
+			f.spec = _spec_info(spec["fields"][k], depth + 1)
+			s.fields.append(f)
+	return s
 
 
 func _clear() -> void:

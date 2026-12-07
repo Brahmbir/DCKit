@@ -94,6 +94,11 @@ func show_info(info: _DCKitNS.UI.Signature.SignatureInfo) -> void:
 		info_panel.info = info
 
 
+func set_focus(spec: _DCKitNS.UI.Signature.SpecInfo, label: String) -> void:
+	if info_panel:
+		info_panel.set_focus(spec, label)
+
+
 func set_active(index: int) -> void:
 	if info_panel:
 		info_panel.active_index = index

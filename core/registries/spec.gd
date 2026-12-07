@@ -213,6 +213,17 @@ static func field_of(fields: Dictionary, key: String) -> Variant:
 	return null
 
 
+## The spec reached from `spec` by walking `path` (int -> items, String -> field); {} when it leads nowhere.
+static func at(spec: Dictionary, path: Array) -> Dictionary:
+	for step in path:
+		if step is int:
+			spec = spec.get("items", { })
+		else:
+			var f = field_of(spec.get("fields", { }), step)
+			spec = f if f != null else { }
+	return spec
+
+
 static func _check_array(v: Array, spec: Dictionary) -> String:
 	var n := v.size()
 	if spec.has("min") and n < spec["min"]:

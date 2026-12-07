@@ -127,6 +127,7 @@ func connect_feedback_controller(controller: _DCKitNS.UI.InputFeedbackController
 	controller.diagnostics_view.diagnostics_changed.connect(_on_diagnostics_changed)
 	controller.signature_help_view.definition_changed.connect(_on_definition_changed)
 	controller.signature_help_view.active_changed.connect(_on_active_changed)
+	controller.signature_help_view.focus_changed.connect(_on_focus_changed)
 
 	input_component.connect_autocomplete_obj(controller.completion_provider)
 
@@ -184,6 +185,11 @@ func _on_definition_changed(info: _DCKitNS.UI.Signature.SignatureInfo) -> void:
 		push_warning("SimpleConsole.connect_feedback_controller: info_component must be assigned.")
 		return
 	info_component.show_info(info)
+
+
+func _on_focus_changed(spec: _DCKitNS.UI.Signature.SpecInfo, label: String) -> void:
+	if info_component:
+		info_component.set_focus(spec, label)
 
 
 func _on_active_changed(index: int) -> void:

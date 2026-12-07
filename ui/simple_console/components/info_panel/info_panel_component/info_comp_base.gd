@@ -29,6 +29,10 @@ var active_index: int = -1:
 			_apply_active(v)
 
 
+func set_focus(_spec: _DCKitNS.UI.Signature.SpecInfo, _label: String) -> void:
+	pass
+
+
 func toggle() -> void:
 	pass
 

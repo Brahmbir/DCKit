@@ -20,6 +20,8 @@ var _param_rows: Array[ParamRow] = []
 var _sig_blocks: Array[SigBlock] = []
 var _count_label: RichTextLabel = null
 var _scroll_tween: Tween = null
+var _focus: Sig.SpecInfo = null
+var _focus_label := ""
 
 
 func _create_editor_view() -> Control:
@@ -27,6 +29,7 @@ func _create_editor_view() -> Control:
 	_param_rows.clear()
 	_sig_blocks.clear()
 	_count_label = null
+	_focus = null
 
 	return _build_command(_sample_command())
 
@@ -53,6 +56,7 @@ func _create_view(info: Sig.SignatureInfo) -> Control:
 	_param_rows.clear()
 	_sig_blocks.clear()
 	_count_label = null
+	_focus = null
 	match info.type:
 		"command":
 			return _build_command(info as Sig.CommandInfo)
@@ -61,6 +65,20 @@ func _create_view(info: Sig.SignatureInfo) -> Control:
 		_:
 			push_warning("InfoPanel: no view for type '%s'" % info.type)
 			return null
+
+
+func set_focus(spec: Sig.SpecInfo, label: String) -> void:
+	_focus = spec
+	_focus_label = label
+	if info == null:
+		return
+	match info.type:
+		"command":
+			for row in _param_rows:
+				_style_param_row(row, row.info.index == active_index)
+		"constructor":
+			if active_index >= 0:
+				_apply_constructor_active(active_index)
 
 
 func _apply_active(index: int) -> void:
@@ -116,6 +134,9 @@ func _make_param_row(p: Sig.ParamInfo) -> ParamRow:
 	if p.description != "":
 		row.desc = _make_rich_label()
 		root.add_child(_boxed(row.desc, 2, 0, 0, 0))
+	if p.spec != null and p.spec.has_content():
+		row.spec = _make_rich_label()
+		root.add_child(_boxed(row.spec, 2, 0, 0, 0))
 
 	row.panel = PanelContainer.new()
 	row.panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -148,8 +169,46 @@ func _style_param_row(row: ParamRow, active: bool) -> void:
 			p.description,
 		]
 
+	if row.spec:
+		var t := _spec_text(p.spec)
+		if active and _focus != null:
+			t += _focus_text()
+		row.spec.text = "[color=%s]%s[/color]" % [DIM_COLOR.to_html(false), t]
+
 	var style: StyleBox = _flat(ACTIVE_BG, ACTIVE_BORDER, 6) if active else StyleBoxEmpty.new()
 	row.panel.add_theme_stylebox_override("panel", style)
+
+
+# The line(s) for what the cursor is filling; a dictionary's fields go one per line, with their desc.
+func _focus_text() -> String:
+	var out := "\n▸ %s: %s" % [_focus_label, _spec_text(_focus, true)]
+	if _focus.desc != "":
+		out += "\n   " + _focus.desc.replace("[", "[lb]")
+	for f in _focus.fields:
+		var line := "%s%s: %s" % [f.name.replace("[", "[lb]"), "*" if f.required else "", f.spec.type]
+		if f.spec.desc != "":
+			line += " — " + f.spec.desc.replace("[", "[lb]")
+		if _focus.used.has(f.name):
+			line = "[color=%s]✓ %s[/color]" % [DIM_COLOR.darkened(0.3).to_html(false), line]
+		else:
+			line = "[color=%s]•[/color] %s" % [ACCENT_COLOR.to_html(false), line]
+		out += "\n   " + line
+	return out
+
+
+func _spec_text(s: Sig.SpecInfo, listing := false) -> String:
+	var bits := PackedStringArray()
+	if s.type != "":
+		var inner := ("[lb]%s[rb]" % s.item.type) if s.item != null and s.item.type != "" else ""
+		bits.append(s.type + inner)
+	if s.rules != "":
+		bits.append(s.rules)
+	if not s.choices.is_empty():
+		bits.append(" | ".join(s.choices).replace("[", "[lb]"))
+	if not listing:
+		for f in s.fields:
+			bits.append("%s%s: %s" % [f.name.replace("[", "[lb]"), "*" if f.required else "", f.spec.type])
+	return "  ·  ".join(bits)
 
 
 func _build_constructor(info: Sig.ConstructorInfo) -> Control:
@@ -260,6 +319,10 @@ func _make_part_detail(part: Sig.PartInfo) -> Control:
 		root.add_child(_rich(part.description, TEXT_COLOR))
 	if part.accepted_types != "" and part.accepted_types != part.type_hint:
 		root.add_child(_rich("accepts  " + part.accepted_types, DIM_COLOR))
+	if part.spec != null and part.spec.has_content():
+		root.add_child(_rich(_spec_text(part.spec), DIM_COLOR))
+		if _focus != null:
+			root.add_child(_rich(_focus_text().strip_edges(), DIM_COLOR))
 
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -392,6 +455,7 @@ class ParamRow:
 	var panel: PanelContainer
 	var line: RichTextLabel
 	var desc: RichTextLabel # null when the param has no description
+	var spec: RichTextLabel # null when the param has no spec
 
 
 class SigBlock:
