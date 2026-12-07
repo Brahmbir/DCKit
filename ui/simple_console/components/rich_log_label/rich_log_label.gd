@@ -55,6 +55,10 @@ const _RB := "\uE001"
 @export var max_lines: int = 1500
 @export var trim_lines: int = 650
 
+@export var menu: PopupMenu
+
+@export var icon_checked: Texture2D = preload("../../../../assets/images/checked.svg")
+@export var icon_unchecked: Texture2D = preload("../../../../assets/images/unchecked.svg")
 @export var _label: RichTextLabel
 
 var COLOR_MAP := {
@@ -73,7 +77,6 @@ var _menu_meta: Variant = null
 var _bbtag_re := RegEx.create_from_string(
 	"\\[/?(?:color|bgcolor|fgcolor|font|font_size|outline_size|outline_color|u|url|img|hint|center|left|right|fill|indent|p|ul|ol|table|cell|wave|shake|rainbow|tornado|fade|pulse)(?:[= ][^\\]]*)?\\]"
 )
-var _menu: PopupMenu
 var _hover_meta: Variant = null
 ## url -> visible text, so "Copy link text" works (RichTextLabel can't report the text under a meta).
 var _link_texts := { }
@@ -92,7 +95,6 @@ func _ready() -> void:
 	if not _label:
 		printerr("_label is null")
 		return
-
 	_setup_menu()
 
 
@@ -103,6 +105,10 @@ func _exit_tree() -> void:
 func set_colour_map(data := { }):
 	COLOR_MAP = data
 	return
+
+
+func _get_icon_width() -> int:
+	return _DCKitNS.UI.mobile_layout.get_scales().em_font(12)
 
 
 func _ensure_label() -> void:
@@ -200,11 +206,11 @@ func _setup_menu() -> void:
 			_hover_meta = null,
 	)
 	_label.gui_input.connect(_on_label_gui_input)
-	_menu = PopupMenu.new()
-	_menu.force_native = true # embedded popups draw below the dock's CanvasLayer
-	_menu.transparent = false
-	_menu.id_pressed.connect(_on_menu_id)
-	add_child(_menu)
+
+	menu.force_native = true # embedded popups draw below the dock's CanvasLayer
+	menu.transparent = false
+	menu.id_pressed.connect(_on_menu_id)
+
 	_label.meta_clicked.connect(_on_meta_clicked)
 
 
@@ -264,42 +270,44 @@ func _on_label_gui_input(event: InputEvent) -> void:
 
 
 func _open_menu() -> void:
-	_menu.clear()
+	menu.clear()
 	_menu_meta = _hover_meta
 	var kind := _classify(_menu_meta)
 	if kind != MetaKind.NONE:
 		_add_meta_items(kind)
-		_menu.add_separator()
+		menu.add_separator()
 	if _has_selection():
-		_menu.add_item("Copy", Menu.COPY_PLAIN)
-		_menu.add_item("Copy as MD", Menu.COPY_STYLED) # Copy as markdown
+		menu.add_item("Copy", Menu.COPY_PLAIN)
+		menu.add_item("Copy as MD", Menu.COPY_STYLED) # Copy as markdown
 
-	_menu.add_item("Select all", Menu.SELECT_ALL)
-	_menu.add_separator()
-	_menu.add_item("Clear", Menu.CLEAR)
-	_menu.add_check_item("Auto-scroll", Menu.AUTOSCROLL)
-	_menu.set_item_checked(_menu.get_item_index(Menu.AUTOSCROLL), _label.scroll_following)
-	_menu.reset_size()
+	menu.add_item("Select all", Menu.SELECT_ALL)
+	menu.add_separator()
+	menu.add_item("Clear", Menu.CLEAR)
+
+	menu.add_item("Auto-scroll", Menu.AUTOSCROLL)
+	var idx := menu.get_item_index(Menu.AUTOSCROLL)
+	menu.set_item_icon(idx, icon_checked if _label.scroll_following else icon_unchecked)
+	menu.reset_size()
 	# Screen coordinates: correct for native popups however the game window is scaled/embedded.
-	_menu.popup(Rect2i(DisplayServer.mouse_get_position(), Vector2i.ZERO))
+	menu.popup(Rect2i(DisplayServer.mouse_get_position(), Vector2i.ZERO))
 
 
 func _add_meta_items(kind: MetaKind) -> void:
 	var meta := str(_menu_meta)
 	match kind:
 		MetaKind.URL:
-			_menu.add_item("Open link", Menu.OPEN)
+			menu.add_item("Open link", Menu.OPEN)
 		MetaKind.PATH:
 			var is_dir := DirAccess.dir_exists_absolute(_to_global(meta))
-			_menu.add_item("Open folder" if is_dir else "Open file", Menu.OPEN)
-			_menu.add_item("Show in folder", Menu.SHOW_IN_FOLDER)
+			menu.add_item("Open folder" if is_dir else "Open file", Menu.OPEN)
+			menu.add_item("Show in folder", Menu.SHOW_IN_FOLDER)
 		MetaKind.CUSTOM:
-			_menu.add_item("Activate", Menu.OPEN)
+			menu.add_item("Activate", Menu.OPEN)
 	var noun: String = META_NOUN[kind]
-	_menu.add_item("Copy " + noun, Menu.COPY_META)
+	menu.add_item("Copy " + noun, Menu.COPY_META)
 	var text: String = _link_texts.get(meta, "")
 	if not text.is_empty() and text != meta:
-		_menu.add_item("Copy %s text" % noun, Menu.COPY_META_TEXT)
+		menu.add_item("Copy %s text" % noun, Menu.COPY_META_TEXT)
 
 
 func _on_menu_id(id: int) -> void:

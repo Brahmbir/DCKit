@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bjpjj4vktd3hp" path="res://addons/dckit/ui/simple_console/components/rich_log_label/rich_log_label.gd" id="1_8gsdv"]
 
-[node name="RichLogLabel" type="MarginContainer" unique_id=1204884103 node_paths=PackedStringArray("_label")]
+[node name="RichLogLabel" type="MarginContainer" unique_id=1204884103 node_paths=PackedStringArray("menu", "_label")]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -12,6 +12,7 @@ theme_type_variation = &"LoggerComponentPanel_Margin"
 theme_override_constants/margin_top = 0
 theme_override_constants/margin_bottom = 0
 script = ExtResource("1_8gsdv")
+menu = NodePath("RichTextLabel/PopupMenu")
 _label = NodePath("RichTextLabel")
 
 [node name="RichTextLabel" type="RichTextLabel" parent="." unique_id=1414348721]
@@ -24,3 +25,9 @@ scroll_following = true
 context_menu_enabled = true
 vertical_alignment = 2
 selection_enabled = true
+
+[node name="PopupMenu" type="PopupMenu" parent="RichTextLabel" unique_id=2132148388]
+transparent_bg = false
+oversampling_override = 1.0
+transparent = false
+force_native = true

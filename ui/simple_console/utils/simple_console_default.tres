@@ -1,11 +1,7 @@
 [gd_resource type="Theme" format=3 uid="uid://bed2ko8wcdjjh"]
 
 [ext_resource type="FontFile" uid="uid://6gunmtyx1g7e" path="res://addons/dckit/assets/fonts/Roboto_Mono/RobotoMono-VariableFont_wght.ttf" id="1_0jfm5"]
-[ext_resource type="Texture2D" uid="uid://d1uxx2gwe6rt8" path="res://addons/dckit/assets/images/checked.svg" id="1_3r7ju"]
-[ext_resource type="Texture2D" uid="uid://bubv22ug4aayp" path="res://addons/dckit/assets/images/checked_dis.svg" id="2_d2jhr"]
 [ext_resource type="FontFile" uid="uid://0bs703x6reir" path="res://addons/dckit/assets/fonts/Roboto_Mono/RobotoMono-Italic-VariableFont_wght.ttf" id="2_ooera"]
-[ext_resource type="Texture2D" uid="uid://cpp4fm42iklux" path="res://addons/dckit/assets/images/unchecked.svg" id="3_brqll"]
-[ext_resource type="Texture2D" uid="uid://b5yoiv8dverwq" path="res://addons/dckit/assets/images/unchecked_dis.svg" id="4_fy013"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6pdhr"]
 bg_color = Color(0.043137256, 0.043137256, 0.043137256, 0.93333334)
@@ -172,10 +168,6 @@ MarginContainer/constants/margin_right = 16
 MarginContainer/constants/margin_top = 16
 PopupMenu/font_sizes/font_separator_size = 12
 PopupMenu/font_sizes/font_size = 12
-PopupMenu/icons/checked = ExtResource("1_3r7ju")
-PopupMenu/icons/checked_disabled = ExtResource("2_d2jhr")
-PopupMenu/icons/unchecked = ExtResource("3_brqll")
-PopupMenu/icons/unchecked_disabled = ExtResource("4_fy013")
 PopupMenu/styles/hover = SubResource("StyleBoxFlat_i8vlo")
 PopupMenu/styles/panel = SubResource("StyleBoxFlat_1ug5i")
 RichTextLabel/font_sizes/bold_font_size = 16

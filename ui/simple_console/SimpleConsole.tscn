@@ -184,6 +184,10 @@ MarginContainer/constants/margin_bottom = 16
 MarginContainer/constants/margin_left = 16
 MarginContainer/constants/margin_right = 16
 MarginContainer/constants/margin_top = 16
+PopupMenu/constants/icon_max_width = 18
+PopupMenu/constants/resize_margin = 120
+PopupMenu/font_sizes/font_separator_size = 22
+PopupMenu/font_sizes/font_size = 22
 PopupMenu/styles/hover = SubResource("StyleBoxFlat_i8vlo")
 PopupMenu/styles/panel = SubResource("StyleBoxFlat_1ug5i")
 RichTextLabel/font_sizes/bold_font_size = 18
@@ -549,8 +553,8 @@ theme_override_constants/separation = 0
 [node name="ErrorList" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=1140330670 instance=ExtResource("6_i6iku")]
 layout_mode = 2
 size_flags_horizontal = 3
-col_text = null
-col_sub = null
+col_text = Color(0.9019608, 0.9019608, 0.9019608, 1)
+col_sub = Color(0.52156866, 0.52156866, 0.52156866, 1)
 
 [node name="InputComponentPanel" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=283857201 instance=ExtResource("5_v1qrv")]
 layout_mode = 2
