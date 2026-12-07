@@ -24,7 +24,7 @@ func update(scope: DCAnalysisResult.Scope) -> void:
 	var index: int
 	match scope.kind:
 		DCAnalysisResult.Scope.Kind.COMMAND:
-			index = scope.arg_index
+			index = scope.param_index()
 		DCAnalysisResult.Scope.Kind.CONSTRUCTOR:
 			index = scope.part_index
 		_:

@@ -81,6 +81,7 @@ class Diagnostic:
 			"related_len": related_len,
 			"related_message": related_message,
 			"has_fix": not fixes.is_empty(),
+			"actions": fixes.map(func(f): return { "title": f.title }),
 		}
 
 
@@ -148,6 +149,18 @@ class Scope:
 
 	func get_active():
 		return _active_ref.get_ref()
+
+
+	## The parameter the cursor is on. For a command this is arg_index, except that a rest
+	## parameter owns every argument after it, so those map back onto it. -1 = the name.
+	func param_index() -> int:
+		if kind != Kind.COMMAND or arg_index < 0:
+			return arg_index
+		var def = get_active()
+		if def != null and not def.params.is_empty() and arg_index >= def.params.size():
+			if def.params.back().is_rest:
+				return def.params.size() - 1
+		return arg_index
 
 
 	func _to_string() -> String:

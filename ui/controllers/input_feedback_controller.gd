@@ -12,7 +12,6 @@ const SignatureHelpView = preload("./signature_help_view.gd")
 var latest_analysis = null # DCAnalysisResult
 
 ## Read once from project settings. A switched-off feature is skipped, not just hidden.
-var enabled: bool
 var diagnostics_enabled: bool # error panel
 var signature_help_enabled: bool # info panel
 
@@ -31,19 +30,21 @@ func _init(analyzer) -> void:
 	diagnostics_view = DiagnosticsView.new()
 	signature_help_view = SignatureHelpView.new()
 
-	enabled = _DCKitSetting.get_feedback_enabled()
-	diagnostics_enabled = enabled and _DCKitSetting.get_feedback_error_panel()
-	signature_help_enabled = enabled and _DCKitSetting.get_feedback_info_panel()
+	diagnostics_enabled = _DCKitSetting.get_feedback_error_panel()
+	signature_help_enabled = _DCKitSetting.get_feedback_info_panel()
 
 
 func set_completion_provider(provider: _DCKitNS.Core.AutoComplete) -> void:
 	completion_provider = provider
 
 
+## True while `text` is exactly what `latest_analysis` was computed from, so its fix offsets apply.
+func is_current(text: String) -> bool:
+	return latest_analysis != null and text == _current_text
+
+
 #region Input events
 func handle_text_changed(text: String, cursor_pos: int) -> void:
-	if not enabled:
-		return
 	var analyzer = _analyzer_ref.get_ref() as _DCKitNS.Analyzer.Analyzer
 	if analyzer == null:
 		push_error("[FeedbackController] analyzer is null")
@@ -64,7 +65,7 @@ func handle_text_changed(text: String, cursor_pos: int) -> void:
 
 
 func handle_cursor_moved(cursor_pos: int) -> void:
-	if not enabled or latest_analysis == null:
+	if latest_analysis == null:
 		return
 	# A caret event right after a text change reports the same position
 	# and was already handled.

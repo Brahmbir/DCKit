@@ -137,7 +137,30 @@ func connect_feedback_controller(controller: _DCKitNS.UI.InputFeedbackController
 	if highlighter != null:
 		controller.analysis_changed.connect(highlighter.set_analysis)
 
+	if error_component:
+		error_component.action_requested.connect(_apply_fix.bind(controller))
+
 	controller.handle_text_changed("", 0)
+
+
+# Applies one quick fix to the input as a single undo step. Stale fixes (text changed since the
+# analysis) are ignored.
+func _apply_fix(diag, fix_index: int, controller) -> void:
+	var te: TextEdit = input_component.get_input_node()
+	if fix_index < 0 or fix_index >= diag.fixes.size() or not controller.is_current(te.text):
+		return
+	var edits: Array = diag.fixes[fix_index].edits.duplicate()
+	edits.sort_custom(func(a, b): return a.start > b.start) # back to front keeps offsets valid
+	te.begin_complex_operation()
+	for e in edits:
+		if e.end > e.start:
+			te.remove_text(0, e.start, 0, e.end)
+		if not e.text.is_empty():
+			te.insert_text(e.text, 0, e.start)
+	te.end_complex_operation()
+	var first = edits.back()
+	te.set_caret_column(first.start + first.text.length())
+	te.grab_focus()
 
 
 # A switched-off panel is hidden and stops processing, shortcuts included

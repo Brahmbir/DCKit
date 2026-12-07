@@ -47,6 +47,7 @@ func _ready() -> void:
 	menu.transient = true
 	menu.always_on_top = true
 	menu.transparent = false
+	menu.force_native = true
 
 func _exit_tree() -> void:
 	_detach()

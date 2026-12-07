@@ -208,11 +208,9 @@ func _param_items(scope, loc: Dictionary) -> Array:
 	var def = scope.get_active()
 	if def == null or def.params.is_empty():
 		return []
-	var idx: int = scope.arg_index
-	if idx >= def.params.size():
-		if not def.params.back().is_rest:
-			return []
-		idx = def.params.size() - 1 # a rest parameter owns every later argument
+	var idx: int = scope.param_index() # a rest parameter owns every later argument
+	if idx < 0 or idx >= def.params.size():
+		return []
 	return _spec_items(
 		def.params[idx].spec,
 		loc,
@@ -521,9 +519,10 @@ func _slot_spec(owner) -> Dictionary:
 	if def == null:
 		return { }
 	if owner.kind == ScopeKind.COMMAND:
-		if def.params.is_empty():
-			return { }
-		return def.params[mini(owner.arg_index, def.params.size() - 1)].spec
+		var i: int = owner.param_index()
+		if i < 0 or i >= def.params.size():
+			return { } # the name, or an extra argument with no rest parameter
+		return def.params[i].spec
 	for sig in def.signatures:
 		if owner.part_index < sig.parts.size() and not sig.parts[owner.part_index].spec.is_empty():
 			return sig.parts[owner.part_index].spec

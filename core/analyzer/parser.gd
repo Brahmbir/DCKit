@@ -81,7 +81,7 @@ func parse_chain(tokens: Array, source := "") -> Array:
 				_next()
 			TT.AND, TT.OR:
 				if fresh:
-					_error("Expected a command before '%s'." % _text(t), t.start, t.end - t.start) \\
+					_error("Expected a command before '%s'." % _text(t), t.start, t.end - t.start) \
 							.with_hint("Write: first_command %s second_command" % _text(t))
 				else:
 					dangling = t
@@ -298,7 +298,8 @@ func _parse_template() -> AstNode:
 				.with_related(at.start, 0, "input ends here")
 		if _is_sep(at.type):
 			d.with_hint(
-				"'%s' always ends the command, even inside ${...}. Quote it to use it as text." % _text(at)
+				"'%s' always ends the command, even inside ${...}. Quote it to use it as text."
+				% _text(at)
 			)
 		else:
 			d.with_fix("Add closing '\"'", at.start, at.start, "\"")
@@ -385,10 +386,8 @@ func _modifier(node: VariableNode) -> void:
 				var lead := String(v.value).left(1) if v.type == TT.WORD and v.glued else ""
 				if lead == ":" or lead == "?": # ${x?:b} and ${x??b}
 					_error("'?%s' is not an operator." % lead, t.start, 2) \
-							.with_hint(
-						"Use ${%s:fallback} (missing, null or empty) or ${%s?fallback} (missing only)."
-						% [node.name, node.name]
-					) \
+							.with_hint("Use ${%s:fallback} (missing, null or empty) or ${%s?fallback} (missing only)."
+					% [node.name, node.name]) \
 							.with_fix("Use '%s'" % lead, t.start, v.start + 1, lead)
 				node.fallback = _parse_value()
 				node.end_pos = node.fallback.end_pos
@@ -597,7 +596,8 @@ func _close_or_report(
 			.with_fix("Add closing '%s'" % _unwind_text, t.start, t.start, _unwind_text)
 	if _is_sep(t.type):
 		d.with_hint(
-			"'%s' always ends the command, even inside brackets. Quote it to use it as text." % _text(t)
+			"'%s' always ends the command, even inside brackets. Quote it to use it as text."
+			% _text(t)
 		)
 	return null
 

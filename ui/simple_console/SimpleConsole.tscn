@@ -545,6 +545,8 @@ theme_override_constants/separation = 0
 [node name="ErrorList" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=1140330670 instance=ExtResource("6_i6iku")]
 layout_mode = 2
 size_flags_horizontal = 3
+col_text = null
+col_sub = null
 
 [node name="InputComponentPanel" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=283857201 instance=ExtResource("5_v1qrv")]
 layout_mode = 2

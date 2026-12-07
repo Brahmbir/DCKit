@@ -16,6 +16,11 @@ signal expanded_changed(expanded: bool)
 @export_color_no_alpha var col_error := Color("ff6b6b")
 @export_color_no_alpha var col_warn := Color("ffd166")
 @export_color_no_alpha var col_hint := Color("4dabf7")
+@export_color_no_alpha var col_text := Color("E6E6E6")
+@export_color_no_alpha var col_sub := Color("858585")
+
+## At most this many diagnostics are listed; the rest are summarised in one line.
+const MAX_SHOWN := 5
 
 var sub_text_font_size: int = 10:
 	set(value):
@@ -90,51 +95,55 @@ func _rebuild_text() -> void:
 	if label == null or _diags.is_empty():
 		return
 
-	var whole_bb := ""
-
-	for i in _diags.size():
+	var bb := ""
+	for i in mini(_diags.size(), MAX_SHOWN):
 		var diag = _diags[i]
 		var d: Dictionary = diag.to_ui_dict()
-		var color: Color
+		# The glyph names the stage; its colour is the severity, as the source tag's was before.
+		var glyph := "λ"
+		match diag.source:
+			diag.Source.PARSER:
+				glyph = "¶"
+			diag.Source.SEMANTIC:
+				glyph = "≡"
+		var glyph_col: Color
 		match diag.severity:
 			diag.Severity.ERROR:
-				color = col_error
+				glyph_col = col_error
 			diag.Severity.WARNING:
-				color = col_warn
+				glyph_col = col_warn
 			_:
-				color = col_hint
+				glyph_col = col_hint
 
-		var msg := str(d.get("message", "")).replace("[", "[lb]")
-		var src := str(d.get("source_name", "")).replace("[", "[lb]")
-		var rng := str(d.get("range_text", "")).replace("[", "[lb]")
-
-		var meta := "nav:%d,%d" % [int(d.get("position", -1)), int(d.get("length", -1))]
-
-		var scr_bb := "[color=#%s][b]%s[/b][/color]" % [color.to_html(false), src]
-		var rng_bb := "[font_size=%d][color=gray]%s[/color][/font_size]" % [
-			max(1, sub_text_font_size),
-			rng,
+		var msg := _esc(d.get("message", ""))
+		var nav := "nav:%d,%d" % [int(d.get("position", -1)), int(d.get("length", -1))]
+		bb += "[color=#%s][b]%s[/b][/color] [url=%s][color=#%s]%s[/color][/url]\n" % [
+			glyph_col.to_html(false), glyph, nav, col_text.to_html(false), msg,
 		]
 
-		var actions_bb := ""
-		for j in d.get("actions", []).size():
-			var title := str(d.actions[j].get("title", "")).replace("[", "[lb]")
-			actions_bb += " [url=act:%d:%d][color=#%s]%s[/color][/url]" % [
-				i,
-				j,
-				col_hint.to_html(false),
-				title,
+		var actions: Array = d.get("actions", [])
+		var hint := _esc(d.get("hint", ""))
+		var titles: Array = actions.map(func(a): return _esc(a.get("title", "")))
+		if not hint.is_empty() and not titles.has(hint):
+			bb += _sub_line(hint) + "\n"
+		for j in actions.size():
+			bb += "%s [url=act:%d:%d][color=#%s]Fix it[/color][/url]\n" % [
+				_sub_line(titles[j]), i, j, col_hint.to_html(false),
 			]
+		bb += "\n"
 
-		whole_bb += "%s %s [url=%s]%s[/url]%s\n" % [
-			scr_bb,
-			rng_bb if not _DCKitNS.UI.mobile_layout.mobile else "",
-			meta,
-			msg,
-			actions_bb,
-		]
+	if _diags.size() > MAX_SHOWN:
+		bb += "[color=#%s]+ %d more[/color]\n" % [col_sub.to_html(false), _diags.size() - MAX_SHOWN]
 
-	label.text = whole_bb
+	label.text = bb.strip_edges(false, true)
+
+
+func _sub_line(text: String) -> String:
+	return "[color=#%s]└─ %s[/color]" % [col_sub.to_html(false), text]
+
+
+func _esc(value: Variant) -> String:
+	return str(value).replace("[", "[lb]")
 
 
 func _on_meta_clicked(meta: Variant) -> void:

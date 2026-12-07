@@ -55,7 +55,6 @@ const MODULES_STRING = "modules/string"
 const MODULES_BATCH = "modules/batch"
 const MODULES_SYSTEM = "modules/system"
 
-const FEEDBACK_ENABLED = "feedback/enabled"
 const FEEDBACK_INFO_PANEL = "feedback/info_panel"
 const FEEDBACK_ERROR_PANEL = "feedback/error_panel"
 
@@ -122,7 +121,6 @@ static func register_dckit_settings():
 		"0.5,3.0,0.05,suffix:x",
 	)
 
-	declare_setting(FEEDBACK_ENABLED, true, TYPE_BOOL)
 	declare_setting(FEEDBACK_INFO_PANEL, true, TYPE_BOOL)
 	declare_setting(FEEDBACK_ERROR_PANEL, true, TYPE_BOOL)
 
@@ -189,10 +187,6 @@ static func get_default_canvas_layer() -> int:
 
 #region Feedback
 ## Master switch: off = no analysis, auto-suggestion or panel updates while typing.
-static func get_feedback_enabled() -> bool:
-	return get_setting(FEEDBACK_ENABLED, true) as bool
-
-
 static func get_feedback_info_panel() -> bool:
 	return get_setting(FEEDBACK_INFO_PANEL, true) as bool
 
