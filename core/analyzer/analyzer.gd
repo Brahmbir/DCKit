@@ -215,6 +215,8 @@ func _check_constructor(node: Nodes.ConstructorNode, out: Array) -> void:
 	for sig in def.signatures:
 		var n: int = sig.parts.size()
 		if n == count:
+			for i in count:
+				_check_spec(node.parts[i], sig.parts[i].spec, out)
 			return
 		if not accepted.has(n):
 			accepted.append(n)

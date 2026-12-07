@@ -3,6 +3,11 @@ extends "../../../ui_base_class/error_comp_base.gd"
 
 signal expanded_changed(expanded: bool)
 
+const MAX_HEIGHT_IN_LINE := 7.65
+
+## At most this many diagnostics are listed; the rest are summarised in one line.
+const MAX_SHOWN := 5
+
 @export var expanded: bool = false:
 	set(value):
 		_pending_expanded = value
@@ -19,13 +24,7 @@ signal expanded_changed(expanded: bool)
 @export_color_no_alpha var col_text := Color("E6E6E6")
 @export_color_no_alpha var col_sub := Color("858585")
 
-## At most this many diagnostics are listed; the rest are summarised in one line.
-const MAX_SHOWN := 5
 
-var sub_text_font_size: int = 10:
-	set(value):
-		sub_text_font_size = value
-		_rebuild_text()
 
 var expanded_height: float = 180.0:
 	set(new_height):
@@ -50,7 +49,10 @@ func _ready() -> void:
 	label.bbcode_enabled = true
 	label.meta_clicked.connect(_on_meta_clicked)
 
-	_DCKitNS.UI.mobile_layout.changed.connect(func(_v):_rebuild_text())
+	_DCKitNS.UI.mobile_layout.changed.connect(
+		func(_v):
+			_rebuild_text(),
+	)
 	_DCKitNS.UI.mobile_layout.get_scales().font_changed.connect(_on_font_changed)
 	_on_font_changed()
 
@@ -61,11 +63,11 @@ func _ready() -> void:
 
 
 func show_diagnostic(diags: Array) -> void:
-	diags.sort_custom(
+	_diags = diags.duplicate()
+	_diags.sort_custom(
 		func(a, b) -> bool:
-			return a.severity > b.severity,
+			return a.severity > b.severity if a.severity != b.severity else a.position < b.position,
 	)
-	_diags = diags
 	_rebuild_text()
 	transition(not diags.is_empty())
 
@@ -86,8 +88,7 @@ func transition(expanded: bool) -> void:
 
 
 func _on_font_changed(_v: float = 0.0):
-	expanded_height = 5.25 * _DCKitNS.UI.mobile_layout.get_scales().em_font(1)
-	sub_text_font_size = _DCKitNS.UI.mobile_layout.get_scales().em_font(0.65)
+	expanded_height = MAX_HEIGHT_IN_LINE * _DCKitNS.UI.mobile_layout.get_scales().em_font(1)
 	pass
 
 
@@ -118,17 +119,35 @@ func _rebuild_text() -> void:
 		var msg := _esc(d.get("message", ""))
 		var nav := "nav:%d,%d" % [int(d.get("position", -1)), int(d.get("length", -1))]
 		bb += "[color=#%s][b]%s[/b][/color] [url=%s][color=#%s]%s[/color][/url]\n" % [
-			glyph_col.to_html(false), glyph, nav, col_text.to_html(false), msg,
+			glyph_col.to_html(false),
+			glyph,
+			nav,
+			col_text.to_html(false),
+			msg,
 		]
 
 		var actions: Array = d.get("actions", [])
 		var hint := _esc(d.get("hint", ""))
-		var titles: Array = actions.map(func(a): return _esc(a.get("title", "")))
+		var titles: Array = actions.map(
+			func(a):
+				return _esc(a.get("title", "")),
+		)
 		if not hint.is_empty() and not titles.has(hint):
 			bb += _sub_line(hint) + "\n"
+		if int(d.get("related_pos", -1)) >= 0:
+			bb += "[color=#%s]└─ [/color][url=nav:%d,%d][color=#%s]%s[/color][/url]\n" % [
+				col_sub.to_html(false),
+				d.related_pos,
+				d.related_len,
+				col_sub.to_html(false),
+				_esc(d.related_message),
+			]
 		for j in actions.size():
 			bb += "%s [url=act:%d:%d][color=#%s]Fix it[/color][/url]\n" % [
-				_sub_line(titles[j]), i, j, col_hint.to_html(false),
+				_sub_line(titles[j]),
+				i,
+				j,
+				col_hint.to_html(false),
 			]
 		bb += "\n"
 

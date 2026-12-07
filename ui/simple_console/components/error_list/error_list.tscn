@@ -28,4 +28,6 @@ grow_vertical = 2
 
 [node name="RichTextLabel" type="RichTextLabel" parent="MarginContainer" unique_id=269326282]
 layout_mode = 2
+focus_mode = 2
 bbcode_enabled = true
+selection_enabled = true

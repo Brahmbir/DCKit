@@ -88,7 +88,7 @@ static func register_dckit_settings():
 		_enum_hint_string(WindowEdge),
 	)
 
-	declare_setting(DEFAULT_CANVAS_LAYER, 9999, TYPE_INT)
+	declare_setting(DEFAULT_CANVAS_LAYER, RenderingServer.CANVAS_ITEM_Z_MAX, TYPE_INT)
 
 	declare_setting(MODULES_LOGIC, true, TYPE_BOOL)
 	declare_setting(MODULES_MATH, true, TYPE_BOOL)
