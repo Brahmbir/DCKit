@@ -13,7 +13,9 @@ const _DETAIL_TAGS := "\\[.+?\\]"
 @export var icon_command_alias: Texture2D = preload("../../../../../assets/images/alias.svg")
 @export var icon_variable: Texture2D = preload("../../../../../assets/images/variable.svg")
 @export var icon_type: Texture2D = preload("../../../../../assets/images/ctype.svg")
-@export var icon_text: Texture2D = preload("../../../../../assets/images/text.svg")
+@export var icon_value: Texture2D = preload("../../../../../assets/images/value.svg")
+@export var icon_key_hash: Texture2D = preload("../../../../../assets/images/hash.svg")
+
 
 var _selected_index := 0
 var _start := 0
@@ -237,7 +239,9 @@ func _icon_for(kind) -> Texture2D:
 			return icon_variable
 		Kind.TYPE:
 			return icon_type
-	return icon_text
+		Kind.KEY:
+			return icon_key_hash
+	return icon_value
 
 
 func _item_height() -> float:

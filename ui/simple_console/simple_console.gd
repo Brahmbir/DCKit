@@ -231,8 +231,8 @@ func _default_theme_changed():
 
 	new_theme.set_constant("caret_width", "TextEdit", scales.em_font(0.5))
 
-	new_theme.set_constant("font_separator_size", "PopupMenu", scales.em_font(0.75))
-	new_theme.set_constant("font_size", "PopupMenu", scales.em_font(0.75))
+	new_theme.set_font_size("font_separator_size", "PopupMenu", scales.em_font(0.75))
+	new_theme.set_font_size("font_size", "PopupMenu", scales.em_font(0.75))
 
 	new_theme.set_constant("icon_max_width", "Button", scales.em_font(0.9))
 

@@ -3,7 +3,8 @@ extends "../../../ui_base_class/error_comp_base.gd"
 
 signal expanded_changed(expanded: bool)
 
-const MAX_HEIGHT_IN_LINE := 7.65
+const MAX_HEIGHT_IN_LINE := 8.65
+const MIN_HEIGHT_IN_LINE := 4.25
 
 ## At most this many diagnostics are listed; the rest are summarised in one line.
 const MAX_SHOWN := 5
@@ -24,15 +25,13 @@ const MAX_SHOWN := 5
 @export_color_no_alpha var col_text := Color("E6E6E6")
 @export_color_no_alpha var col_sub := Color("858585")
 
-
-
-var expanded_height: float = 180.0:
-	set(new_height):
-		expanded_height = new_height
+var expanded_height := 0.0:
+	set(h):
+		if is_equal_approx(h, expanded_height):
+			return
+		expanded_height = h
 		if _expanded:
-			if _tween:
-				_tween.kill()
-			_apply(true)
+			_tween_height()
 
 var _diags: Array = []
 
@@ -54,6 +53,7 @@ func _ready() -> void:
 			_rebuild_text(),
 	)
 	_DCKitNS.UI.mobile_layout.get_scales().font_changed.connect(_on_font_changed)
+	label.resized.connect(_update_height)
 	_on_font_changed()
 
 	size_flags_vertical = SIZE_SHRINK_BEGIN
@@ -87,9 +87,22 @@ func transition(expanded: bool) -> void:
 	_tween.tween_property(self, "custom_minimum_size:y", expanded_height if expanded else 0.0, 0.18)
 
 
-func _on_font_changed(_v: float = 0.0):
-	expanded_height = MAX_HEIGHT_IN_LINE * _DCKitNS.UI.mobile_layout.get_scales().em_font(1)
-	pass
+func _on_font_changed(_v: float = 0.0) -> void:
+	_update_height()
+
+
+func _update_height() -> void:
+	var em: float = _DCKitNS.UI.mobile_layout.get_scales().em_font(1)
+	var pad :int= margin.get_theme_constant("margin_top") + margin.get_theme_constant("margin_bottom")
+	expanded_height = clampf(label.get_content_height() + pad, MIN_HEIGHT_IN_LINE * em, MAX_HEIGHT_IN_LINE * em)
+
+
+func _tween_height() -> void:
+	if _tween:
+		_tween.kill()
+	modulate.a = 1.0
+	_tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_tween.tween_property(self, "custom_minimum_size:y", expanded_height, 0.12)
 
 
 func _rebuild_text() -> void:
@@ -155,6 +168,7 @@ func _rebuild_text() -> void:
 		bb += "[color=#%s]+ %d more[/color]\n" % [col_sub.to_html(false), _diags.size() - MAX_SHOWN]
 
 	label.text = bb.strip_edges(false, true)
+	_update_height()
 
 
 func _sub_line(text: String) -> String:

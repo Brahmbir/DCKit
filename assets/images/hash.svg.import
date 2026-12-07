@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://n8v5pp0dlmfj"
-path="res://.godot/imported/text.svg-2f8c5ba51040a594fafb9a73cf4fb526.ctex"
+uid="uid://b8vleeeemh4qd"
+path="res://.godot/imported/hash.svg-59adc425deb11e04f82f06a024b3d1f1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/dckit/assets/images/text.svg"
-dest_files=["res://.godot/imported/text.svg-2f8c5ba51040a594fafb9a73cf4fb526.ctex"]
+source_file="res://addons/dckit/assets/images/hash.svg"
+dest_files=["res://.godot/imported/hash.svg-59adc425deb11e04f82f06a024b3d1f1.ctex"]
 
 [params]
 
