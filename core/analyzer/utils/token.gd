@@ -21,6 +21,8 @@ enum Type {
 	RPAREN,
 	COMMA,
 	SEMI,
+	AND, # '&&': run the next command only if the previous one succeeded
+	OR, # '||': run the next command only if the previous one failed
 	COMMENT,
 	END,
 }

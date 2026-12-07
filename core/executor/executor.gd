@@ -2,7 +2,7 @@
 # Async pipeline: raw String → DCResult
 #
 # run(raw) → DCResult
-#   Single command or a semicolon chain (lexer-gated for now).
+#   Single command or a chain joined by ';' (always), '&&' (if the last one succeeded) and '||' (if it failed).
 #   Chain runs sequentially, fail-fast. Always returns one DCResult.
 #   This is the user-input entry point — origin is always "user".
 #
@@ -201,22 +201,33 @@ func _run_execution(exec: _DCKitNS.Executor.Execution) -> DCResult:
 	var total := exec.commands.size()
 	exec.chain_total = total
 
+	# ';' always continues, '&&' needs the last command that ran to have succeeded, '||' to have
+	# failed. A skipped command does not change that status (same as sh / bash).
+	var last_ok := true
 	for i in total:
 		if _abort_requested:
 			return DCResult.fail("Aborted.")
 		var cmd: _DCKitNS.Analyzer.Parser.CommandNode = exec.commands[i]
+		var skip: bool = (
+			(cmd.link == _DCKitNS.Analyzer.Parser.Link.AND and not last_ok)
+			or (cmd.link == _DCKitNS.Analyzer.Parser.Link.OR and last_ok)
+		)
 
 		if is_chain:
 			var segment := _slice(exec.raw, cmd) if not exec.raw.is_empty() else cmd.name
-			_log_system("Chain [%d/%d]: %s" % [i + 1, total, segment], exec.call_stack.breadcrumb())
+			_log_system(
+				"Chain [%d/%d]: %s%s" % [i + 1, total, segment, " (skipped)" if skip else ""],
+				exec.call_stack.breadcrumb(),
+			)
 
 		exec.chain_index = i + 1
 		_publish()
+		if skip:
+			continue
 
 		var r: DCResult = await _execute(cmd, exec, _DCKitNS.Executor.CallStack.FrameKind.EXECUTION)
 		exec.record(r)
-		if not r.success:
-			break
+		last_ok = r.success
 		# very important: yield to the engine so the UI can update between chain steps
 		await Engine.get_main_loop().process_frame
 

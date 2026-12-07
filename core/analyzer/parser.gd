@@ -10,6 +10,7 @@ const Diagnostic := DCAnalysisResult.Diagnostic
 # Nodes stay reachable as Parser.<Name> for the executor / analyzer / autocomplete.
 const AstNode := Nodes.AstNode
 const NullNode := Nodes.NullNode
+const Link := Nodes.Link
 const FloatConstNode := Nodes.FloatConstNode
 const CommandNode := Nodes.CommandNode
 const StringNode := Nodes.StringNode
@@ -64,16 +65,49 @@ func parse_chain(tokens: Array, source := "") -> Array:
 	diagnostics = []
 
 	var out: Array = []
+	var link := Link.ALWAYS
+	var dangling: Token = null # a '&&' / '||' still waiting for its right-hand command
+	var fresh := true # no command since the last separator
 	while _peek().type != TT.END:
 		var t := _peek()
-		if t.type == TT.SEMI or t.type == TT.COMMENT:
-			_next()
-		else:
-			var cmd := _parse_command(null)
-			if _peek().type == TT.SEMI:
-				cmd.semi_pos = _peek().start
-			out.append(cmd)
+		match t.type:
+			TT.COMMENT:
+				_next()
+			TT.SEMI:
+				_report_dangling(dangling)
+				dangling = null
+				link = Link.ALWAYS
+				fresh = true
+				_next()
+			TT.AND, TT.OR:
+				if fresh:
+					_error("Expected a command before '%s'." % _text(t), t.start, t.end - t.start) \\
+							.with_hint("Write: first_command %s second_command" % _text(t))
+				else:
+					dangling = t
+				link = Link.AND if t.type == TT.AND else Link.OR
+				fresh = true
+				_next()
+			_:
+				var cmd := _parse_command(null)
+				cmd.link = link
+				link = Link.ALWAYS
+				dangling = null
+				fresh = false
+				if _is_sep(_peek().type):
+					cmd.semi_pos = _peek().start
+				out.append(cmd)
+	_report_dangling(dangling)
 	return out
+
+
+func _report_dangling(op: Token) -> void:
+	if op != null:
+		_error("Expected a command after '%s'." % _text(op), op.start, op.end - op.start)
+
+
+func _is_sep(type: int) -> bool:
+	return type == TT.SEMI or type == TT.AND or type == TT.OR
 #endregion
 
 
@@ -262,9 +296,9 @@ func _parse_template() -> AstNode:
 		node.end_pos = at.start
 		var d := _error("Unterminated string. Expected closing '\"'.", open.start, 1) \
 				.with_related(at.start, 0, "input ends here")
-		if at.type == TT.SEMI:
+		if _is_sep(at.type):
 			d.with_hint(
-				"';' always ends the command, even inside ${...}. Quote it (';') to use it as text."
+				"'%s' always ends the command, even inside ${...}. Quote it to use it as text." % _text(at)
 			)
 		else:
 			d.with_fix("Add closing '\"'", at.start, at.start, "\"")
@@ -536,7 +570,7 @@ func _pop(closer: int) -> void:
 
 # A token some open context is waiting for: inner contexts must stop and leave it alone.
 func _is_stop(type: int) -> bool:
-	if type == TT.SEMI or _closer_count.get(type, 0) > 0:
+	if _is_sep(type) or _closer_count.get(type, 0) > 0:
 		return true
 	return type == TT.COMMA and not _comma_ok.is_empty() and _comma_ok.back()
 
@@ -561,9 +595,9 @@ func _close_or_report(
 	var d := _error("Unclosed %s. Expected '%s'." % [open_text, close_text], open_at, open_len) \
 			.with_related(t.start, 0 if t.type == TT.END else t.end - t.start, found) \
 			.with_fix("Add closing '%s'" % _unwind_text, t.start, t.start, _unwind_text)
-	if t.type == TT.SEMI:
+	if _is_sep(t.type):
 		d.with_hint(
-			"';' always ends the command, even inside brackets. Quote it (';') to use it as text."
+			"'%s' always ends the command, even inside brackets. Quote it to use it as text." % _text(t)
 		)
 	return null
 
@@ -598,7 +632,7 @@ func _skip_too_deep(from := -1) -> AstNode:
 	var start := _peek().start if from < 0 else from
 	_error("Nesting is too deep (the limit is %d levels)." % max_depth, start, 1 if from < 0 else 2)
 	var depth := 0
-	while _peek().type != TT.END and _peek().type != TT.SEMI:
+	while _peek().type != TT.END and not _is_sep(_peek().type):
 		var ty := _peek().type
 		if ty == TT.LPAREN or ty == TT.LBRACKET or ty == TT.LCURLY or ty == TT.LBRACE:
 			depth += 1

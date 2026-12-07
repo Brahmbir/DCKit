@@ -22,12 +22,14 @@ const C_LPAREN := 40
 const C_RPAREN := 41
 const C_COMMA := 44
 const C_COLON := 58
+const C_AMP := 38
 const C_SEMI := 59
 const C_QMARK := 63
 const C_LBRACKET := 91
 const C_BACKSLASH := 92
 const C_RBRACKET := 93
 const C_LBRACE := 123
+const C_PIPE := 124
 const C_RBRACE := 125
 
 # Per-ASCII-code flags. Non-ASCII has none: it is always plain word / text content.
@@ -58,6 +60,8 @@ const _ROLE := {
 	TokenType.RBRACKET: Role.PUNCT,
 	TokenType.LCURLY: Role.PUNCT,
 	TokenType.RCURLY: Role.PUNCT,
+	TokenType.AND: Role.PUNCT,
+	TokenType.OR: Role.PUNCT,
 }
 
 const _CLOSER := {
@@ -90,7 +94,7 @@ static func _build_cls() -> PackedByteArray:
 		t[c] = F_WS | F_END
 	for c in [C_HASH, C_DQUOTE, 39, 96, C_DOLLAR, C_LPAREN, C_RPAREN, C_COMMA, C_SEMI]:
 		t[c] |= F_END
-	for c in [C_COLON, C_RBRACKET, C_RBRACE]:
+	for c in [C_COLON, C_RBRACKET, C_RBRACE, C_AMP, C_PIPE]:
 		t[c] |= F_MAYBE
 	for c in range(65, 91):
 		t[c] |= F_IDS | F_IDC
@@ -162,6 +166,13 @@ func _step_code() -> void:
 			_punct(TokenType.COMMA)
 		C_SEMI:
 			_punct(TokenType.SEMI)
+		C_AMP, C_PIPE:
+			# Only the doubled form is an operator: a single '&' or '|' is ordinary text (a=1&b=2).
+			if _i + 1 < _n and _s.unicode_at(_i + 1) == c:
+				_push(TokenType.AND if c == C_AMP else TokenType.OR, _i, _i + 2)
+				_i += 2
+			else:
+				_lex_word()
 		C_LBRACKET:
 			_open(TokenType.LBRACKET, Mode.ARRAY)
 		C_LBRACE:
@@ -206,6 +217,8 @@ func _lex_word() -> void:
 
 func _stops(c: int) -> bool:
 	match c:
+		C_AMP, C_PIPE:
+			return _i + 1 < _n and _s.unicode_at(_i + 1) == c # '&&' / '||' end a word
 		C_COLON:
 			return _modes.back() == Mode.DICT
 		C_RBRACKET:

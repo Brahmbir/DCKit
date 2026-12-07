@@ -32,11 +32,20 @@ class FloatConstNode extends AstNode:
 		end_pos = p_end
 
 
+## How a command is joined to the one before it in a chain.
+enum Link {
+	ALWAYS, # first command, or after ';'
+	AND, # after '&&': only if the last command that ran succeeded
+	OR, # after '||': only if the last command that ran failed
+}
+
+
 class CommandNode extends AstNode:
+	var link: int = Link.ALWAYS
 	var name: String
 	var name_pos: int
 	var args: Array = []
-	var semi_pos := -1 # top-level only: offset of the ';' that ended this command
+	var semi_pos := -1 # top-level only: offset of the ';', '&&' or '||' that ended this command
 
 
 	func _init(p_name: String, p_start: int) -> void:
