@@ -1,0 +1,39 @@
+#!/bin/sh
+
+echo ""
+echo "======================================"
+echo " DCKit Pre-commit Checks"
+echo "======================================"
+
+# Git runs hooks from the root of the working tree,
+# which is the add-on's root in both setups.
+
+if ! command -v gdformat >/dev/null 2>&1; then
+    echo "[ERROR] gdformat is not installed."
+    echo ""
+    echo "Install it using:"
+    echo "    pip install gdtoolkit"
+    echo ""
+    exit 1
+fi
+
+echo "[1/1] Checking GDScript formatting..."
+
+if ! gdformat --check .; then
+    echo ""
+    echo "[FAILED] Formatting issues detected."
+    echo ""
+    echo "To fix this, run:"
+    echo ""
+    echo "    gdformat ."
+    echo ""
+    echo "Then stage the changes and commit again:"
+    echo ""
+    echo "    git add -u"
+    echo "    git commit"
+    echo ""
+    exit 1
+fi
+
+echo "[SUCCESS] All formatting checks passed."
+exit 0
