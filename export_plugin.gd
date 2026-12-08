@@ -8,7 +8,7 @@ const INCLUDE_FILES := [
 	"dc_context.gd",
 	"dc_module.gd",
 	"dc_result.gd",
-	"command_definition.gd",
+	"dc_definition.gd",
 	"plain_command.gd",
 	"spec_base.gd",
 	"backend_interface.gd",
