@@ -77,19 +77,30 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "[color=gray]Stores four column vectors: [b]x[/b], [b]y[/b], [b]z[/b], [b]w[/b].[/color]",
 		[
 			sig_zero("Identity matrix"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Named constant",
-				[const_part(const_names)],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("Named constant", [const_part(const_names)]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Existing Projection or Transform3D",
-				[_DCKitNS.Registries.ConstructorDef.PartHint.new(
-						"value",
-						"<Projection | Transform3D>",
-						"Existing projection or transform",
-					)],
+				[
+					_DCKitNS
+					.Registries
+					.ConstructorDef
+					.PartHint
+					.new("value", "<Projection | Transform3D>", "Existing projection or transform")
+				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"From Transform3D",
 				[
 					DCTransform3D.part_hint_transform3d(
@@ -98,7 +109,11 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					)
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Four column vectors",
 				[
 					DCVector4.part_hint_vector4("x", "First column — maps X basis."),
@@ -128,7 +143,8 @@ static func part_hint_projection(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries
+		_DCKitNS
+		.Registries
 		.ConstructorDef
 		.PartHint
 		.new(p_name, "<Projection>", p_desc)

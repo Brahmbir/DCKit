@@ -53,9 +53,13 @@ func _set_var() -> DCDefinition:
 			return DCResult.ok(r1.value), # display string for the console log
 		"Writes a variable into the store. The value is resolved first and keeps its type. "
 		+ "Replaces any existing variable, including deferred ones.",
-		[DCDefinition.Param.new("name").describe(
-				"Variable name. Must start with a letter or underscore."
-			), DCDefinition.Param.new("value").describe("Value to store. Resolved once, now.")],
+		[
+			DCDefinition
+			.Param
+			.new("name")
+			.describe("Variable name. Must start with a letter or underscore."),
+			DCDefinition.Param.new("value").describe("Value to store. Resolved once, now."),
+		],
 	)
 
 
@@ -77,11 +81,16 @@ func _setd_var() -> DCDefinition:
 				return DCResult.fail(r.message)
 			return DCResult.done("'%s' set as deferred." % key),
 		"Stores an expression [b]unresolved[/b]. It runs again every time the variable is read.",
-		[DCDefinition.Param.new("name").describe(
-				"Variable name. Must start with a letter or underscore."
-			), DCDefinition.Param.new("expression").describe(
-				"Command or value kept unresolved. Runs on every read."
-			)],
+		[
+			DCDefinition
+			.Param
+			.new("name")
+			.describe("Variable name. Must start with a letter or underscore."),
+			DCDefinition
+			.Param
+			.new("expression")
+			.describe("Command or value kept unresolved. Runs on every read."),
+		],
 	)
 
 
@@ -101,10 +110,13 @@ func _get_var() -> DCDefinition:
 			return await ctx.resolve_var(key, ctx.arg_node(1)),
 		"Reads a variable like [code]$name[/code] does: live values are run and the current "
 		+ "value is returned. Returns the default when the variable does not exist.",
-		[DCDefinition.Param.new("name").suggest(_vars.get_keys), DCDefinition
+		[
+			DCDefinition.Param.new("name").suggest(_vars.get_keys),
+			DCDefinition
 			.Param
 			.new("default")
-			.describe("Returned as-is when the variable does not exist.")],
+			.describe("Returned as-is when the variable does not exist."),
+		],
 	)
 
 
@@ -120,7 +132,7 @@ func _exists_var() -> DCDefinition:
 			var key: String = r0.text()
 			if not _vars.is_valid_key(key):
 				return DCResult.fail("Invalid variable name '%s'." % key)
-			return DCResult.ok(_vars.has(key) ),
+			return DCResult.ok(_vars.has(key)),
 		"Returns [b]true[/b] if the variable exists, [b]false[/b] otherwise.",
 		[DCDefinition.Param.new("name").suggest(_vars.get_keys)],
 	)
@@ -141,12 +153,15 @@ func _list_var() -> DCDefinition:
 						return k.begins_with(prefix),
 				)
 			if keys.is_empty():
-				return DCResult.ok([],"Empty")
-			return DCResult.ok(keys,", ".join(keys)),
+				return DCResult.ok([], "Empty")
+			return DCResult.ok(keys, ", ".join(keys)),
 		"Lists all variable names, static and deferred, comma-separated. Optionally filters by prefix.",
-		[DCDefinition.Param.new("prefix").describe(
-				"Optional. Only names starting with this are returned."
-			)],
+		[
+			DCDefinition
+			.Param
+			.new("prefix")
+			.describe("Optional. Only names starting with this are returned.")
+		],
 	)
 
 

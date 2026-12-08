@@ -105,19 +105,30 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "[color=gray]Stores a [b]Basis[/b] (3×3) and a [b]Vector3 origin[/b].[/color]",
 		[
 			sig_zero("Identity — no transformation"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Named constant",
-				[const_part(const_names)],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("Named constant", [const_part(const_names)]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Existing Transform3D or Projection",
-				[_DCKitNS.Registries.ConstructorDef.PartHint.new(
-						"value",
-						"<Transform3D | Projection>",
-						"Existing transform or projection",
-					)],
+				[
+					_DCKitNS
+					.Registries
+					.ConstructorDef
+					.PartHint
+					.new("value", "<Transform3D | Projection>", "Existing transform or projection")
+				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Basis + origin",
 				[
 					DCBasis.part_hint_basis(
@@ -127,7 +138,11 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					DCVector3.part_hint_vector3("origin", "Translation in world space."),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Three column vectors + origin",
 				[
 					DCVector3.part_hint_vector3("x", "X column — local right direction."),
@@ -136,7 +151,11 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					DCVector3.part_hint_vector3("origin", "Translation in world space."),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"From Projection",
 				[
 					DCProjection.part_hint_projection(
@@ -163,7 +182,8 @@ static func part_hint_transform3d(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries
+		_DCKitNS
+		.Registries
 		.ConstructorDef
 		.PartHint
 		.new(p_name, "<Transform3D>", p_desc)

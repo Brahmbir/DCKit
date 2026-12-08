@@ -141,15 +141,21 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "[color=gray]Stores three Vector2 columns: [b]x[/b] (right), [b]y[/b] (down), [b]origin[/b] (position).[/color]",
 		[
 			sig_zero("Identity — no transformation"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Named constant",
-				[const_part(const_names)],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Existing Transform2D",
-				[part_hint_transform2d("value", "Existing Transform2D")],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("Named constant", [const_part(const_names)]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("Existing Transform2D", [part_hint_transform2d("value", "Existing Transform2D")]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Rotation + position",
 				[
 					DCFloat.part_hint(
@@ -160,7 +166,11 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					DCVector2.part_hint_vector2("position", "Translation in world space."),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Rotation, scale, skew, position",
 				[
 					DCFloat.part_hint(
@@ -179,7 +189,11 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					DCVector2.part_hint_vector2("position", "Translation in world space."),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Three column vectors",
 				[
 					DCVector2.part_hint_vector2("x", "Right-axis column."),
@@ -202,7 +216,8 @@ static func part_hint_transform2d(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries
+		_DCKitNS
+		.Registries
 		.ConstructorDef
 		.PartHint
 		.new(p_name, "<Transform2D>", p_desc)

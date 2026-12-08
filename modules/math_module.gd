@@ -30,7 +30,8 @@ func _add_cmd() -> DCDefinition:
 	return _fold_command(
 		"math.add",
 		"Adds two or more numbers from left to right.",
-		func(a: float, b: float) -> Variant: return a + b
+		func(a: float, b: float) -> Variant:
+			return a + b,
 	)
 
 
@@ -38,7 +39,8 @@ func _sub_cmd() -> DCDefinition:
 	return _fold_command(
 		"math.sub",
 		"Subtracts each following number from the first number, left to right.",
-		func(a: float, b: float) -> Variant: return a - b
+		func(a: float, b: float) -> Variant:
+			return a - b,
 	)
 
 
@@ -46,7 +48,8 @@ func _mul_cmd() -> DCDefinition:
 	return _fold_command(
 		"math.mul",
 		"Multiplies two or more numbers.",
-		func(a: float, b: float) -> Variant: return a * b
+		func(a: float, b: float) -> Variant:
+			return a * b,
 	)
 
 
@@ -55,7 +58,7 @@ func _div_cmd() -> DCDefinition:
 		"math.div",
 		"Divides the first number by each following number, left to right. Division by zero fails.",
 		func(a: float, b: float) -> Variant:
-			return DCResult.fail("Division by zero.") if is_zero_approx(b) else a / b
+			return DCResult.fail("Division by zero.") if is_zero_approx(b) else a / b,
 	)
 
 
@@ -78,22 +81,28 @@ func _mod_cmd() -> DCDefinition:
 
 func _abs_cmd() -> DCDefinition:
 	return _unary_command(
-		"math.abs", "Returns the absolute value.",
-		func(value: float) -> float: return absf(value)
+		"math.abs",
+		"Returns the absolute value.",
+		func(value: float) -> float:
+			return absf(value),
 	)
 
 
 func _min_cmd() -> DCDefinition:
 	return _aggregate_command(
-		"math.min", "Returns the smallest of one or more numbers.",
-		func(a: float, b: float) -> float: return minf(a, b)
+		"math.min",
+		"Returns the smallest of one or more numbers.",
+		func(a: float, b: float) -> float:
+			return minf(a, b),
 	)
 
 
 func _max_cmd() -> DCDefinition:
 	return _aggregate_command(
-		"math.max", "Returns the largest of one or more numbers.",
-		func(a: float, b: float) -> float: return maxf(a, b)
+		"math.max",
+		"Returns the largest of one or more numbers.",
+		func(a: float, b: float) -> float:
+			return maxf(a, b),
 	)
 
 
@@ -108,9 +117,7 @@ func _clamp_cmd() -> DCDefinition:
 			if values.numbers[1] > values.numbers[2]:
 				return DCResult.fail("Minimum cannot exceed maximum.")
 
-			return DCResult.ok(
-				clampf(values.numbers[0], values.numbers[1], values.numbers[2])
-			),
+			return DCResult.ok(clampf(values.numbers[0], values.numbers[1], values.numbers[2])),
 		"Clamps a value between a minimum and maximum.",
 		["value", "min", "max"],
 	)
@@ -118,22 +125,28 @@ func _clamp_cmd() -> DCDefinition:
 
 func _round_cmd() -> DCDefinition:
 	return _unary_command(
-		"math.round", "Rounds to the nearest integer.",
-		func(value: float) -> float: return roundf(value)
+		"math.round",
+		"Rounds to the nearest integer.",
+		func(value: float) -> float:
+			return roundf(value),
 	)
 
 
 func _floor_cmd() -> DCDefinition:
 	return _unary_command(
-		"math.floor", "Rounds down to the nearest integer.",
-		func(value: float) -> float: return floorf(value)
+		"math.floor",
+		"Rounds down to the nearest integer.",
+		func(value: float) -> float:
+			return floorf(value),
 	)
 
 
 func _ceil_cmd() -> DCDefinition:
 	return _unary_command(
-		"math.ceil", "Rounds up to the nearest integer.",
-		func(value: float) -> float: return ceilf(value)
+		"math.ceil",
+		"Rounds up to the nearest integer.",
+		func(value: float) -> float:
+			return ceilf(value),
 	)
 
 

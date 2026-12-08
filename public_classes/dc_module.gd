@@ -33,9 +33,11 @@ func get_required_services() -> int:
 func initialize(_services: Services) -> void:
 	pass
 
+
 ## Called when the module is unregistered.
 func shutdown() -> void:
 	pass
+
 
 ## What a module gets. Only the services it asked for are set.
 class Services extends RefCounted:

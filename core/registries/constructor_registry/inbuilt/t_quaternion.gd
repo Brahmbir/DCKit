@@ -130,19 +130,30 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "[b]x² + y² + z² + w² = 1[/b].[/color]",
 		[
 			sig_zero("Identity — no rotation"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Named constant",
-				[const_part(const_names)],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("Named constant", [const_part(const_names)]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Existing Quaternion or Basis",
-				[_DCKitNS.Registries.ConstructorDef.PartHint.new(
-						"value",
-						"<Quaternion | Basis>",
-						"Existing quaternion or basis.",
-					)],
+				[
+					_DCKitNS
+					.Registries
+					.ConstructorDef
+					.PartHint
+					.new("value", "<Quaternion | Basis>", "Existing quaternion or basis.")
+				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Axis + angle (radians)",
 				[
 					DCVector3.part_hint_vector3(
@@ -156,7 +167,11 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"From Basis",
 				[
 					DCBasis.part_hint_basis(
@@ -165,7 +180,11 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					)
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Components (x, y, z, w)",
 				[
 					DCFloat.part_hint("x", "X imaginary component."),
@@ -192,7 +211,8 @@ static func part_hint_quaternion(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries
+		_DCKitNS
+		.Registries
 		.ConstructorDef
 		.PartHint
 		.new(p_name, "<Quaternion>", p_desc)

@@ -72,30 +72,38 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 
 		return DCResult.fail("Vector3: expected 0, 1, or 3 parts — got %d." % parts.size())
 
-	return _DCKitNS.Registries.ConstructorDef.new(
-		"Vector3",
-		handler,
-		"A 3D vector with [b]x[/b], [b]y[/b], and [b]z[/b] float components.",
-		[
-			sig_zero("Zero vector — Vector3(0, 0, 0)"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Named constant",
-				[const_part(const_names)],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Convert Vector3/Vector3i",
-				[part_hint_vector3("value", "Existing Vector3 or Vector3i")],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"XYZ components",
-				[
-					DCFloat.part_hint("x", "Right (+), left (−)"),
-					DCFloat.part_hint("y", "Up (+), down (−)"),
-					DCFloat.part_hint("z", "Back (+), forward (−)"),
-				],
-			),
-		],
-	).alias_many(["vec3"])
+	return _DCKitNS \
+			.Registries \
+			.ConstructorDef \
+			.new("Vector3", handler, "A 3D vector with [b]x[/b], [b]y[/b], and [b]z[/b] float components.", [
+		sig_zero("Zero vector — Vector3(0, 0, 0)"),
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.TypeSignature
+		.new("Named constant", [const_part(const_names)]),
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.TypeSignature
+		.new(
+			"Convert Vector3/Vector3i",
+			[part_hint_vector3("value", "Existing Vector3 or Vector3i")],
+		),
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.TypeSignature
+		.new(
+			"XYZ components",
+			[
+				DCFloat.part_hint("x", "Right (+), left (−)"),
+				DCFloat.part_hint("y", "Up (+), down (−)"),
+				DCFloat.part_hint("z", "Back (+), forward (−)"),
+			],
+		),
+	]) \
+			.alias_many(["vec3"])
 
 
 static func extract_vector3(val: DCResult) -> Variant:
@@ -112,7 +120,10 @@ static func part_hint_vector3(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries.ConstructorDef.PartHint.new(p_name, "<Vector3>", p_desc).accepts(
-			[TYPE_VECTOR3, TYPE_VECTOR3I]
-		)
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.PartHint
+		.new(p_name, "<Vector3>", p_desc)
+		.accepts([TYPE_VECTOR3, TYPE_VECTOR3I])
 	)

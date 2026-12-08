@@ -1,9 +1,10 @@
 extends "../../ui_base_class/highlighter_base.gd"
 
+const ESCAPES := _DCKitNS.Analyzer.Token.ESCAPES
+
 var _pos := PackedInt32Array() # offset where each span starts, ascending
 var _roles := PackedInt32Array() # role in effect from that offset
 var _version := -1 # TextEdit version the spans belong to
-const ESCAPES := _DCKitNS.Analyzer.Token.ESCAPES
 
 var _lexer := _DCKitNS.Analyzer.Lexer.new()
 var _parser := _DCKitNS.Analyzer.Parser.new()

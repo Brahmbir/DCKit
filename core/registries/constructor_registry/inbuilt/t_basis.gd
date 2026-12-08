@@ -110,19 +110,30 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "[color=gray]Stores three column vectors: [b]x[/b] (right), [b]y[/b] (up), [b]z[/b] (back).[/color]",
 		[
 			sig_zero("Identity — no rotation or scale"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Named constant",
-				[const_part(const_names)],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("Named constant", [const_part(const_names)]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Existing Basis or Quaternion",
-				[_DCKitNS.Registries.ConstructorDef.PartHint.new(
-						"value",
-						"<Basis | Quaternion>",
-						"Existing basis or quaternion",
-					)],
+				[
+					_DCKitNS
+					.Registries
+					.ConstructorDef
+					.PartHint
+					.new("value", "<Basis | Quaternion>", "Existing basis or quaternion")
+				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Axis + angle (radians)",
 				[
 					DCVector3.part_hint_vector3(
@@ -135,7 +146,11 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Three column vectors",
 				[
 					DCVector3.part_hint_vector3("x", "X column — local right direction."),
@@ -143,7 +158,11 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					DCVector3.part_hint_vector3("z", "Z column — local back direction."),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"From Quaternion",
 				[
 					DCQuaternion.part_hint_quaternion(
@@ -170,7 +189,10 @@ static func part_hint_basis(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries.ConstructorDef.PartHint.new(p_name, "<Basis>", p_desc).accepts(
-			[TYPE_BASIS]
-		)
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.PartHint
+		.new(p_name, "<Basis>", p_desc)
+		.accepts([TYPE_BASIS])
 	)

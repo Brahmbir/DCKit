@@ -58,31 +58,39 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 
 		return DCResult.fail("Vector4: expected 0, 1, or 4 parts — got %d." % parts.size())
 
-	return _DCKitNS.Registries.ConstructorDef.new(
-		"Vector4",
-		handler,
-		"A 4D vector with [b]x[/b], [b]y[/b], [b]z[/b], and [b]w[/b] float components.",
-		[
-			sig_zero("Zero vector — Vector4(0, 0, 0, 0)"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Named constant",
-				[const_part(const_names)],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Convert Vector4/Vector4i",
-				[part_hint_vector4("value", "Existing Vector4 or Vector4i")],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"XYZW components",
-				[
-					DCFloat.part_hint("x", "X component"),
-					DCFloat.part_hint("y", "Y component"),
-					DCFloat.part_hint("z", "Z component"),
-					DCFloat.part_hint("w", "W component"),
-				],
-			),
-		],
-	).alias_many(["vec4"])
+	return _DCKitNS \
+			.Registries \
+			.ConstructorDef \
+			.new("Vector4", handler, "A 4D vector with [b]x[/b], [b]y[/b], [b]z[/b], and [b]w[/b] float components.", [
+		sig_zero("Zero vector — Vector4(0, 0, 0, 0)"),
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.TypeSignature
+		.new("Named constant", [const_part(const_names)]),
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.TypeSignature
+		.new(
+			"Convert Vector4/Vector4i",
+			[part_hint_vector4("value", "Existing Vector4 or Vector4i")],
+		),
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.TypeSignature
+		.new(
+			"XYZW components",
+			[
+				DCFloat.part_hint("x", "X component"),
+				DCFloat.part_hint("y", "Y component"),
+				DCFloat.part_hint("z", "Z component"),
+				DCFloat.part_hint("w", "W component"),
+			],
+		),
+	]) \
+			.alias_many(["vec4"])
 
 
 static func extract_vector4(val: DCResult) -> Variant:
@@ -99,7 +107,10 @@ static func part_hint_vector4(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries.ConstructorDef.PartHint.new(p_name, "<Vector4>", p_desc).accepts(
-			[TYPE_VECTOR4, TYPE_VECTOR4I]
-		)
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.PartHint
+		.new(p_name, "<Vector4>", p_desc)
+		.accepts([TYPE_VECTOR4, TYPE_VECTOR4I])
 	)

@@ -132,8 +132,9 @@ class Param extends RefCounted:
 	## If true, this parameter consumes all remaining tokens.
 	var is_rest := false
 
-	## A body (statement) parameter: its command may return no value.
-	var is_block := false
+	## By default an argument command may return no value (DCResult.done). Set true (needs_value())
+	## to fail when it does. Params with a constraining spec (type, choices, min...) imply it.
+	var needs_value := false
 
 
 	func _init(p_name: String, p_spec: Variant = null) -> void:
@@ -190,9 +191,19 @@ class Param extends RefCounted:
 		return self
 
 
-	func block():
-		is_block = true
+	func require_value():
+		needs_value = true
 		return self
+
+
+	## True when an argument that returns no value must be rejected for this parameter.
+	func requires_value() -> bool:
+		if needs_value:
+			return true
+		for k in ["type", "items", "fields", "choices", "unique", "min", "max", "validate"]:
+			if _spec.has(k):
+				return true
+		return false
 
 
 class ScalarParam extends Param:

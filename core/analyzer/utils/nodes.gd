@@ -1,5 +1,12 @@
 extends RefCounted
 
+## How a command is joined to the one before it in a chain.
+enum Link {
+	ALWAYS, # first command, or after ';'
+	AND, # after '&&': only if the last command that ran succeeded
+	OR, # after '||': only if the last command that ran failed
+}
+
 
 ## Every node: exact source span [start_pos, end_pos) and two recovery flags.
 class AstNode:
@@ -30,14 +37,6 @@ class FloatConstNode extends AstNode:
 		value = p_value
 		start_pos = p_start
 		end_pos = p_end
-
-
-## How a command is joined to the one before it in a chain.
-enum Link {
-	ALWAYS, # first command, or after ';'
-	AND, # after '&&': only if the last command that ran succeeded
-	OR, # after '||': only if the last command that ran failed
-}
 
 
 class CommandNode extends AstNode:

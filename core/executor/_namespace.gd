@@ -3,6 +3,7 @@ extends RefCounted
 const Executor := preload("./executor.gd")
 const Profiler := preload("./profiler.gd")
 
+
 #region inner classes
 # STATE
 # What a UI can know about the executor. Executor owns the real one;
@@ -52,7 +53,7 @@ class CallStack:
 	var frames: Array = []
 	# Variables being resolved in this tree right now (circular guard).
 	var resolving: Array[String] = []
-	
+
 	var _execution_depth: int = 0
 	var _argument_depth: int = 0
 

@@ -21,7 +21,7 @@ const Signature = preload("./controllers/signature_info.gd")
 const MobileLayout := preload("./utills/mobile_layout.gd")
 
 static var mobile_layout: MobileLayout = null:
-	get ():
+	get():
 		if mobile_layout == null:
 			mobile_layout = MobileLayout.new()
 		return mobile_layout

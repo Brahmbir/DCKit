@@ -81,18 +81,30 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "[color=gray]Negative size is valid — call [b].abs()[/b] to normalise.[/color]",
 		[
 			sig_zero("Zero rectangle — Rect2i(Vector2i.ZERO, Vector2i.ZERO)"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Convert Rect2/Rect2i",
 				[part_hint_rect2i("from", "Existing Rect2i or integer-valued Rect2.")],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Position + size as Vector2i",
 				[
 					DCVector2i.part_hint_vector2i("position", "Top-left corner of the rectangle."),
 					DCVector2i.part_hint_vector2i("size", "Width and height of the rectangle."),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Flat integers — position (x, y) + size (w, h)",
 				[
 					DCInt.part_hint("x", "Position X — left edge."),
@@ -119,7 +131,10 @@ static func part_hint_rect2i(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries.ConstructorDef.PartHint.new(p_name, "<Rect2i>", p_desc).accepts(
-			[TYPE_RECT2, TYPE_RECT2I]
-		)
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.PartHint
+		.new(p_name, "<Rect2i>", p_desc)
+		.accepts([TYPE_RECT2, TYPE_RECT2I])
 	)

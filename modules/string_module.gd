@@ -95,9 +95,11 @@ func _replace_cmd() -> DCDefinition:
 				return DCResult.fail(values.message)
 			return DCResult.ok(values.items[0].replace(values.items[1], values.items[2])),
 		"Replaces every occurrence of the search string with the replacement string.",
-		[DCDefinition.Param.new("text"), DCDefinition.Param.new("search"), DCDefinition.Param.new(
-				"replacement"
-			)],
+		[
+			DCDefinition.Param.new("text"),
+			DCDefinition.Param.new("search"),
+			DCDefinition.Param.new("replacement"),
+		],
 	)
 
 
@@ -165,9 +167,10 @@ func _slice_cmd() -> DCDefinition:
 		[
 			DCDefinition.Param.new("text"),
 			DCDefinition.Param.new("start"),
-			DCDefinition.Param.new("length").describe(
-				"Optional number of characters; defaults to the end."
-			),
+			DCDefinition
+			.Param
+			.new("length")
+			.describe("Optional number of characters; defaults to the end."),
 		],
 	)
 

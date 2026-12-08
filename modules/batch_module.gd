@@ -32,40 +32,6 @@ func get_command_definitions() -> Array[DCDefinition]:
 	return [_bat()]
 
 
-func _bat() -> DCDefinition:
-	return DCDefinition.new(
-		"bat",
-		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() < 1:
-				return DCResult.fail("Requires a file path.")
-			var r0 := await ctx.arg(0)
-			if not r0.success:
-				return r0
-			return await run(r0.text(), ctx),
-		"Executes a [b]bat.txt[/b] script file line by line.\n\n"
-		+ "Lines beginning with [code]#[/code] are comments. "
-		+ "Nested [b]bat[/b] calls are fully supported.",
-		[
-			DCDefinition
-			.Param
-			.new("path")
-			.describe("Path to the script file. Relative paths resolve from the configured root folder.")
-			.suggest(
-				func() -> Array[String]:
-					var out: Array[String] = []
-
-					for alias in _predefined_files:
-						out.append(alias)
-					_collect_scripts(_root_folder, "", out)
-
-					out.sort()
-					return out,
-			)
-		],
-		true,
-	)
-
-
 # PUBLIC
 func register_file_alias(name: String, file_path: String) -> void:
 	_predefined_files[name] = file_path
@@ -114,13 +80,48 @@ func run(path: String, ctx: DCContext) -> DCResult:
 
 		if not last_result.success:
 			return DCResult.fail(
-				"Script '%s' failed at line %d: %s" % [path, entry.line_number, last_result.full_message()]
+				"Script '%s' failed at line %d: %s"
+				% [path, entry.line_number, last_result.full_message()]
 			)
 
 	return (
 		DCResult.done("Script '%s' completed successfully." % path)
 		if last_result.success
 		else last_result
+	)
+
+
+func _bat() -> DCDefinition:
+	return DCDefinition.new(
+		"bat",
+		func(ctx: DCContext) -> DCResult:
+			if ctx.args_length() < 1:
+				return DCResult.fail("Requires a file path.")
+			var r0 := await ctx.arg(0)
+			if not r0.success:
+				return r0
+			return await run(r0.text(), ctx),
+		"Executes a [b]bat.txt[/b] script file line by line.\n\n"
+		+ "Lines beginning with [code]#[/code] are comments. "
+		+ "Nested [b]bat[/b] calls are fully supported.",
+		[
+			DCDefinition
+			.Param
+			.new("path")
+			.describe("Path to the script file. Relative paths resolve from the configured root folder.")
+			.suggest(
+				func() -> Array[String]:
+					var out: Array[String] = []
+
+					for alias in _predefined_files:
+						out.append(alias)
+					_collect_scripts(_root_folder, "", out)
+
+					out.sort()
+					return out,
+			)
+		],
+		true,
 	)
 
 

@@ -68,29 +68,37 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 
 		return DCResult.fail("Vector2i: expected 0, 1, or 2 parts — got %d." % parts.size())
 
-	return _DCKitNS.Registries.ConstructorDef.new(
-		"Vector2i",
-		handler,
-		"A 2D vector with [b]x[/b] and [b]y[/b] int components.",
-		[
-			sig_zero("Zero vector — Vector2i(0, 0)"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Named constant",
-				[const_part(const_names)],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Convert Vector2/Vector2i",
-				[part_hint_vector2i("value", "Existing Vector2i or Vector2")],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"XY components",
-				[
-					DCInt.part_hint("x", "Horizontal axis — right (+), left (−)"),
-					DCInt.part_hint("y", "Vertical axis — down (+), up (−)"),
-				],
-			),
-		],
-	).alias_many(["vec2i"])
+	return _DCKitNS \
+			.Registries \
+			.ConstructorDef \
+			.new("Vector2i", handler, "A 2D vector with [b]x[/b] and [b]y[/b] int components.", [
+		sig_zero("Zero vector — Vector2i(0, 0)"),
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.TypeSignature
+		.new("Named constant", [const_part(const_names)]),
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.TypeSignature
+		.new(
+			"Convert Vector2/Vector2i",
+			[part_hint_vector2i("value", "Existing Vector2i or Vector2")],
+		),
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.TypeSignature
+		.new(
+			"XY components",
+			[
+				DCInt.part_hint("x", "Horizontal axis — right (+), left (−)"),
+				DCInt.part_hint("y", "Vertical axis — down (+), up (−)"),
+			],
+		),
+	]) \
+			.alias_many(["vec2i"])
 
 
 static func extract_vector2i(val: DCResult) -> Variant:
@@ -107,7 +115,10 @@ static func part_hint_vector2i(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries.ConstructorDef.PartHint.new(p_name, "<Vector2i>", p_desc).accepts(
-			[TYPE_VECTOR2I, TYPE_VECTOR2]
-		)
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.PartHint
+		.new(p_name, "<Vector2i>", p_desc)
+		.accepts([TYPE_VECTOR2I, TYPE_VECTOR2])
 	)

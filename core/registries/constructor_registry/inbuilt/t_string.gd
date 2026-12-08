@@ -47,9 +47,12 @@ static func part_hint(
 	p_suggest: Callable = Callable(),
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	var hint := (
-		_DCKitNS.Registries.ConstructorDef.PartHint.new(p_name, "<string>", p_desc).accepts(
-			[TYPE_STRING, TYPE_INT, TYPE_FLOAT, TYPE_BOOL]
-		)
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.PartHint
+		.new(p_name, "<string>", p_desc)
+		.accepts([TYPE_STRING, TYPE_INT, TYPE_FLOAT, TYPE_BOOL])
 	)
 
 	if p_suggest.is_valid():
@@ -87,11 +90,16 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "[color=gray]Str(hello world)  →  \"hello world\"[/color]",
 		[
 			_DCKitNS.Registries.ConstructorDef.TypeSignature.new("Empty string", []),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Convert to string",
 				[
 					(
-						_DCKitNS.Registries
+						_DCKitNS
+						.Registries
 						.ConstructorDef
 						.PartHint
 						.new("value", "<any>", "Any value — converted to its string representation.")

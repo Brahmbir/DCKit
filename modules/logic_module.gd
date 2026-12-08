@@ -67,12 +67,16 @@ func _if_cmd() -> DCDefinition:
 			.Param
 			.new("condition")
 			.describe("Command whose result determines the branch."),
-			DCDefinition.Param.new("then").describe("Runs when the condition is truthy.").block(),
+			DCDefinition
+			.Param
+			.new("then")
+			.describe("Runs when the condition is truthy.")
+			.require_value(),
 			DCDefinition
 			.Param
 			.new("else")
 			.describe("Runs when the condition is falsy. Optional.")
-			.block(),
+			.require_value(),
 		],
 	)
 
@@ -156,12 +160,12 @@ func _try_cmd() -> DCDefinition:
 		+ "propagating the error. Returns null when the command fails "
 		+ "and no fallback is given.",
 		[
-			DCDefinition.Param.new("command").describe("Command to attempt.").block(),
+			DCDefinition.Param.new("command").describe("Command to attempt.").require_value(),
 			DCDefinition
 			.Param
 			.new("fallback")
 			.describe("Runs if the first command fails. Optional.")
-			.block(),
+			.require_value(),
 		],
 	).as_utility()
 #endregion
@@ -214,7 +218,8 @@ func _repeat_cmd() -> DCDefinition:
 			.Param
 			.new("commands")
 			.describe("One or more commands to run each iteration.")
-			.rest().block(),
+			.rest()
+			.require_value(),
 		],
 	)
 
@@ -251,7 +256,8 @@ func _while_cmd() -> DCDefinition:
 			.Param
 			.new("commands")
 			.describe("One or more commands executed each iteration.")
-			.rest().block(),
+			.rest()
+			.require_value(),
 		],
 	)
 #endregion

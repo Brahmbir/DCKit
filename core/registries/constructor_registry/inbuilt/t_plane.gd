@@ -132,15 +132,21 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "Normal is automatically normalised.[/color]",
 		[
 			sig_zero("XZ plane — normal (0, 1, 0), d = 0"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Named constant",
-				[const_part(const_names)],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Existing Plane",
-				[part_hint_plane("value", "Existing Plane value.")],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("Named constant", [const_part(const_names)]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("Existing Plane", [part_hint_plane("value", "Existing Plane value.")]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Normal + distance",
 				[
 					DCVector3.part_hint_vector3(
@@ -154,7 +160,11 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Normal + point on plane",
 				[
 					DCVector3.part_hint_vector3(
@@ -164,7 +174,11 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					DCVector3.part_hint_vector3("point", "Any point known to lie on the plane."),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Three points (counter-clockwise)",
 				[
 					DCVector3.part_hint_vector3("v1", "First point on the plane."),
@@ -172,7 +186,11 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					DCVector3.part_hint_vector3("v3", "Third point — counter-clockwise from v1."),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Components — a, b, c (normal) + d (distance)",
 				[
 					DCFloat.part_hint("a", "Normal X component."),
@@ -199,7 +217,10 @@ static func part_hint_plane(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries.ConstructorDef.PartHint.new(p_name, "<Plane>", p_desc).accepts(
-			[TYPE_PLANE]
-		)
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.PartHint
+		.new(p_name, "<Plane>", p_desc)
+		.accepts([TYPE_PLANE])
 	)

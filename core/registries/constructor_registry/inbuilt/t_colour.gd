@@ -135,7 +135,8 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 
 	# ── Part Hints ─────────────────────────────────────────────────────
 	var name_part := (
-		_DCKitNS.Registries
+		_DCKitNS
+		.Registries
 		.ConstructorDef
 		.PartHint
 		.new("name", "<string>", "CSS color name (e.g. [b]red[/b]) or HTML hex (e.g. [b]\"#ff4400\"[/b], [b]\"#f40\"[/b])")
@@ -146,7 +147,8 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 			.ConstructorDef \
 			.PartHint:
 		return (
-			_DCKitNS.Registries
+			_DCKitNS
+			.Registries
 			.ConstructorDef
 			.PartHint
 			.new(ch, "<float>", "%s channel — 0.0–1.0 (float) or 0–255 (integer). Auto-detected."
@@ -168,26 +170,27 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "[color=gray]Auto-detection: values > 1.0 → treated as 8-bit.[/color]",
 		[
 			sig_zero("Opaque black — Color(0, 0, 0, 1)"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"Named color or HTML hex",
-				[name_part],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"RGB — float 0.0–1.0",
-				[rf, gf, bf],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"RGBA — float 0.0–1.0",
-				[rf, gf, bf, af],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"RGB — 8-bit 0–255",
-				[rf, gf, bf],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"RGBA — 8-bit 0–255",
-				[rf, gf, bf, af],
-			),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("Named color or HTML hex", [name_part]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("RGB — float 0.0–1.0", [rf, gf, bf]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("RGBA — float 0.0–1.0", [rf, gf, bf, af]),
+			_DCKitNS.Registries.ConstructorDef.TypeSignature.new("RGB — 8-bit 0–255", [rf, gf, bf]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("RGBA — 8-bit 0–255", [rf, gf, bf, af]),
 		],
 	)
 
@@ -208,7 +211,10 @@ static func part_hint_color(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries.ConstructorDef.PartHint.new(p_name, "<Color>", p_desc).accepts(
-			[TYPE_COLOR, TYPE_STRING]
-		)
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.PartHint
+		.new(p_name, "<Color>", p_desc)
+		.accepts([TYPE_COLOR, TYPE_STRING])
 	)

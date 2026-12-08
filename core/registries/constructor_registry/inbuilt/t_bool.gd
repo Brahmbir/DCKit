@@ -57,7 +57,8 @@ static func part_hint(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries
+		_DCKitNS
+		.Registries
 		.ConstructorDef
 		.PartHint
 		.new(p_name, "<bool>", p_desc)
@@ -96,11 +97,16 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "Accepted: [b]true[/b] / [b]false[/b], [b]yes[/b] / [b]no[/b], [b]1[/b] / [b]0[/b]",
 		[
 			_DCKitNS.Registries.ConstructorDef.TypeSignature.new("Zero value — false", []),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Coerce to boolean",
 				[
 					(
-						_DCKitNS.Registries
+						_DCKitNS
+						.Registries
 						.ConstructorDef
 						.PartHint
 						.new("value", "<bool>", "[b]true[/b] / [b]yes[/b] / [b]1[/b]  or  "

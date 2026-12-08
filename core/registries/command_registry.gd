@@ -142,7 +142,7 @@ func apply_param(command: String, index: int, param: DCDefinition.Param) -> DCDe
 	if not param.description.is_empty():
 		p.description = param.description
 	p.is_rest = p.is_rest or param.is_rest
-	p.is_block = p.is_block or param.is_block
+	p.needs_value = p.needs_value or param.needs_value
 	p.suggest(param.spec)
 	return p
 
@@ -299,7 +299,7 @@ func _merge_into(p: DCDefinition.Param, param: DCDefinition.Param) -> DCDefiniti
 	if not param.description.is_empty():
 		p.description = param.description
 	p.is_rest = p.is_rest or param.is_rest
-	p.is_block = p.is_block or param.is_block
+	p.needs_value = p.needs_value or param.needs_value
 	p.suggest(param.spec)
 	return p
 

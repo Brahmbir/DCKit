@@ -99,9 +99,13 @@ func _help() -> DCDefinition:
 				return DCResult.fail("Unknown command '%s'. Try 'list_cmd %s'." % [name, name])
 			return DCResult.ok(_format_help(def)),
 		"Shows usage, parameters and description of a command.",
-		[DCDefinition.Param.new("command").describe("Command name or alias.").suggest(
-				_command_names
-			)],
+		[
+			DCDefinition
+			.Param
+			.new("command")
+			.describe("Command name or alias.")
+			.suggest(_command_names)
+		],
 	)
 
 

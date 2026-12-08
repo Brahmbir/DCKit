@@ -19,6 +19,9 @@
 class_name DCResult
 extends RefCounted
 
+## Console text for a real null (done() has no value and prints nothing).
+const NULL_TEXT := "null"
+
 var success: bool
 
 ## The data handed to scripts and variables. Not printed when [member message] is set.
@@ -95,10 +98,6 @@ func full_message() -> String:
 	if success or _source.is_empty():
 		return message
 	return "%s: %s" % [_source, message]
-
-
-## Console text for a real null (done() has no value and prints nothing).
-const NULL_TEXT := "null"
 
 
 func log_text() -> String:

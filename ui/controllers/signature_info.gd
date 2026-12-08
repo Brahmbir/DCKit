@@ -1,5 +1,6 @@
 extends RefCounted
 
+
 class SpecInfo:
 	var type := ""
 	var rules := "" # "0..10 · unique"
@@ -8,6 +9,7 @@ class SpecInfo:
 	var used: PackedStringArray = [] # dictionary keys already written (key slots only)
 	var item: SpecInfo = null
 	var fields: Array[FieldInfo] = []
+
 
 	func has_content() -> bool:
 		return type != "" or rules != "" or not choices.is_empty() or not fields.is_empty()
@@ -41,6 +43,7 @@ class CommandInfo extends SignatureInfo:
 	var deprecated_message := ""
 	var log_mode_name := "NORMAL"
 
+
 	func _init() -> void:
 		type = "command"
 
@@ -59,6 +62,7 @@ class TypeSignatureInfo:
 	var parts: Array[PartInfo] = []
 	var _sig # the definition's TypeSignature, kept for matches_count
 
+
 	func matches_count(index: int) -> int:
 		return _sig.matches_count(index)
 
@@ -66,6 +70,7 @@ class TypeSignatureInfo:
 class ConstructorInfo extends SignatureInfo:
 	var signatures: Array[TypeSignatureInfo] = []
 	var aliases: PackedStringArray = []
+
 
 	func _init() -> void:
 		type = "constructor"

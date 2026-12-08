@@ -577,8 +577,12 @@ func _enforce(r: DCResult, def: DCDefinition, index: int) -> DCResult:
 	if index >= def.params.size() and not def.params.back().is_rest:
 		return r
 	var p = def.params[mini(index, def.params.size() - 1)]
-	if not r.has_value and not p.is_block:
-		return DCResult.fail("argument %d (%s): the command returned no value." % [index, p.name])
+	if not r.has_value:
+		if p.requires_value():
+			return DCResult.fail(
+				"argument %d (%s): the command returned no value." % [index, p.name]
+			)
+		return r
 	var err := Spec.check(r.value, p.spec)
 	return r if err.is_empty() else DCResult.fail("argument %d (%s): %s" % [index, p.name, err])
 

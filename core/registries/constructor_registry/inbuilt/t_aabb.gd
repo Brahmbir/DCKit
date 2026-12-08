@@ -64,7 +64,8 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 			.ConstructorDef \
 			.PartHint:
 		return (
-			_DCKitNS.Registries
+			_DCKitNS
+			.Registries
 			.ConstructorDef
 			.PartHint
 			.new(p_name, "<Vector3>", p_desc)
@@ -78,14 +79,22 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "[color=gray]Negative size is allowed. Use [b].abs()[/b] to normalize.[/color]",
 		[
 			sig_zero("Zero AABB — AABB(Vector3.ZERO, Vector3.ZERO)"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Position + size (Vector3)",
 				[
 					DCVector3.part_hint_vector3("position", "Origin corner of the box."),
 					DCVector3.part_hint_vector3("size", "Extent of the box."),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Six floats — position (x,y,z) + size (w,h,d)",
 				[
 					DCFloat.part_hint("x", "Position X"),
@@ -111,7 +120,10 @@ static func part_hint_aabb(
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
 	return (
-		_DCKitNS.Registries.ConstructorDef.PartHint.new(p_name, "<AABB>", p_desc).accepts(
-			[TYPE_AABB]
-		)
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.PartHint
+		.new(p_name, "<AABB>", p_desc)
+		.accepts([TYPE_AABB])
 	)

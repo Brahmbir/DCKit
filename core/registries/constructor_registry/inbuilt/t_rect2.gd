@@ -84,13 +84,22 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		return DCResult.fail("Rect2: expected 0, 1, 2, or 4 parts — got %d." % parts.size())
 
 	# Part hints
-	var vec2_part := func(p_name: String, p_desc: String) -> _DCKitNS.Registries.ConstructorDef.PartHint:
-		return (_DCKitNS.Registries.ConstructorDef.PartHint.new(p_name, "<Vector2>", p_desc).accepts(
-				[TYPE_VECTOR2]
-			))
+	var vec2_part := func(p_name: String, p_desc: String) -> _DCKitNS \
+			.Registries \
+			.ConstructorDef \
+			.PartHint:
+		return (
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.PartHint
+			.new(p_name, "<Vector2>", p_desc)
+			.accepts([TYPE_VECTOR2])
+		)
 
 	var rect2i_part := (
-		_DCKitNS.Registries
+		_DCKitNS
+		.Registries
 		.ConstructorDef
 		.PartHint
 		.new("from", "<Rect2i>", "A Rect2i to widen into a Rect2 — integer components become floats.")
@@ -104,18 +113,27 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		+ "[color=gray]Negative size is valid — call [b].abs()[/b] to normalise.[/color]",
 		[
 			sig_zero("Zero rectangle — Rect2(Vector2.ZERO, Vector2.ZERO)"),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
-				"From Rect2i",
-				[part_hint_rect2("from", "A Rect2 or Rect2i to use directly.")],
-			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new("From Rect2i", [part_hint_rect2("from", "A Rect2 or Rect2i to use directly.")]),
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Position + size as Vector2",
 				[
 					vec2_part.call("position", "Top-left corner of the rectangle."),
 					vec2_part.call("size", "Width and height of the rectangle."),
 				],
 			),
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new(
+			_DCKitNS
+			.Registries
+			.ConstructorDef
+			.TypeSignature
+			.new(
 				"Flat floats — position (x, y) + size (w, h)",
 				[
 					DCFloat.part_hint("x", "Position X — left edge."),
@@ -141,6 +159,11 @@ static func part_hint_rect2(
 	p_name: String,
 	p_desc: String = "",
 ) -> _DCKitNS.Registries.ConstructorDef.PartHint:
-	return (_DCKitNS.Registries.ConstructorDef.PartHint.new(p_name, "<Rect2>", p_desc).accepts(
-			[TYPE_RECT2, TYPE_RECT2I]
-		))
+	return (
+		_DCKitNS
+		.Registries
+		.ConstructorDef
+		.PartHint
+		.new(p_name, "<Rect2>", p_desc)
+		.accepts([TYPE_RECT2, TYPE_RECT2I])
+	)
