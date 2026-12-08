@@ -1,6 +1,6 @@
 extends "./text_edit_interface.gd"
 
-const _QUOTES := [39, 34, 96] # ' " `
+const _QUOTES := [KEY_APOSTROPHE, KEY_QUOTEDBL, KEY_QUOTELEFT] # compared with InputEventKey.unicode
 ## An opening quote is only closed automatically when what follows it is one of these (or nothing).
 const _CLOSE_BEFORE := " \t)]},;"
 
@@ -127,7 +127,7 @@ func _open_quote(before: String) -> int:
 	while i < before.length():
 		var c := before.unicode_at(i)
 		if open != 0:
-			if c == 92:
+			if c == KEY_BACKSLASH:
 				i += 1
 			elif c == open:
 				open = 0
