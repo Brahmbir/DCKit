@@ -127,7 +127,7 @@ class TypeSignature extends RefCounted:
 #   PartHint.new("x", "<float>", "World-space X component")
 #   PartHint.new("name", "<const>", "Named constant").suggest(fn).validate(fn)
 #   PartHint.new("pos", "<Vector2>").accepts([TYPE_VECTOR2, TYPE_STRING])
-const Spec := preload("../spec.gd")
+const Spec := preload("./helper_class/spec_base.gd")
 
 
 class PartHint extends RefCounted:

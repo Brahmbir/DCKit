@@ -16,10 +16,10 @@ enum LogMode {
 	HIDDEN_ALL,
 }
 
-const PlainCommand = preload("./plain_command.gd")
+const PlainCommand = preload("./helper_class/plain_command.gd")
 
 ## One parameter slot on a command. Purely descriptive — validation is the handler's job.
-const Spec := preload("../spec.gd")
+const Spec := preload("./helper_class/spec_base.gd")
 
 ## Exact case as registered — key in registry.
 var name: String
@@ -196,7 +196,7 @@ class Param extends RefCounted:
 
 
 class ScalarParam extends Param:
-	func typed(type: int, hint: int = PROPERTY_HINT_NONE, hint_string: String = ""):
+	func typed(type: int, hint: PropertyHint = PROPERTY_HINT_NONE, hint_string: String = ""):
 		_spec = Spec.merge(_spec, Spec.of(type, hint, hint_string))
 		return self
 

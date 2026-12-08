@@ -1,7 +1,7 @@
 class_name DCAnalysisResult
 extends RefCounted
 
-const Spec := preload("../core/registries/spec.gd")
+const Spec := preload("./helper_class/spec_base.gd")
 
 var tokens: Array = []
 var ast: Array = []
@@ -83,7 +83,10 @@ class Diagnostic:
 			"related_len": related_len,
 			"related_message": related_message,
 			"has_fix": not fixes.is_empty(),
-			"actions": fixes.map(func(f): return { "title": f.title }),
+			"actions": fixes.map(
+				func(f):
+					return { "title": f.title },
+			),
 		}
 
 

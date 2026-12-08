@@ -24,6 +24,20 @@ var _focus: Sig.SpecInfo = null
 var _focus_label := ""
 
 
+func set_focus(spec: Sig.SpecInfo, label: String) -> void:
+	_focus = spec
+	_focus_label = label
+	if info == null:
+		return
+	match info.type:
+		"command":
+			for row in _param_rows:
+				_style_param_row(row, row.info.index == active_index)
+		"constructor":
+			if active_index >= 0:
+				_apply_constructor_active(active_index)
+
+
 func _create_editor_view() -> Control:
 	# Same reset _create_view does, so the row handles match this view.
 	_param_rows.clear()
@@ -65,20 +79,6 @@ func _create_view(info: Sig.SignatureInfo) -> Control:
 		_:
 			push_warning("InfoPanel: no view for type '%s'" % info.type)
 			return null
-
-
-func set_focus(spec: Sig.SpecInfo, label: String) -> void:
-	_focus = spec
-	_focus_label = label
-	if info == null:
-		return
-	match info.type:
-		"command":
-			for row in _param_rows:
-				_style_param_row(row, row.info.index == active_index)
-		"constructor":
-			if active_index >= 0:
-				_apply_constructor_active(active_index)
 
 
 func _apply_active(index: int) -> void:
@@ -185,7 +185,11 @@ func _focus_text() -> String:
 	if _focus.desc != "":
 		out += "\n   " + _focus.desc.replace("[", "[lb]")
 	for f in _focus.fields:
-		var line := "%s%s: %s" % [f.name.replace("[", "[lb]"), "*" if f.required else "", f.spec.type]
+		var line := "%s%s: %s" % [
+			f.name.replace("[", "[lb]"),
+			"*" if f.required else "",
+			f.spec.type,
+		]
 		if f.spec.desc != "":
 			line += " — " + f.spec.desc.replace("[", "[lb]")
 		if _focus.used.has(f.name):
@@ -207,7 +211,9 @@ func _spec_text(s: Sig.SpecInfo, listing := false) -> String:
 		bits.append(" | ".join(s.choices).replace("[", "[lb]"))
 	if not listing:
 		for f in s.fields:
-			bits.append("%s%s: %s" % [f.name.replace("[", "[lb]"), "*" if f.required else "", f.spec.type])
+			bits.append(
+				"%s%s: %s" % [f.name.replace("[", "[lb]"), "*" if f.required else "", f.spec.type]
+			)
 	return "  ·  ".join(bits)
 
 
@@ -441,10 +447,14 @@ func _boxed(node: Control, l: int, t: int, r: int, b: int) -> MarginContainer:
 	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m.add_theme_constant_override("margin_left", _DCKitNS.UI.mobile_layout.get_scales().em_space(l))
 	m.add_theme_constant_override("margin_top", _DCKitNS.UI.mobile_layout.get_scales().em_space(t))
-	m.add_theme_constant_override("margin_right", _DCKitNS.UI.mobile_layout.get_scales().em_space(r))
-	m.add_theme_constant_override("margin_bottom", _DCKitNS.UI.mobile_layout.get_scales().em_space(
-			b
-		))
+	m.add_theme_constant_override(
+		"margin_right",
+		_DCKitNS.UI.mobile_layout.get_scales().em_space(r),
+	)
+	m.add_theme_constant_override(
+		"margin_bottom",
+		_DCKitNS.UI.mobile_layout.get_scales().em_space(b),
+	)
 	m.add_child(node)
 	return m
 

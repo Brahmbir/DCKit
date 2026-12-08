@@ -1,11 +1,10 @@
 extends RefCounted
 
-const ConstructorDef := preload("./constructor_registry/constructor_def.gd")
-const CommandRegistry := preload("./command_registry/command_registry.gd")
+const ConstructorDef := preload("../../public_classes/constructor_def.gd")
+const CommandRegistry := preload("./command_registry.gd")
 const ConstructorRegistry := preload("./constructor_registry/constructor_registry.gd")
 
 const Spec := preload("./spec.gd")
-
 
 const FLOAT_CONSTS := { "INF": INF, "NAN": NAN }
 
@@ -38,6 +37,7 @@ static func range_error(val: DCResult) -> String:
 		if not float_fits(r):
 			return "is outside the integer range"
 	return ""
+
 
 # Internal
 # int(float) is undefined outside the 64-bit range and for NaN/inf, so those must not get that far.
