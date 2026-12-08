@@ -2,7 +2,7 @@
 ## Resolves args, coerces to the function's declared types, wraps the return in DCResult.ok.
 extends RefCounted
 
-const Spec := _DCKitNS.Registries.Spec
+const Spec := preload("./spec_base.gd")
 
 
 static func build(p_name: String, fn: Callable, p_description: String) -> DCDefinition:
@@ -109,13 +109,13 @@ static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResu
 			if raw is float or raw is int:
 				return DCResult.ok(float(raw))
 			if raw is String:
-				var special = _DCKitNS.Registries.parse_special(raw)
+				var special = Spec.parse_special(raw)
 				if special != null:
 					return DCResult.ok(special)
 				if raw.is_valid_float():
 					return DCResult.ok(raw.to_float())
 		TYPE_INT:
-			var why := _DCKitNS.Registries.range_error(DCResult.ok(raw))
+			var why := Spec.range_error(DCResult.ok(raw))
 			if not why.is_empty():
 				return DCResult.fail("expected int, but the value %s." % why)
 			if raw is int:

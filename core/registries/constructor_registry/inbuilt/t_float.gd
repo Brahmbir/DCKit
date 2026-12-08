@@ -47,7 +47,7 @@ static func extract(val: DCResult) -> Variant:
 
 	if r is String:
 		var s := (r as String).strip_edges()
-		var special = _DCKitNS.Registries.parse_special(s)
+		var special = _DCKitNS.Registries.Spec.parse_special(s)
 		if special != null:
 			return special
 		if s.is_valid_float():
@@ -93,7 +93,7 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 
 		return DCResult.fail("Float: expected 0 or 1 part — got %d." % parts.size())
 
-	var const_names: Array = _DCKitNS.Registries.FLOAT_CONSTS.keys()
+	var const_names: Array = _DCKitNS.Registries.Spec.FLOAT_CONSTS.keys()
 	const_names.sort()
 
 	return _DCKitNS.Registries.ConstructorDef.new(

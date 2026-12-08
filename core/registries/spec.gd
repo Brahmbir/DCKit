@@ -1,8 +1,7 @@
-## PRIVATE (stripped in release): runtime rules and reflection on top of the shipped base.
+## PRIVATE (stripped in release): runtime rules (check) on top of the shipped base.
 extends "../../public_classes/helper_class/spec_base.gd"
 
 
-#region RULES
 ## Runtime check of a resolved value against a spec. Returns "" when fine, else the first problem.
 ## Order: choices, structure (size, unique, items / fields), then `validate`.
 static func check(value: Variant, spec: Dictionary) -> String:
@@ -105,25 +104,3 @@ static func _in_choices(v: Variant, choices: Dictionary) -> bool:
 			if str(k).nocasecmp_to(v) == 0:
 				return true
 	return choices.values().has(v)
-
-
-## The same, from a property-info Dictionary ({ type, hint, hint_string, class_name, usage }), the shape
-## get_method_list() / get_property_list() return. A typed enum parameter is resolved through `obj`'s script.
-static func from_property(info: Dictionary, obj: Object = null) -> Dictionary:
-	var out := of(info.get("type", TYPE_NIL), info.get("hint", 0), info.get("hint_string", ""), obj)
-	if (
-		info.get("type") == TYPE_INT and (info.get("usage", 0) & PROPERTY_USAGE_CLASS_IS_ENUM)
-		and not out.has("choices")
-	):
-		var found := enum_by_path(info.get("class_name", ""), obj)
-		if not found.is_empty():
-			out["choices"] = found
-	return out
-
-
-## The spec of the key of a Dictionary[K, V] parameter (empty when untyped).
-static func key_of(info: Dictionary, obj: Object = null) -> Dictionary:
-	if info.get("hint", 0) != PROPERTY_HINT_DICTIONARY_TYPE:
-		return { }
-	var parts := String(info.get("hint_string", "")).split(";")
-	return element(parts[0], obj) if parts.size() == 2 else { }

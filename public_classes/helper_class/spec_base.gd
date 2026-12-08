@@ -1,5 +1,5 @@
-## SHIPPED IN RELEASE: dependency-free. Shapes specs (normalize / merge / hint parsing / lookup).
-## Runtime rules and reflection live in the private spec.gd, which extends this.
+## SHIPPED IN RELEASE: dependency-free. Shapes specs (normalize / merge / hint parsing / reflection / lookup) and numeric parsing for PlainCommand.
+## Runtime rules (check) live in the private core/registries/spec.gd, which extends this.
 extends RefCounted
 ## A spec is a plain Dictionary describing one value. Every key is optional:
 ##   what it is      type  items  fields  choices
@@ -28,7 +28,6 @@ const KEYS := [
 ]
 
 
-#region HELPERS
 ## A value of `type` refined by a property hint:
 ##   PROPERTY_HINT_ENUM "A,B:5,C"           → choices            PROPERTY_HINT_ENUM_SUGGESTION "a,b" → suggest
 ##   PROPERTY_HINT_RANGE "0,100,1"          → min / max          PROPERTY_HINT_ARRAY_TYPE            → items
@@ -78,7 +77,6 @@ static func choices_of(source: Variant) -> Dictionary:
 	return { }
 
 
-#region HINT PARSING
 ## "A,B:5,C" → { A: 0, B: 5, C: 6 }. With `as_strings` every value is its own name (string enums).
 static func parse_enum(hint_string: String, as_strings := false) -> Dictionary:
 	var out := { }
@@ -173,7 +171,6 @@ static func at(spec: Dictionary, path: Array) -> Dictionary:
 	return spec
 
 
-#region SPEC PLUMBING
 static func normalize(raw: Variant) -> Dictionary:
 	if raw == null:
 		return { }
@@ -266,3 +263,73 @@ static func _clean(d: Dictionary) -> Dictionary:
 					"Spec: unknown key '%s' (expected one of: %s)." % [key, ", ".join(KEYS)]
 				)
 	return out
+
+
+## The same, from a property-info Dictionary ({ type, hint, hint_string, class_name, usage }), the shape
+## get_method_list() / get_property_list() return. A typed enum parameter is resolved through `obj`'s script.
+static func from_property(info: Dictionary, obj: Object = null) -> Dictionary:
+	var out := of(info.get("type", TYPE_NIL), info.get("hint", 0), info.get("hint_string", ""), obj)
+	if (
+		info.get("type") == TYPE_INT and (info.get("usage", 0) & PROPERTY_USAGE_CLASS_IS_ENUM)
+		and not out.has("choices")
+	):
+		var found := enum_by_path(info.get("class_name", ""), obj)
+		if not found.is_empty():
+			out["choices"] = found
+	return out
+
+
+## The spec of the key of a Dictionary[K, V] parameter (empty when untyped).
+static func key_of(info: Dictionary, obj: Object = null) -> Dictionary:
+	if info.get("hint", 0) != PROPERTY_HINT_DICTIONARY_TYPE:
+		return { }
+	var parts := String(info.get("hint_string", "")).split(";")
+	return element(parts[0], obj) if parts.size() == 2 else { }
+
+
+const FLOAT_CONSTS := { "INF": INF, "NAN": NAN }
+
+
+# "inf", "-INF", "nan" (any case, optional sign). null when it is not one of the CONSTS.
+static func parse_special(s: String) -> Variant:
+	var t := s.strip_edges().to_upper()
+	var neg := t.begins_with("-")
+	if neg or t.begins_with("+"):
+		t = t.substr(1)
+	if not FLOAT_CONSTS.has(t):
+		return null
+	return -FLOAT_CONSTS[t] if neg else FLOAT_CONSTS[t]
+
+
+# Why extract() returned null for a value that looks numeric: "" when it is not a range problem.
+static func range_error(val: DCResult) -> String:
+	var r = val.value
+	if r is String:
+		var s := (r as String).strip_edges()
+		if s.is_valid_int():
+			return "" if int_string_fits(s) else "is outside the integer range"
+		if s.is_valid_float():
+			r = float(s)
+	if r is float:
+		if is_nan(r):
+			return "is not a number (NaN)"
+		if is_inf(r):
+			return "is infinite"
+		if not float_fits(r):
+			return "is outside the integer range"
+	return ""
+
+
+# Internal
+# int(float) is undefined outside the 64-bit range and for NaN/inf, so those must not get that far.
+static func float_fits(f: float) -> bool:
+	return is_finite(f) and f >= -9223372036854775808.0 and f < 9223372036854775808.0
+
+
+# Digits-only compare against the 64-bit limits (String.to_int would clamp silently).
+static func int_string_fits(s: String) -> bool:
+	var neg := s.begins_with("-")
+	var digits := s.lstrip("+-").lstrip("0")
+	if digits.length() != 19:
+		return digits.length() < 19
+	return digits <= ("9223372036854775808" if neg else "9223372036854775807")

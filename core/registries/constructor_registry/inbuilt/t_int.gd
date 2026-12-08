@@ -35,20 +35,20 @@ static func extract(val: DCResult) -> Variant:
 	if r is int:
 		return r
 	if r is float:
-		if not _DCKitNS.Registries.float_fits(r):
+		if not _DCKitNS.Registries.Spec.float_fits(r):
 			return null
 		return int(r)
 	if r is String:
 		var s := (r as String).strip_edges()
 		# Direct integer string
 		if s.is_valid_int():
-			if not _DCKitNS.Registries.int_string_fits(s):
+			if not _DCKitNS.Registries.Spec.int_string_fits(s):
 				return null
 			return int(s)
 		# float string: "3.0", "2.0"
 		if s.is_valid_float():
 			var f := float(s)
-			if not _DCKitNS.Registries.float_fits(f):
+			if not _DCKitNS.Registries.Spec.float_fits(f):
 				return null
 			return int(f)
 		return null
@@ -84,7 +84,7 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 		if parts.size() == 1:
 			var i = extract(parts[0])
 			if i == null:
-				var why := _DCKitNS.Registries.range_error(parts[0])
+				var why := _DCKitNS.Registries.Spec.range_error(parts[0])
 				if not why.is_empty():
 					return DCResult.fail("Int: %s %s." % [_label(parts[0]), why])
 				return DCResult.fail("Int: cannot convert %s to an integer." % _label(parts[0]))
