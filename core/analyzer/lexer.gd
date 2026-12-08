@@ -212,7 +212,7 @@ func _lex_word() -> void:
 	var raw := _s.substr(start, _i - start)
 	_push(TokenType.NUMBER if _is_number(raw) else TokenType.WORD, start, _i, raw)
 	if Token.CONSTANTS.has(raw):
-		tokens.back().role = Role.NUMBER # true / false / null / INF / NAN are painted like numbers
+		tokens.back().role = Role.NUMBER # true / false / null / inf / nan are painted like numbers
 
 
 func _stops(c: int) -> bool:

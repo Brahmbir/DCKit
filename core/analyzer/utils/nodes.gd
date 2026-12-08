@@ -27,8 +27,8 @@ class NullNode extends AstNode:
 		end_pos = p_end
 
 
-## The bare keywords `INF` and `NAN`: real float values, like the GDScript constants. Quoted
-## "INF" stays a StringNode.
+## The bare keywords `inf` and `nan` (lowercase): real float values. Quoted 'inf' stays a
+## StringNode, and a bare INF / NAN is plain text (a constructor constant name).
 class FloatConstNode extends AstNode:
 	var value: float
 

@@ -457,7 +457,7 @@ func _colon_follows(cur: int) -> bool:
 	return j < _input.length() and _input[j] == ":"
 
 
-# What a type alone implies: true / false for bool, INF / NAN for float, null for untyped slots,
+# What a type alone implies: true / false for bool, inf / nan for float, null for untyped slots,
 # the constructor for a constructor type.
 func _typed_items(type, loc: Dictionary) -> Array:
 	if not type is int:
@@ -472,7 +472,7 @@ func _typed_items(type, loc: Dictionary) -> Array:
 	var in_text: bool = loc.mode == Mode.STRING or loc.mode == Mode.TEMPLATE
 	if type == TYPE_FLOAT:
 		var consts: Array = []
-		for label in _rank({ "INF": "", "NAN": "" }, loc.prefix):
+		for label in _rank({ "inf": "", "nan": "" }, loc.prefix):
 			consts.append(
 				CompletionItem.new(
 					label,

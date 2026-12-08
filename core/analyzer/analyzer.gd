@@ -399,15 +399,15 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 						.with_fix("Quote it", n.start_pos, n.end_pos, "\"null\""),
 			)
 	elif n is Nodes.FloatConstNode:
-		if spec.get("type", TYPE_NIL) == TYPE_INT: # an integer cannot hold INF or NAN
+		if spec.get("type", TYPE_NIL) == TYPE_INT: # an integer cannot hold inf or nan
 			out.append(
 				_diag(
-					"Expected int, got %s." % ("NAN" if is_nan(n.value) else "INF"),
+					"Expected int, got %s." % ("nan" if is_nan(n.value) else "inf"),
 					n.start_pos,
 					span,
 					Diagnostic.Severity.ERROR,
 				) \
-						.with_hint("INF and NAN are floats; integers cannot hold them."),
+						.with_hint("inf and nan are floats; integers cannot hold them."),
 			)
 #endregion
 

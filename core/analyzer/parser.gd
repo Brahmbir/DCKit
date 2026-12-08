@@ -183,9 +183,9 @@ func _parse_value() -> AstNode:
 			elif t.value == "null":
 				var tok := _next()
 				node = NullNode.new(tok.start, tok.end)
-			elif t.value == "INF" or t.value == "NAN":
+			elif t.value == "inf" or t.value == "nan":
 				var tok := _next()
-				node = FloatConstNode.new(INF if tok.value == "INF" else NAN, tok.start, tok.end)
+				node = FloatConstNode.new(INF if tok.value == "inf" else NAN, tok.start, tok.end)
 			else:
 				node = _literal()
 		TT.NUMBER, TT.STRING:
