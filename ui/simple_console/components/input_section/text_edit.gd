@@ -75,7 +75,10 @@ func _handle_quote(key: InputEventKey) -> bool:
 		begin_complex_operation()
 		delete_selection()
 		insert_text_at_caret(ch + selected + ch)
-		select(0, from + 1, 0, from + 1 + selected.length())
+
+		set_caret_line(0)
+		set_caret_column(from + 1 + selected.length())
+		#select(0, from + 1, 0, from + 1 + selected.length())
 		end_complex_operation()
 		return true
 

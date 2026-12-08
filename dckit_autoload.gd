@@ -60,7 +60,7 @@ func has_backend() -> bool:
 	return _backend != null
 
 
-# Public API
+#region Public API for command execution
 func analyze(input: String, cursor_pos: int = -1) -> DCAnalysisResult:
 	if _guard():
 		return null
@@ -77,6 +77,7 @@ func abort() -> void:
 	if _guard():
 		return
 	_backend.abort()
+#endregion
 
 
 #region Logger API
@@ -105,11 +106,51 @@ func log_help(msg: String, details: String = "") -> void:
 #endregion
 
 
-#region Definition Methods
+#region method to manage cmd definition
 func register(p_name: String, fn: Callable, description: String = "") -> bool:
 	return false if _guard() else _backend.register(p_name, fn, description)
 
 
+func register_def(def: DCDefinition) -> bool:
+	if _guard():
+		return false
+	return _backend.register_def(def)
+
+
+func unregister(p_name: String) -> bool:
+	if _guard():
+		return false
+	return _backend.unregister(p_name)
+#endregion
+
+
+#region method to manage module
+func register_module(module: DCModule) -> bool:
+	if _guard():
+		return false
+	return _backend.register_module(module)
+
+
+func unregister_module(id: String) -> bool:
+	if _guard():
+		return false
+	return _backend.unregister_module(id)
+
+
+func get_module(id: String) -> DCModule:
+	if _guard():
+		return null
+	return _backend.get_module(id)
+
+
+func get_module_ids() -> Array:
+	if _guard():
+		return []
+	return _backend.get_module_ids()
+#endregion
+
+
+#region method to manage cmd param/args
 func set_param_spec(
 	command: String,
 	index: int,
@@ -138,8 +179,10 @@ func set_params(command: String, params: Array) -> void:
 
 func remove_param(command: String, index: int) -> bool:
 	return false if _guard() else _backend.remove_param(command, index)
+#endregion
 
 
+#region util method for cmd definition
 func get_aliases(command: String) -> PackedStringArray:
 	return PackedStringArray() if _guard() else _backend.get_aliases(command)
 
@@ -161,18 +204,6 @@ func clear_aliases(command: String) -> void:
 		_backend.clear_aliases(command)
 
 
-func register_def(def: DCDefinition) -> bool:
-	if _guard():
-		return false
-	return _backend.register_def(def)
-
-
-func unregister(p_name: String) -> bool:
-	if _guard():
-		return false
-	return _backend.unregister(p_name)
-
-
 func lock_command(p_name: String) -> void:
 	if _guard():
 		return
@@ -183,30 +214,6 @@ func unlock_command(p_name: String) -> void:
 	if _guard():
 		return
 	_backend.unlock_command(p_name)
-
-
-func register_module(module: DCModule) -> bool:
-	if _guard():
-		return false
-	return _backend.register_module(module)
-
-
-func unregister_module(id: String) -> bool:
-	if _guard():
-		return false
-	return _backend.unregister_module(id)
-
-
-func get_module(id: String) -> DCModule:
-	if _guard():
-		return null
-	return _backend.get_module(id)
-
-
-func get_module_ids() -> Array:
-	if _guard():
-		return []
-	return _backend.get_module_ids()
 #endregion
 
 
@@ -217,15 +224,15 @@ func set_var(key: String, value: Variant) -> bool:
 	return _backend.set_var(key, value)
 
 
-## The value of a variable (static, live or lazy). Use `await`.
-## Missing or empty: `default`. A failed read: `default` plus one warning.
+# The value of a variable (static, live or lazy). Use `await`.
+# Missing or empty: `default`. A failed read: `default` plus one warning.
 func get_var(key: String, default: Variant = null) -> Variant:
 	if _guard():
 		return default
 	return await _backend.get_var(key, default)
 
 
-## Like get_var, but a missing or failing variable is an error (returns null). Use `await`.
+# Like get_var, but a missing or failing variable is an error (returns null). Use `await`.
 func require_var(key: String) -> Variant:
 	if _guard():
 		return null
@@ -257,7 +264,7 @@ func resolve_var(key: String) -> DCResult:
 #endregion
 
 
-#region visibility API
+#region visibility API for console UI
 func show_console() -> void:
 	if not _dc_kit_ui:
 		return

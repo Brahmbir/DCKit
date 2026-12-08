@@ -10,6 +10,7 @@ func init_ui() -> UI_HOST_INTERFACE:
 	return null
 
 
+#region Public API for command execution
 func analyze(input: String, cursor_pos: int = -1) -> DCAnalysisResult:
 	return null
 
@@ -20,8 +21,10 @@ func run(raw_string: String) -> DCResult:
 
 func abort() -> void:
 	return
+#endregion
 
 
+#region Logger API
 func log_info(msg: String, details: String = "") -> void:
 	pass
 
@@ -36,12 +39,42 @@ func log_error(msg: String, details: String = "") -> void:
 
 func log_help(msg: String, details: String = "") -> void:
 	pass
+#endregion
 
 
+#region method to manage cmd definition
 func register(p_name: String, fn: Callable, description: String = "") -> bool:
 	return false
 
 
+func register_def(def: DCDefinition) -> bool:
+	return false
+
+
+func unregister(p_name: String) -> bool:
+	return false
+#endregion
+
+
+#region method to manage module
+func register_module(module: DCModule) -> bool:
+	return false
+
+
+func unregister_module(id: String) -> bool:
+	return false
+
+
+func get_module(id: String) -> DCModule:
+	return null
+
+
+func get_module_ids() -> Array:
+	return []
+#endregion
+
+
+#region method to manage cmd param/args
 func set_param_spec(
 	command: String,
 	index: int,
@@ -69,8 +102,10 @@ func set_params(command: String, params: Array) -> void:
 
 func remove_param(command: String, index: int) -> bool:
 	return false
+#endregion
 
 
+#region util method for cmd definition
 func get_aliases(command: String) -> PackedStringArray:
 	return PackedStringArray()
 
@@ -91,38 +126,16 @@ func clear_aliases(command: String) -> void:
 	pass
 
 
-func register_def(def: DCDefinition) -> bool:
-	return false
-
-
-func unregister(p_name: String) -> bool:
-	return false
-
-
 func lock_command(p_name: String) -> void:
 	return
 
 
 func unlock_command(p_name: String) -> void:
 	return
+#endregion
 
 
-func register_module(module: DCModule) -> bool:
-	return false
-
-
-func unregister_module(id: String) -> bool:
-	return false
-
-
-func get_module(id: String) -> DCModule:
-	return null
-
-
-func get_module_ids() -> Array:
-	return []
-
-
+#region Variable methods
 func set_var(key: String, value: Variant) -> bool:
 	return false
 
@@ -149,3 +162,4 @@ func require_var(_key: String) -> Variant:
 
 func resolve_var(key: String) -> DCResult:
 	return null
+#endregion

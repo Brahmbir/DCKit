@@ -13,6 +13,7 @@ func set_connection_request_callback(callback: Callable):
 	return
 
 
+#region visibility API for console UI
 func show_console() -> void:
 	return
 
@@ -27,6 +28,7 @@ func toggle_console() -> void:
 
 func is_console_open() -> bool:
 	return false
+#endregion
 
 
 func request_connections() -> void:
