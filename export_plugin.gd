@@ -1,8 +1,6 @@
 @tool
 extends EditorExportPlugin
 
-const IGNORE_FILES := ["fonts/OFL.txt"]
-
 const INCLUDE_FILES := [
 	"dc_analysis_result.gd",
 	"dc_context.gd",
@@ -50,7 +48,7 @@ func _resolve_override(features: PackedStringArray) -> String:
 
 
 func _export_file(path: String, type: String, features: PackedStringArray) -> void:
-	if not path.begins_with(_root):
+	if not path.begins_with(_root + "/"):
 		return
 
 	if _should_skip_file(path, _is_debug_export):
@@ -59,10 +57,6 @@ func _export_file(path: String, type: String, features: PackedStringArray) -> vo
 
 func _should_skip_file(path: String, is_debug: bool) -> bool:
 	var file_path := path.get_file()
-
-	# Explicitly ignored files always get skipped, regardless of build type.
-	if IGNORE_FILES.has(file_path):
-		return true
 
 	# Console feature is active (debug build, or opted into release) —
 	# it needs its full file set, so nothing else gets skipped here.
