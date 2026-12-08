@@ -1,5 +1,3 @@
-# plugin.gd
-# EditorPlugin entry point.
 # Registers/unregisters the AutoLoad singleton so every project
 # that enables this plugin gets "DCKit" as a global.
 #

@@ -7,12 +7,12 @@ const LogFileWriter := preload("./log_file_writer.gd")
 
 # Higher = more severe. HELP counts as INFO.
 const _SEVERITY: Dictionary = {
-	"OK": _DCKitSetting.LoggerPrintThershold.OK,
-	"INFO": _DCKitSetting.LoggerPrintThershold.INFO,
-	"HELP": _DCKitSetting.LoggerPrintThershold.INFO,
-	"WARN": _DCKitSetting.LoggerPrintThershold.WARN,
-	"FAIL": _DCKitSetting.LoggerPrintThershold.FAIL,
-	"ERROR": _DCKitSetting.LoggerPrintThershold.ERROR,
+	"OK": _DCKitSetting.LoggerPrintThreshold.OK,
+	"INFO": _DCKitSetting.LoggerPrintThreshold.INFO,
+	"HELP": _DCKitSetting.LoggerPrintThreshold.INFO,
+	"WARN": _DCKitSetting.LoggerPrintThreshold.WARN,
+	"FAIL": _DCKitSetting.LoggerPrintThreshold.FAIL,
+	"ERROR": _DCKitSetting.LoggerPrintThreshold.ERROR,
 }
 
 const _BBCODE_TAGS: PackedStringArray = [
@@ -67,7 +67,7 @@ const _BBCODE_TAGS: PackedStringArray = [
 	"shy",
 ]
 
-var print_threshold: String = _DCKitSetting.LoggerPrintThershold.find_key(
+var print_threshold: String = _DCKitSetting.LoggerPrintThreshold.find_key(
 	_DCKitSetting.get_logging_print_threshold()
 )
 

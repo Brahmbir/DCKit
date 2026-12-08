@@ -68,7 +68,7 @@ func init_ui() -> UI_HOST_INTERFACE:
 	return dckit_host
 
 
-#region Public API
+#region Public API for command execution
 func analyze(input: String, cursor_pos: int = -1) -> DCAnalysisResult:
 	if input.is_empty():
 		return null
@@ -83,63 +83,15 @@ func run(raw_string: String) -> DCResult:
 
 func abort() -> void:
 	_executor.abort()
+#endregion
 
 
-# Command register API
+#region method to manage cmd definition
 func register(p_name: String, fn: Callable, description: String = "") -> bool:
 	if not fn.is_valid():
 		push_warning("DCKit: register('%s') — invalid callable." % p_name)
 		return false
 	return register_def(DCDefinition.from_function(p_name, fn, description))
-
-
-func set_param_spec(
-	command: String,
-	index: int,
-	p_name: String,
-	spec: Variant = null,
-) -> DCDefinition.Param:
-	return _cmd_reg.set_param_spec(command, index, p_name, spec)
-
-
-func apply_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
-	return _cmd_reg.apply_param(command, index, param)
-
-
-func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
-	return _cmd_reg.insert_param(command, index, param)
-
-
-func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
-	return _cmd_reg.add_param(command, param)
-
-
-func set_params(command: String, params: Array) -> void:
-	_cmd_reg.set_params(command, params)
-
-
-func remove_param(command: String, index: int) -> bool:
-	return _cmd_reg.remove_param(command, index)
-
-
-func get_aliases(command: String) -> PackedStringArray:
-	return _cmd_reg.get_aliases(command)
-
-
-func set_aliases(command: String, aliases: PackedStringArray) -> bool:
-	return _cmd_reg.set_aliases(command, aliases)
-
-
-func add_alias(command: String, alias: String) -> bool:
-	return _cmd_reg.add_alias(command, alias)
-
-
-func remove_alias(alias: String) -> bool:
-	return _cmd_reg.remove_alias(alias)
-
-
-func clear_aliases(command: String) -> void:
-	_cmd_reg.clear_aliases(command)
 
 
 func register_def(def: DCDefinition) -> bool:
@@ -151,16 +103,10 @@ func register_def(def: DCDefinition) -> bool:
 
 func unregister(p_name: String) -> bool:
 	return _cmd_reg.unregister(p_name)
+#endregion
 
 
-func lock_command(p_name: String) -> void:
-	_cmd_reg.lock(p_name)
-
-
-func unlock_command(p_name: String) -> void:
-	_cmd_reg.unlock(p_name)
-
-
+#region method to manage module
 func register_module(module: DCModule) -> bool:
 	return _register_module(module, false)
 
@@ -189,6 +135,89 @@ func get_module(id: String) -> DCModule:
 
 func get_module_ids() -> Array:
 	return _modules.keys()
+#endregion
+
+
+#region method to manage cmd param/args
+func set_param_spec(
+	command: String,
+	index: int,
+	p_name: String,
+	spec: Variant = null,
+) -> DCDefinition.Param:
+	return _cmd_reg.set_param_spec(command, index, p_name, spec)
+
+
+func apply_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return _cmd_reg.apply_param(command, index, param)
+
+
+func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return _cmd_reg.insert_param(command, index, param)
+
+
+func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
+	return _cmd_reg.add_param(command, param)
+
+
+func set_params(command: String, params: Array) -> void:
+	_cmd_reg.set_params(command, params)
+
+
+func remove_param(command: String, index: int) -> bool:
+	return _cmd_reg.remove_param(command, index)
+#endregion
+
+
+#region util method for cmd definition
+func get_aliases(command: String) -> PackedStringArray:
+	return _cmd_reg.get_aliases(command)
+
+
+func set_aliases(command: String, aliases: PackedStringArray) -> bool:
+	return _cmd_reg.set_aliases(command, aliases)
+
+
+func add_alias(command: String, alias: String) -> bool:
+	return _cmd_reg.add_alias(command, alias)
+
+
+func remove_alias(alias: String) -> bool:
+	return _cmd_reg.remove_alias(alias)
+
+
+func clear_aliases(command: String) -> void:
+	_cmd_reg.clear_aliases(command)
+
+
+func lock_command(p_name: String) -> void:
+	_cmd_reg.lock(p_name)
+
+
+func unlock_command(p_name: String) -> void:
+	_cmd_reg.unlock(p_name)
+#endregion
+
+
+#region Logger API
+# `details` is optional short context (max 100 chars) shown as a tooltip on
+# the badge and written to the log file. Executor entries fill it with the
+# breadcrumb themselves; callers here normally leave it empty.
+func log_info(msg: String, details: String = "") -> void:
+	_tracer.info(msg, details)
+
+
+func log_warn(msg: String, details: String = "") -> void:
+	_tracer.warn(msg, details)
+
+
+func log_error(msg: String, details: String = "") -> void:
+	_tracer.error(msg, details)
+
+
+func log_help(msg: String, details: String = "") -> void:
+	_tracer.help(msg, details)
+#endregion
 
 
 func _register_module(module: DCModule, internal: bool) -> bool:
@@ -222,28 +251,6 @@ func _register_module(module: DCModule, internal: bool) -> bool:
 		_protected_modules[id] = true
 
 	return true
-#endregion
-
-
-#region Logger API
-# `details` is optional short context (max 100 chars) shown as a tooltip on
-# the badge and written to the log file. Executor entries fill it with the
-# breadcrumb themselves; callers here normally leave it empty.
-func log_info(msg: String, details: String = "") -> void:
-	_tracer.info(msg, details)
-
-
-func log_warn(msg: String, details: String = "") -> void:
-	_tracer.warn(msg, details)
-
-
-func log_error(msg: String, details: String = "") -> void:
-	_tracer.error(msg, details)
-
-
-func log_help(msg: String, details: String = "") -> void:
-	_tracer.help(msg, details)
-#endregion
 
 
 #region Variable store API

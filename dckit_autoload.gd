@@ -1,7 +1,7 @@
 extends Node
 
 signal console_visibility_changed(is_open: bool)
-## A get_var() read failed (broken binding or failing expression).
+# A get_var() read failed (broken binding or failing expression).
 signal var_read_failed(key: String, message: String)
 
 const BackendInterface = preload("./utils/backend_interface.gd")

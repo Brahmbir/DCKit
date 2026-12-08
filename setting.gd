@@ -1,7 +1,7 @@
 class_name _DCKitSetting
 extends RefCounted
 
-enum LoggerPrintThershold {
+enum LoggerPrintThreshold {
 	OK = 0,
 	INFO = 1, # HELP as well,
 	HELP = 1,
@@ -23,7 +23,7 @@ enum WindowEdge {
 
 const SETTING_PATH = "addons/DCKit/"
 
-# setting path
+#region setting path
 const CONSOLE_MODE = "console_mode"
 const WINDOW_EDGE = "window_edge"
 const DEFAULT_CANVAS_LAYER = "default_canvas_layer"
@@ -57,6 +57,7 @@ const MODULES_SYSTEM = "modules/system"
 
 const FEEDBACK_INFO_PANEL = "feedback/info_panel"
 const FEEDBACK_ERROR_PANEL = "feedback/error_panel"
+#endregion
 
 
 #region Generic
@@ -134,10 +135,10 @@ static func register_dckit_settings():
 	declare_setting(LOGGING_MAX_SESSION_FILES, 5, TYPE_INT)
 	declare_setting(
 		LOGGING_PRINT_THRESHOLD,
-		LoggerPrintThershold.WARN,
+		LoggerPrintThreshold.WARN,
 		TYPE_INT,
 		PROPERTY_HINT_ENUM,
-		_enum_hint_string(LoggerPrintThershold),
+		_enum_hint_string(LoggerPrintThreshold),
 	)
 
 	declare_setting(HISTORY_ENABLED, false, TYPE_BOOL)
@@ -169,15 +170,13 @@ static func set_setting(key: String, value: Variant) -> void:
 #endregion
 
 
-#region console
-#region console
+#region console settings Getter
 static func get_console_mode(default: ConsoleMode = ConsoleMode.DOCK) -> ConsoleMode:
 	return _get_enum_setting(CONSOLE_MODE, ConsoleMode, default)
 
 
 static func get_window_edge(default: WindowEdge = WindowEdge.BOTTOM) -> WindowEdge:
 	return _get_enum_setting(WINDOW_EDGE, WindowEdge, default)
-#endregion
 
 
 static func get_default_canvas_layer() -> int:
@@ -185,8 +184,7 @@ static func get_default_canvas_layer() -> int:
 #endregion
 
 
-#region Feedback
-## Master switch: off = no analysis, auto-suggestion or panel updates while typing.
+#region Feedback settings Getter
 static func get_feedback_info_panel() -> bool:
 	return get_setting(FEEDBACK_INFO_PANEL, true) as bool
 
@@ -196,19 +194,19 @@ static func get_feedback_error_panel() -> bool:
 #endregion
 
 
-#region Modules
+#region Modules setting Getter
 static func is_module_enabled(key: String) -> bool:
 	return get_setting(key, true) as bool
 #endregion
 
 
-#region Batch Directory
+#region Batch Directory setting Getter
 static func get_batch_directory() -> String:
 	return get_setting(BATCH_DIR, "res://batch_file") as String
 #endregion
 
 
-#region UI
+#region UI settings Getter
 static func get_default_font_scale() -> float:
 	return clampf(get_setting(DEFAULT_FONT_SCALE, 1.0) as float, 0.5, 3.0)
 
@@ -222,7 +220,7 @@ static func get_default_log_font_scale() -> float:
 #endregion
 
 
-#region Execution
+#region Execution settings Getter
 static func get_max_execution_depth() -> int:
 	return clampi(get_setting(MAX_EXECUTION_DEPTH, 16) as int, 1, 32)
 
@@ -232,13 +230,13 @@ static func get_max_argument_depth() -> int:
 #endregion
 
 
-#region Export
+#region Export setting Getter
 static func get_enabled_in_release() -> bool:
 	return get_setting(ENABLED_IN_RELEASE, false) as bool
 #endregion
 
 
-#region Logging
+#region Logging settings Getter
 static func get_logging_enabled() -> bool:
 	return get_setting(LOGGING_ENABLED, true) as bool
 
@@ -252,14 +250,13 @@ static func get_logging_max_session_files() -> int:
 
 
 static func get_logging_print_threshold(
-	default: LoggerPrintThershold = LoggerPrintThershold.WARN
-) -> LoggerPrintThershold:
-	return _get_enum_setting(LOGGING_PRINT_THRESHOLD, LoggerPrintThershold, default)
-#endregion
+	default: LoggerPrintThreshold = LoggerPrintThreshold.WARN
+) -> LoggerPrintThreshold:
+	return _get_enum_setting(LOGGING_PRINT_THRESHOLD, LoggerPrintThreshold, default)
 #endregion
 
 
-#region History
+#region History settings Getter
 static func get_history_enabled() -> bool:
 	return get_setting(HISTORY_ENABLED, false) as bool
 
