@@ -7,8 +7,6 @@
 # Neither field is writable after construction.
 extends RefCounted
 
-const BbCodeUtils = preload("../bb_code_utils.gd")
-
 var name: String # Exact type name as registered   e.g. "Vector3"
 var description: String # BBCode — shown in info panel header
 var signatures: Array # Array[DCTypeSignature] — all valid calling forms
@@ -31,7 +29,7 @@ func _init(
 ) -> void:
 	name = p_name
 	handler = p_handler
-	description = BbCodeUtils.close_bbcode(p_description)
+	description = p_description
 	signatures = p_signatures
 	is_builtin = p_is_builtin
 
@@ -67,7 +65,7 @@ class TypeSignature extends RefCounted:
 
 
 	func _init(p_desc: String, p_parts: Array = []) -> void:
-		description = BbCodeUtils.close_bbcode(p_desc)
+		description = p_desc
 		parts = p_parts
 
 
@@ -137,7 +135,8 @@ class PartHint extends RefCounted:
 	var type_hint: String # Type label                           e.g. "<float>"
 	var description: String # BBCode — shown below the slot label
 	var validator: Callable # (value: String) -> String   empty string = valid
-	var spec: Variant: # see Spec; assign any shorthand to replace it, suggest() adds to it
+	var spec: Variant:
+		# see Spec; assign any shorthand to replace it, suggest() adds to it
 		get:
 			return _spec
 		set(value):
@@ -149,12 +148,12 @@ class PartHint extends RefCounted:
 	func _init(p_name: String, p_type_hint: String = "", p_desc: String = "") -> void:
 		name = p_name
 		type_hint = p_type_hint
-		description = BbCodeUtils.close_bbcode(p_desc)
+		description = p_desc
 
 
 	# Fluent builders
 	func describe(text: String) -> PartHint:
-		description = BbCodeUtils.close_bbcode(text)
+		description = text
 		return self
 
 
@@ -209,7 +208,10 @@ class PartHint extends RefCounted:
 		return func(value: String) -> String:
 			if value.is_empty() or value.begins_with("$"):
 				return ""
-			if value.is_valid_float() or value.to_lower().trim_prefix("-").trim_prefix("+") in ["inf", "nan"]:
+			if (
+				value.is_valid_float()
+				or value.to_lower().trim_prefix("-").trim_prefix("+") in ["inf", "nan"]
+			):
 				return ""
 			return "'%s' is not a number." % value
 

@@ -16,7 +16,6 @@ enum LogMode {
 	HIDDEN_ALL,
 }
 
-const BbCodeUtils = preload("../bb_code_utils.gd")
 const PlainCommand = preload("./plain_command.gd")
 
 ## One parameter slot on a command. Purely descriptive — validation is the handler's job.
@@ -70,7 +69,7 @@ func _init(
 ) -> void:
 	name = p_name
 	handler = p_handler
-	description = BbCodeUtils.close_bbcode(p_description)
+	description = p_description
 	for p in p_params:
 		params.append(p if p is Param else Param.new(str(p)))
 	locked = p_locked
@@ -171,7 +170,7 @@ class Param extends RefCounted:
 
 
 	func describe(text: String):
-		description = BbCodeUtils.close_bbcode(text)
+		description = text
 		return self
 
 

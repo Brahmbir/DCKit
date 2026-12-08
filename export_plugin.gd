@@ -11,7 +11,6 @@ const INCLUDE_FILES := [
 	"command_definition.gd",
 	"plain_command.gd",
 	"spec.gd",
-	"bb_code_utils.gd",
 	"backend_interface.gd",
 	"ui_interface.gd",
 	"dckit_autoload.gd",
