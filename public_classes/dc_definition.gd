@@ -132,9 +132,9 @@ class Param extends RefCounted:
 	## If true, this parameter consumes all remaining tokens.
 	var is_rest := false
 
-	## By default an argument command may return no value (DCResult.done). Set true (needs_value())
+	## By default an argument command may return no value (DCResult.done). Set true via expect_value()
 	## to fail when it does. Params with a constraining spec (type, choices, min...) imply it.
-	var needs_value := false
+	var expects_value := false
 
 
 	func _init(p_name: String, p_spec: Variant = null) -> void:
@@ -191,14 +191,14 @@ class Param extends RefCounted:
 		return self
 
 
-	func require_value():
-		needs_value = true
+	func expect_value():
+		expects_value = true
 		return self
 
 
 	## True when an argument that returns no value must be rejected for this parameter.
-	func requires_value() -> bool:
-		if needs_value:
+	func enforces_value() -> bool:
+		if expects_value:
 			return true
 		for k in ["type", "items", "fields", "choices", "unique", "min", "max", "validate"]:
 			if _spec.has(k):

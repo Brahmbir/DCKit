@@ -66,17 +66,10 @@ func _if_cmd() -> DCDefinition:
 			DCDefinition
 			.Param
 			.new("condition")
-			.describe("Command whose result determines the branch."),
-			DCDefinition
-			.Param
-			.new("then")
-			.describe("Runs when the condition is truthy.")
-			.require_value(),
-			DCDefinition
-			.Param
-			.new("else")
-			.describe("Runs when the condition is falsy. Optional.")
-			.require_value(),
+			.describe("Command whose result determines the branch.")
+			.expect_value(),
+			DCDefinition.Param.new("then").describe("Runs when the condition is truthy."),
+			DCDefinition.Param.new("else").describe("Runs when the condition is falsy. Optional."),
 		],
 	)
 
@@ -91,7 +84,7 @@ func _not_cmd() -> DCDefinition:
 			var result := await ctx.arg(0)
 			return _ok(not result.truthy()),
 		"Returns [b]true[/b] if its argument is falsy, [b]false[/b] if truthy.",
-		[DCDefinition.Param.new("value").describe("Any command or literal value.")],
+		[DCDefinition.Param.new("value").expect_value().describe("Any command or literal value.")],
 	)
 
 
@@ -111,7 +104,14 @@ func _and_cmd() -> DCDefinition:
 			return last,
 		"Evaluates arguments left-to-right; returns the last result if all are truthy, "
 		+ "or short-circuits on the first falsy / failed result.",
-		[DCDefinition.Param.new("conditions").describe("Two or more commands or values.").rest()],
+		[
+			DCDefinition
+			.Param
+			.new("conditions")
+			.expect_value()
+			.describe("Two or more commands or values.")
+			.rest()
+		],
 	)
 
 
@@ -131,7 +131,14 @@ func _or_cmd() -> DCDefinition:
 			return last,
 		"Evaluates arguments left-to-right; returns the first truthy result "
 		+ "or the last result if none are truthy.",
-		[DCDefinition.Param.new("conditions").describe("Two or more commands or values.").rest()],
+		[
+			DCDefinition
+			.Param
+			.new("conditions")
+			.expect_value()
+			.describe("Two or more commands or values.")
+			.rest()
+		],
 	)
 #endregion
 
@@ -160,12 +167,11 @@ func _try_cmd() -> DCDefinition:
 		+ "propagating the error. Returns null when the command fails "
 		+ "and no fallback is given.",
 		[
-			DCDefinition.Param.new("command").describe("Command to attempt.").require_value(),
+			DCDefinition.Param.new("command").describe("Command to attempt."),
 			DCDefinition
 			.Param
 			.new("fallback")
-			.describe("Runs if the first command fails. Optional.")
-			.require_value(),
+			.describe("Runs if the first command fails. Optional."),
 		],
 	).as_utility()
 #endregion
@@ -218,8 +224,7 @@ func _repeat_cmd() -> DCDefinition:
 			.Param
 			.new("commands")
 			.describe("One or more commands to run each iteration.")
-			.rest()
-			.require_value(),
+			.rest(),
 		],
 	)
 
@@ -251,13 +256,16 @@ func _while_cmd() -> DCDefinition:
 		+ "Returns the last command result, or an empty string if the body never ran.\n"
 		+ "Hard limit: %d iterations." % MAX_WHILE_ITERS,
 		[
-			DCDefinition.Param.new("condition").describe("Re-evaluated before each iteration."),
+			DCDefinition
+			.Param
+			.new("condition")
+			.expect_value()
+			.describe("Re-evaluated before each iteration."),
 			DCDefinition
 			.Param
 			.new("commands")
 			.describe("One or more commands executed each iteration.")
-			.rest()
-			.require_value(),
+			.rest(),
 		],
 	)
 #endregion
@@ -294,7 +302,7 @@ func _cmp_eq_cmd() -> DCDefinition:
 
 			return _ok(_compare_values(pair.a, pair.b)),
 		"Returns [b]true[/b] when both values are equal (numeric or string comparison).",
-		[DCDefinition.Param.new("a"), DCDefinition.Param.new("b")],
+		[DCDefinition.Param.new("a").expect_value(), DCDefinition.Param.new("b").expect_value()],
 	)
 
 
@@ -312,7 +320,7 @@ func _cmp_neq_cmd() -> DCDefinition:
 
 			return _ok(not _compare_values(pair.a, pair.b)),
 		"Returns [b]true[/b] when the two values differ (numeric or string comparison).",
-		[DCDefinition.Param.new("a"), DCDefinition.Param.new("b")],
+		[DCDefinition.Param.new("a").expect_value(), DCDefinition.Param.new("b").expect_value()],
 	)
 
 
@@ -376,10 +384,11 @@ func _cmp_in_cmd() -> DCDefinition:
 			return DCResult.ok(false),
 		"Returns [b]true[/b] when the first value equals any following candidate (string comparison).",
 		[
-			DCDefinition.Param.new("value"),
+			DCDefinition.Param.new("value").expect_value(),
 			DCDefinition
 			.Param
 			.new("candidates")
+			.expect_value()
 			.describe("One or more values to compare against.")
 			.rest(),
 		],
@@ -407,7 +416,10 @@ func _cmp_contains_cmd() -> DCDefinition:
 
 			return DCResult.ok(text_value.contains(substring)),
 		"Returns [b]true[/b] when the first string contains the second string.",
-		[DCDefinition.Param.new("text"), DCDefinition.Param.new("substring")],
+		[
+			DCDefinition.Param.new("text").expect_value(),
+			DCDefinition.Param.new("substring").expect_value(),
+		],
 	)
 
 
@@ -425,7 +437,7 @@ func _cmp_empty_cmd() -> DCDefinition:
 
 			return DCResult.ok(result.text().is_empty()),
 		"Returns [b]true[/b] when the value is an empty string. Whitespace is not considered empty.",
-		[DCDefinition.Param.new("value")],
+		[DCDefinition.Param.new("value").expect_value()],
 	)
 
 
@@ -447,7 +459,7 @@ func _numeric_comparison_cmd(
 
 			return _ok(compare.call(pair.a, pair.b)),
 		description,
-		[DCDefinition.Param.new("a"), DCDefinition.Param.new("b")],
+		[DCDefinition.Param.new("a").expect_value(), DCDefinition.Param.new("b").expect_value()],
 	)
 #endregion
 

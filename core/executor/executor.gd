@@ -578,7 +578,7 @@ func _enforce(r: DCResult, def: DCDefinition, index: int) -> DCResult:
 		return r
 	var p = def.params[mini(index, def.params.size() - 1)]
 	if not r.has_value:
-		if p.requires_value():
+		if p.enforces_value():
 			return DCResult.fail(
 				"argument %d (%s): the command returned no value." % [index, p.name]
 			)
