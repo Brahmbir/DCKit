@@ -8,28 +8,42 @@ echo "======================================"
 # Git runs hooks from the root of the working tree,
 # which is the add-on's root in both setups.
 
-if ! command -v gdformat >/dev/null 2>&1; then
-    echo "[ERROR] gdformat is not installed."
+# 1. The same formatter as the Godot plugin must be installed
+if ! command -v gdscript-formatter >/dev/null 2>&1; then
+    echo "[ERROR] gdscript-formatter is not installed."
     echo ""
-    echo "Install it using:"
-    echo "    pip install gdtoolkit"
+    echo "Install it with one of:"
+    echo "    winget install GDQuest.GDScript.Formatter"
+    echo "    scoop install extras/gdscript-formatter"
+    echo "    or download a binary, rename it to 'gdscript-formatter' and add it to PATH:"
+    echo "    https://github.com/GDQuest/GDScript-formatter/releases"
     echo ""
     exit 1
 fi
 
-echo "[1/1] Checking GDScript formatting..."
+# 2. Only check .gd files that are part of this commit
+STAGED="$(git diff --cached --name-only --diff-filter=ACMR -- '*.gd')"
 
-if ! gdformat --check .; then
+if [ -z "$STAGED" ]; then
+    echo "[SKIP] No staged GDScript files."
+    exit 0
+fi
+
+echo "[1/1] Checking GDScript formatting of staged files..."
+
+# Multiple files in one call; the formatter lists the ones that need changes
+if ! git diff --cached --name-only -z --diff-filter=ACMR -- '*.gd' \
+        | xargs -0 gdscript-formatter --check; then
     echo ""
-    echo "[FAILED] Formatting issues detected."
+    echo "[FAILED] The files listed above need formatting."
     echo ""
-    echo "To fix this, run:"
+    echo "Format them in Godot with the GDQuest plugin, or run:"
     echo ""
-    echo "    gdformat ."
+    echo "$STAGED" | sed 's/^/    gdscript-formatter /'
     echo ""
-    echo "Then stage the changes and commit again:"
+    echo "Then stage them again and commit:"
     echo ""
-    echo "    git add -u"
+    echo "$STAGED" | sed 's/^/    git add /'
     echo "    git commit"
     echo ""
     exit 1

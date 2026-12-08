@@ -93,8 +93,14 @@ func _on_font_changed(_v: float = 0.0) -> void:
 
 func _update_height() -> void:
 	var em: float = _DCKitNS.UI.mobile_layout.get_scales().em_font(1)
-	var pad :int= margin.get_theme_constant("margin_top") + margin.get_theme_constant("margin_bottom")
-	expanded_height = clampf(label.get_content_height() + pad, MIN_HEIGHT_IN_LINE * em, MAX_HEIGHT_IN_LINE * em)
+	var pad: int = margin.get_theme_constant("margin_top") + margin.get_theme_constant(
+		"margin_bottom"
+	)
+	expanded_height = clampf(
+		label.get_content_height() + pad,
+		MIN_HEIGHT_IN_LINE * em,
+		MAX_HEIGHT_IN_LINE * em,
+	)
 
 
 func _tween_height() -> void:

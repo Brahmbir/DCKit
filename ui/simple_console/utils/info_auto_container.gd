@@ -26,9 +26,10 @@ extends Container
 func _ready() -> void:
 	_DCKitNS.UI.mobile_layout.changed.connect(_on_layout_change)
 
-func _on_layout_change(is_smaller_screen:bool):
+
+func _on_layout_change(is_smaller_screen: bool):
 	stacked = is_smaller_screen
-	
+
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_SORT_CHILDREN:

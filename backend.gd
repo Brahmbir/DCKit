@@ -14,7 +14,7 @@ const OPTIONAL_BUILTIN_MODULES: Array[Dictionary] = [
 ]
 
 const UI_HOST_PRIVATE_INTERFACE = preload("./ui/dckit_host_interface.gd")
-const DCKit_Host = preload("./ui/dckit_ui_host.tscn")
+const DCKIT_HOST = preload("./ui/dckit_ui_host.tscn")
 
 var _cmd_reg: _DCKitNS.Registries.CommandRegistry = null
 var _ctor_reg: _DCKitNS.Registries.ConstructorRegistry = null
@@ -53,13 +53,13 @@ func _init() -> void:
 
 
 func init_ui() -> UI_HOST_INTERFACE:
-	var dckit_host := DCKit_Host.instantiate() as UI_HOST_INTERFACE
+	var dckit_host := DCKIT_HOST.instantiate() as UI_HOST_INTERFACE
 	_dckit_host_ref = weakref(dckit_host)
 
 	var valid := true
 
 	if not dckit_host:
-		push_error("DCKit_Host is `null`")
+		push_error("DCKIT_HOST is `null`")
 		return null
 
 	dckit_host.ready.connect(dckit_host.hide_console)
@@ -319,7 +319,9 @@ func _load_builtin_modules() -> void:
 		if not _DCKitSetting.is_module_enabled(entry.setting):
 			continue
 
-		var module_res := load(get_script().resource_path.get_base_dir().path_join(entry.path)) as Script
+		var module_res := (
+			load(get_script().resource_path.get_base_dir().path_join(entry.path)) as Script
+		)
 
 		if module_res and module_res.can_instantiate():
 			_register_module(module_res.new(), true)

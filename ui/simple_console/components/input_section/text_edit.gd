@@ -1,7 +1,5 @@
 extends "./text_edit_interface.gd"
 
-
-
 ## Owned by the parent UI. Swapping it (or the input) ends any browse session.
 var _history: _DCKitNS.UI.CommandHistory
 ## Text we last put into the box ourselves; null once the user edits or submits.

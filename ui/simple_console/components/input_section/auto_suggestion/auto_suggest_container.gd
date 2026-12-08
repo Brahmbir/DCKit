@@ -16,7 +16,6 @@ const _DETAIL_TAGS := "\\[.+?\\]"
 @export var icon_value: Texture2D = preload("../../../../../assets/images/value.svg")
 @export var icon_key_hash: Texture2D = preload("../../../../../assets/images/hash.svg")
 
-
 var _selected_index := 0
 var _start := 0
 var _items: Array = [] # Array[_DCKitNS.Core.AutoComplete.CompletionItem]
