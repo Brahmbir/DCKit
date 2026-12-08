@@ -1,5 +1,9 @@
 extends "./text_edit_interface.gd"
 
+const _QUOTES := [39, 34, 96] # ' " `
+## An opening quote is only closed automatically when what follows it is one of these (or nothing).
+const _CLOSE_BEFORE := " \t)]},;"
+
 ## Owned by the parent UI. Swapping it (or the input) ends any browse session.
 var _history: _DCKitNS.UI.CommandHistory
 ## Text we last put into the box ourselves; null once the user edits or submits.
@@ -35,6 +39,10 @@ func _input(event: InputEvent) -> void:
 	if _is_event_handle_by_auto_complete(event):
 		return
 
+	if _handle_quote(key) or _handle_pair_backspace(key):
+		get_viewport().set_input_as_handled()
+		return
+
 	var ctrl := key.is_command_or_control_pressed()
 	match key.keycode:
 		KEY_ENTER, KEY_KP_ENTER:
@@ -48,6 +56,86 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			if _history != null:
 				_show(_history.browse_newer(text))
+
+
+# Quotes behave like brackets in a code editor, but only where that is unlikely to get in the way:
+#  - a selection is wrapped in the quote
+#  - typing the closing quote of a string steps over the one already there
+#  - an opening quote gets its pair only after a non-word character and before a space, a closer or the end
+#    (so `don't`, `'abc|'` and a quote typed inside another string stay single)
+func _handle_quote(key: InputEventKey) -> bool:
+	if key.unicode not in _QUOTES or key.meta_pressed or (key.ctrl_pressed and not key.alt_pressed):
+		return false
+	var ch := char(key.unicode)
+	var col := get_caret_column()
+
+	if has_selection():
+		var selected := get_selected_text()
+		var from := get_selection_from_column()
+		begin_complex_operation()
+		delete_selection()
+		insert_text_at_caret(ch + selected + ch)
+		select(0, from + 1, 0, from + 1 + selected.length())
+		end_complex_operation()
+		return true
+
+	var line := get_line(0)
+	var next := line.substr(col, 1)
+	var prev := line.substr(col - 1, 1) if col > 0 else ""
+	var open := _open_quote(line.substr(0, col))
+
+	if open == key.unicode:
+		if next != ch:
+			return false # closing a string that has no pair: plain character
+		set_caret_column(col + 1)
+		return true
+	if open != 0 or prev == "\\" or prev == ch or _is_word_char(prev):
+		return false
+	if not next.is_empty() and not _CLOSE_BEFORE.contains(next):
+		return false
+
+	begin_complex_operation()
+	insert_text_at_caret(ch + ch)
+	set_caret_column(col + 1)
+	end_complex_operation()
+	return true
+
+
+# Backspace between an empty pair removes both quotes.
+func _handle_pair_backspace(key: InputEventKey) -> bool:
+	if key.keycode != KEY_BACKSPACE or key.ctrl_pressed or key.alt_pressed or key.meta_pressed:
+		return false
+	var col := get_caret_column()
+	var line := get_line(0)
+	if has_selection() or col == 0 or col >= line.length():
+		return false
+	var c := line.unicode_at(col - 1)
+	if c not in _QUOTES or line.unicode_at(col) != c or _open_quote(line.substr(0, col - 1)) != 0:
+		return false
+	remove_text(0, col - 1, 0, col + 1)
+	set_caret_column(col - 1)
+	return true
+
+
+# The quote still open at the end of `before` (0 when none); a backslash escapes the next character.
+func _open_quote(before: String) -> int:
+	var open := 0
+	var i := 0
+	while i < before.length():
+		var c := before.unicode_at(i)
+		if open != 0:
+			if c == 92:
+				i += 1
+			elif c == open:
+				open = 0
+		elif c in _QUOTES:
+			open = c
+		i += 1
+	return open
+
+
+func _is_word_char(c: String) -> bool:
+	return not c.is_empty() and (c == "_" or c.to_upper() != c.to_lower() or c.is_valid_int())
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:

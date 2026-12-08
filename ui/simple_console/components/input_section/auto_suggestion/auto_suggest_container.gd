@@ -115,7 +115,7 @@ func accept(replace := false) -> void:
 		return
 	var item = _items[_selected_index]
 	hide_popup()
-	item_accepted.emit(_start, item.insert, _end if replace else -1)
+	item_accepted.emit(_start, item.insert, _end if replace else -1, item.caret)
 
 
 func input_handler(event: InputEvent) -> bool:

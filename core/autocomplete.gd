@@ -109,7 +109,11 @@ func get_completions() -> Dictionary:
 				items.append_array(_type_items(loc.prefix))
 		ScopeKind.ARRAY_ITEM, ScopeKind.DICT_KEY, ScopeKind.DICT_VALUE:
 			items = _collection_items(scope, loc, cur)
-	return { start = loc.start, end = cur + loc.suffix.length(), items = _unique(items) }
+	return {
+		start = loc.start,
+		end = cur + loc.suffix.length(),
+		items = _unique(_close_types(items, cur, loc)),
+	}
 
 
 #region WHAT IS UNDER THE CURSOR
@@ -181,6 +185,18 @@ func _command_items(prefix: String) -> Array:
 			)
 		)
 	return out
+
+
+# A constructor name is inserted with its brackets and the caret between them, unless a '(' already follows.
+func _close_types(items: Array, cur: int, loc: Dictionary) -> Array:
+	var tail := _input.substr(cur)
+	if tail.begins_with("(") or tail.substr(loc.suffix.length()).begins_with("("):
+		return items
+	for i in items:
+		if i.kind == CompletionItem.Kind.TYPE:
+			i.insert += "()"
+			i.caret = i.insert.length() - 1
+	return items
 
 
 func _type_items(prefix: String) -> Array:
@@ -590,6 +606,7 @@ class CompletionItem:
 	var kind: int
 	var detail: String = "" # description, shown in the completion list
 	var insert: String # spliced in place of input[start:cursor]
+	var caret := -1 # offset inside `insert` for the caret afterwards; -1 = after it
 
 
 	func _init(p_label: String, p_kind: int, p_detail: String = "", p_insert: String = "") -> void:

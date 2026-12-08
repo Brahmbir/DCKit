@@ -3,7 +3,7 @@ extends Container
 signal opened
 signal closed
 
-signal item_accepted(start: int, text: String, end: int)
+signal item_accepted(start: int, text: String, end: int, caret: int)
 signal selection_changed(index: int)
 
 enum Layout {
