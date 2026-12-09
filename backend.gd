@@ -139,33 +139,48 @@ func get_module_ids() -> Array:
 
 
 #region method to manage cmd param/args
-func set_param_spec(
-	command: String,
-	index: int,
-	p_name: String,
-	spec: Variant = null,
-) -> DCDefinition.Param:
-	return _cmd_reg.set_param_spec(command, index, p_name, spec)
+func set_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return _cmd_reg.set_param(command, index, param)
 
 
-func apply_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
-	return _cmd_reg.apply_param(command, index, param)
+func merge_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return _cmd_reg.merge_param(command, index, param)
 
 
-func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
-	return _cmd_reg.insert_param(command, index, param)
+func set_param_list(command: String, params: Array) -> bool:
+	return _cmd_reg.set_param_list(command, params)
+
+
+func merge_param_list(command: String, params: Array) -> bool:
+	return _cmd_reg.merge_param_list(command, params)
 
 
 func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
 	return _cmd_reg.add_param(command, param)
 
 
-func set_params(command: String, params: Array) -> void:
-	_cmd_reg.set_params(command, params)
+func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return _cmd_reg.insert_param(command, index, param)
 
 
 func remove_param(command: String, index: int) -> bool:
 	return _cmd_reg.remove_param(command, index)
+
+
+func get_param(command: String, index: int) -> DCDefinition.Param:
+	return _cmd_reg.get_param(command, index)
+
+
+func get_params(command: String) -> Array:
+	return _cmd_reg.get_params(command)
+
+
+func get_param_count(command: String) -> int:
+	return _cmd_reg.get_param_count(command)
+
+
+func is_fixed_arity(command: String) -> bool:
+	return _cmd_reg.is_fixed_arity(command)
 #endregion
 
 

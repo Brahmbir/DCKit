@@ -48,8 +48,17 @@ var deprecated_message: String:
 	set(_value):
 		printerr("deprecated_message is read-only")
 
+## True for a command built from a plain function: its param count is the function's argument count and
+## never changes, so params can be updated but not added, inserted or removed.
+var is_fixed_arity: bool:
+	get:
+		return _fixed_arity
+	set(_value):
+		printerr("is_fixed_arity is read-only")
+
 ## While not log ok result only.
 var log_mode := LogMode.NORMAL
+var _fixed_arity := false
 var _aliases: PackedStringArray = []
 var _deprecated := false
 var _deprecated_message := ""
@@ -150,6 +159,12 @@ class Param extends RefCounted:
 			return _spec.get("choices", { })
 		set(value):
 			_spec["choices"] = value
+
+
+	## A deep copy of `param`'s spec ({} for null), safe to edit or reuse in another Param.
+	## Param.spec itself is the live dictionary: treat it as read-only.
+	static func spec_of(param: Param) -> Dictionary:
+		return { } if param == null else Spec.copy(param.spec)
 
 
 	static func scalar(name := ""):

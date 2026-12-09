@@ -36,6 +36,7 @@ const DEFAULT_LOGGER_FONT_SCALE = "scale/default_logger_font_scale"
 
 const MAX_EXECUTION_DEPTH = "execution/max_depth"
 const MAX_ARGUMENT_DEPTH = "execution/max_argument_depth"
+const MAX_PARAM_SLOTS = "commands/max_param_slots"
 
 const ENABLED_IN_RELEASE = "export/enable_in_release"
 
@@ -57,6 +58,7 @@ const MODULES_SYSTEM = "modules/system"
 
 const FEEDBACK_INFO_PANEL = "feedback/info_panel"
 const FEEDBACK_ERROR_PANEL = "feedback/error_panel"
+const SIGNATURE_HELP_DEPTH = "feedback/signature_help_depth"
 #endregion
 
 
@@ -124,9 +126,11 @@ static func register_dckit_settings():
 
 	declare_setting(FEEDBACK_INFO_PANEL, true, TYPE_BOOL)
 	declare_setting(FEEDBACK_ERROR_PANEL, true, TYPE_BOOL)
+	declare_setting(SIGNATURE_HELP_DEPTH, 3, TYPE_INT, PROPERTY_HINT_RANGE, "1,16,1")
 
 	declare_setting(MAX_EXECUTION_DEPTH, 16, TYPE_INT, PROPERTY_HINT_RANGE, "1,32,1")
 	declare_setting(MAX_ARGUMENT_DEPTH, 32, TYPE_INT, PROPERTY_HINT_RANGE, "1,128,1")
+	declare_setting(MAX_PARAM_SLOTS, 32, TYPE_INT, PROPERTY_HINT_RANGE, "1,256,1")
 
 	declare_setting(ENABLED_IN_RELEASE, false, TYPE_BOOL)
 
@@ -191,6 +195,10 @@ static func get_feedback_info_panel() -> bool:
 
 static func get_feedback_error_panel() -> bool:
 	return get_setting(FEEDBACK_ERROR_PANEL, true) as bool
+
+
+static func get_signature_help_depth() -> int:
+	return clampi(get_setting(SIGNATURE_HELP_DEPTH, 3) as int, 1, 16)
 #endregion
 
 
@@ -227,6 +235,10 @@ static func get_max_execution_depth() -> int:
 
 static func get_max_argument_depth() -> int:
 	return clampi(get_setting(MAX_ARGUMENT_DEPTH, 32) as int, 1, 128)
+
+
+static func get_max_param_slots() -> int:
+	return clampi(get_setting(MAX_PARAM_SLOTS, 32) as int, 1, 256)
 #endregion
 
 

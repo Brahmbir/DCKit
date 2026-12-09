@@ -33,11 +33,17 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 		if not found.is_empty():
 			p.enum_of(found)
 		params.append(p)
-	var slots := params.duplicate() # Param refs; unaffected by remove_param
+	var holder: Array = [null] # filled with the definition below; def.params is read live
 
 	var handler := func(ctx: DCContext) -> DCResult:
 		if not fn.is_valid():
 			return DCResult.fail("The owner of this command no longer exists.")
+		var def: DCDefinition = holder[0]
+		if def.params.size() != count:
+			return DCResult.fail(
+				"params of '%s' were modified (expected %d, found %d)."
+				% [def.name, count, def.params.size()]
+			)
 		var given := ctx.args_length()
 		if given < required or given > count:
 			var expected := str(count) if required == count else "%d-%d" % [required, count]
@@ -47,7 +53,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 			var r: DCResult = await ctx.arg(i)
 			if not r.success:
 				return r
-			var p: DCDefinition.Param = slots[i]
+			var p: DCDefinition.Param = def.params[i]
 			var c := _coerce(_lookup(r.value, p.choices), types[i], p.spec, key_sigs[i])
 			if not c.success:
 				var hint := (
@@ -65,7 +71,10 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 			return DCResult.done("Success") # an untyped method looks like -> void, so a returned value wins
 		return DCResult.ok(ret, "Success" if ret == null else "")
 
-	return DCDefinition.new(p_name, handler, p_description, params)
+	var def := DCDefinition.new(p_name, handler, p_description, params)
+	def._fixed_arity = true
+	holder[0] = def
+	return def
 
 
 static func _lookup(v: Variant, choices: Dictionary) -> Variant:

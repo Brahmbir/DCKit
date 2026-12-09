@@ -75,16 +75,23 @@ func get_module_ids() -> Array:
 
 
 #region method to manage cmd param/args
-func set_param_spec(
-	command: String,
-	index: int,
-	p_name: String,
-	suggestor: Variant = null,
-) -> DCDefinition.Param:
+func set_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
 	return null
 
 
-func apply_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+func merge_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return null
+
+
+func set_param_list(command: String, params: Array) -> bool:
+	return false
+
+
+func merge_param_list(command: String, params: Array) -> bool:
+	return false
+
+
+func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
 	return null
 
 
@@ -92,15 +99,23 @@ func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCD
 	return null
 
 
-func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
+func remove_param(command: String, index: int) -> bool:
+	return false
+
+
+func get_param(command: String, index: int) -> DCDefinition.Param:
 	return null
 
 
-func set_params(command: String, params: Array) -> void:
-	pass
+func get_params(command: String) -> Array:
+	return []
 
 
-func remove_param(command: String, index: int) -> bool:
+func get_param_count(command: String) -> int:
+	return -1
+
+
+func is_fixed_arity(command: String) -> bool:
 	return false
 #endregion
 

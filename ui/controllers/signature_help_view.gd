@@ -132,7 +132,7 @@ func _spec_info(spec: Dictionary, depth := 0) -> _DCKitNS.UI.Signature.SpecInfo:
 	if spec.get("unique", false):
 		rules.append("unique")
 	s.rules = " · ".join(rules)
-	if depth < 3:
+	if depth < _DCKitSetting.get_signature_help_depth():
 		if spec.has("items"):
 			s.item = _spec_info(spec["items"], depth + 1)
 		for k: String in spec.get("fields", { }):

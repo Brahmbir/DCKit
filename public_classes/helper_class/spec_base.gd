@@ -162,6 +162,11 @@ static func at(spec: Dictionary, path: Array) -> Dictionary:
 	return spec
 
 
+## A deep, independent copy of a spec. Nested items / fields / choices are copied too.
+static func copy(spec: Dictionary) -> Dictionary:
+	return spec.duplicate(true)
+
+
 static func normalize(raw: Variant) -> Dictionary:
 	if raw == null:
 		return { }
@@ -172,7 +177,7 @@ static func normalize(raw: Variant) -> Dictionary:
 	if raw is int:
 		return { "type": raw }
 	if raw is Object and raw.get("spec") is Dictionary:
-		return raw.get("spec")
+		return copy(raw.get("spec")) # never alias another Param's live spec
 	if raw is Dictionary:
 		return _clean(raw)
 	push_error(
@@ -294,7 +299,7 @@ static func _clean(d: Dictionary) -> Dictionary:
 					push_error("Spec: 'fields' must be a Dictionary of key: spec.")
 			"choices":
 				if v is Dictionary:
-					out[key] = v
+					out[key] = copy(v)
 				elif v is Array or v is PackedStringArray:
 					var names := { }
 					for n in v:

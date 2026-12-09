@@ -151,34 +151,59 @@ func get_module_ids() -> Array:
 
 
 #region method to manage cmd param/args
-func set_param_spec(
-	command: String,
-	index: int,
-	p_name: String,
-	suggestor: Variant = null,
-) -> DCDefinition.Param:
-	return null if _guard() else _backend.set_param_spec(command, index, p_name, suggestor)
+## Replaces the param at `index` with `param` (see CommandRegistry.set_param).
+func set_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return null if _guard() else _backend.set_param(command, index, param)
 
 
+## Merges `param` into the param at `index`: spec keys merge, flags can only turn on.
+func merge_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+	return null if _guard() else _backend.merge_param(command, index, param)
+
+
+## set_param for a positional list; null entries are skipped.
+func set_param_list(command: String, params: Array) -> bool:
+	return false if _guard() else _backend.set_param_list(command, params)
+
+
+## merge_param for a positional list; null entries are skipped.
+func merge_param_list(command: String, params: Array) -> bool:
+	return false if _guard() else _backend.merge_param_list(command, params)
+
+
+## Free (custom-handler) commands only.
 func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
 	return null if _guard() else _backend.add_param(command, param)
 
 
-func apply_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
-	return null if _guard() else _backend.apply_param(command, index, param)
-
-
+## Free (custom-handler) commands only.
 func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
 	return null if _guard() else _backend.insert_param(command, index, param)
 
 
-func set_params(command: String, params: Array) -> void:
-	if not _guard():
-		_backend.set_params(command, params)
-
-
+## Free (custom-handler) commands only.
 func remove_param(command: String, index: int) -> bool:
 	return false if _guard() else _backend.remove_param(command, index)
+
+
+## Detached copy of the param at `index` (null if unknown). Editing it changes nothing; use set_param.
+func get_param(command: String, index: int) -> DCDefinition.Param:
+	return null if _guard() else _backend.get_param(command, index)
+
+
+## Detached copies of all of a command's params ([] if unknown).
+func get_params(command: String) -> Array:
+	return [] if _guard() else _backend.get_params(command)
+
+
+## Number of params, or -1 for an unknown command.
+func get_param_count(command: String) -> int:
+	return -1 if _guard() else _backend.get_param_count(command)
+
+
+## True for a command built from a plain function: its params can be set or merged, not added or removed.
+func is_fixed_arity(command: String) -> bool:
+	return false if _guard() else _backend.is_fixed_arity(command)
 #endregion
 
 
