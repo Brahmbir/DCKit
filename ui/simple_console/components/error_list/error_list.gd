@@ -3,6 +3,12 @@ extends "../../../ui_base_class/error_comp_base.gd"
 
 signal expanded_changed(expanded: bool)
 
+## What a clicked meta asks for. A meta is { "action": Action, <action name>: data }.
+enum Action {
+	NAVIGATE,
+	FIX,
+}
+
 const MAX_HEIGHT_IN_LINE := 8.65
 const MIN_HEIGHT_IN_LINE := 4.25
 
@@ -34,6 +40,7 @@ var expanded_height := 0.0:
 			_tween_height()
 
 var _diags: Array = []
+var _has_line := false
 
 var _pending_expanded := false
 var _expanded := false
@@ -87,6 +94,13 @@ func transition(expanded: bool) -> void:
 	_tween.tween_property(self, "custom_minimum_size:y", expanded_height if expanded else 0.0, 0.18)
 
 
+func has_action_title(actions: Array, title: String) -> bool:
+	return actions.any(
+		func(a):
+			return a.get("title", "") == title,
+	)
+
+
 func _on_font_changed(_v: float = 0.0) -> void:
 	_update_height()
 
@@ -115,7 +129,8 @@ func _rebuild_text() -> void:
 	if label == null or _diags.is_empty():
 		return
 
-	var bb := ""
+	label.clear()
+	_has_line = false
 	for i in mini(_diags.size(), MAX_SHOWN):
 		var diag = _diags[i]
 		var d: Dictionary = diag.to_ui_dict()
@@ -135,89 +150,77 @@ func _rebuild_text() -> void:
 			_:
 				glyph_col = col_hint
 
-		var msg := _esc(d.get("message", ""))
-		var nav := "nav:%d,%d" % [int(d.get("position", -1)), int(d.get("length", -1))]
-		bb += "[color=#%s][b]%s[/b][/color] [url=%s][color=#%s]%s[/color][/url]\n" % [
-			glyph_col.to_html(false),
-			glyph,
-			nav,
-			col_text.to_html(false),
-			msg,
-		]
+		if i > 0:
+			label.add_text("\n") # blank line between diagnostics
+		_nl()
+		_add(glyph, glyph_col, null, true)
+		label.add_text(" ")
+		_add(d.get("message", ""), col_text, _nav_meta(d.get("position", -1), d.get("length", -1)))
 
 		var actions: Array = d.get("actions", [])
-		var hint := _esc(d.get("hint", ""))
-		var titles: Array = actions.map(
-			func(a):
-				return _esc(a.get("title", "")),
-		)
-		if not hint.is_empty() and not titles.has(hint):
-			bb += _sub_line(hint) + "\n"
+		var hint: String = d.get("hint", "")
+
+		if not hint.is_empty() and not has_action_title(actions, hint):
+			_nl()
+			_add("└─ " + hint, col_sub)
 		if int(d.get("related_pos", -1)) >= 0:
-			bb += "[color=#%s]└─ [/color][url=nav:%d,%d][color=#%s]%s[/color][/url]\n" % [
-				col_sub.to_html(false),
-				d.related_pos,
-				d.related_len,
-				col_sub.to_html(false),
-				_esc(d.related_message),
-			]
+			_nl()
+			_add("└─ ", col_sub)
+			_add(d.related_message, col_sub, _nav_meta(d.related_pos, d.related_len))
 		for j in actions.size():
-			bb += "%s [url=act:%d:%d][color=#%s]Fix it[/color][/url]\n" % [
-				_sub_line(titles[j]),
-				i,
-				j,
-				col_hint.to_html(false),
-			]
-		bb += "\n"
+			_nl()
+			_add("└─ " + str(actions[j].get("title", "")), col_sub)
+			label.add_text(" ")
+			_add("Fix it", col_hint, { "action": Action.FIX, "fix": Vector2i(i, j) })
 
 	if _diags.size() > MAX_SHOWN:
-		bb += "[color=#%s]+ %d more[/color]\n" % [col_sub.to_html(false), _diags.size() - MAX_SHOWN]
-
-	label.text = bb.strip_edges(false, true)
+		label.add_text("\n")
+		_nl()
+		_add("+ %d more" % (_diags.size() - MAX_SHOWN), col_sub)
 	_update_height()
 
 
-func _sub_line(text: String) -> String:
-	return "[color=#%s]└─ %s[/color]" % [col_sub.to_html(false), text]
+## Starts a new line (never leaves a trailing one, so the content height stays exact).
+func _nl() -> void:
+	if _has_line:
+		label.add_text("\n")
+	_has_line = true
 
 
-func _esc(value: Variant) -> String:
-	return str(value).replace("[", "[lb]")
+## Appends literal text (no BBCode parsing, so nothing to escape) with optional meta and bold.
+func _add(text: Variant, col: Color, meta: Variant = null, bold := false) -> void:
+	if meta != null:
+		label.push_meta(meta)
+	label.push_color(col)
+	if bold:
+		label.push_bold()
+	label.add_text(str(text))
+	if bold:
+		label.pop()
+	label.pop()
+	if meta != null:
+		label.pop()
+
+
+## Meta is passed to the label as a Variant, so it arrives in meta_clicked untouched
+## (no string formatting or parsing). Returns null (no link) for an invalid range.
+func _nav_meta(pos: Variant, length: Variant) -> Variant:
+	if int(pos) < 0 or int(length) < 0:
+		return null
+	return { "action": Action.NAVIGATE, "navigate": Vector2i(int(pos), int(length)) }
 
 
 func _on_meta_clicked(meta: Variant) -> void:
-	var s := str(meta)
-	var sep := s.find(":")
-	if sep == -1:
+	if typeof(meta) != TYPE_DICTIONARY:
 		return
-	var kind := s.substr(0, sep)
-	var payload := s.substr(sep + 1)
-	match kind:
-		"nav":
-			_handle_nav(payload)
-		"act":
-			_handle_act(payload)
-
-
-func _handle_nav(payload: String) -> void:
-	var parts := payload.split(",")
-	if parts.size() != 2:
-		return
-	var pos := int(parts[0])
-	var len := int(parts[1])
-	if pos == -1 or len == -1:
-		return
-	item_pressed.emit(pos, len)
-
-
-func _handle_act(payload: String) -> void:
-	var parts := payload.split(":") # "diag_index:action_index"
-	if parts.size() != 2:
-		return
-	var di := int(parts[0])
-	if di < 0 or di >= _diags.size():
-		return
-	action_requested.emit(_diags[di], int(parts[1]))
+	match meta.get("action", -1):
+		Action.NAVIGATE:
+			var n: Vector2i = meta.navigate
+			item_pressed.emit(n.x, n.y)
+		Action.FIX:
+			var f: Vector2i = meta.fix # (diagnostic index, action index)
+			if f.x >= 0 and f.x < _diags.size():
+				action_requested.emit(_diags[f.x], f.y)
 
 
 func _apply(expanded: bool) -> void:

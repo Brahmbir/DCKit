@@ -8,7 +8,7 @@ signal cmd_text_changed(text: String, caret_pos: int)
 signal cmd_caret_location_changed(caret_pos: int)
 
 
-func get_input_node() -> Control:
+func get_input_node() -> TextEdit:
 	_DCKitNS.not_implemented("get_input_node")
 	return null
 

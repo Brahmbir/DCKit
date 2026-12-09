@@ -80,7 +80,7 @@ var _bbtag_re := RegEx.create_from_string(
 var _hover_meta: Variant = null
 ## url -> visible text, so "Copy link text" works (RichTextLabel can't report the text under a meta).
 var _link_texts := { }
-## One record per log entry: { start: character index in the label, bbcode: source markup }.
+## One record per log entry: { start: index of its first paragraph, bbcode: source markup }.
 var _entries: Array = []
 var _link_re := RegEx.create_from_string("\\[url=([^\\]]+)\\](.*?)\\[/url\\]")
 var _tag_re := RegEx.create_from_string("\\[[^\\]]*\\]")
@@ -129,7 +129,9 @@ func _ensure_label() -> void:
 
 
 func _append_entry(entry: _DCKitNS.Core.Tracer.LogEntry) -> void:
-	_entries.append({ "start": _label.get_total_character_count(), "bbcode": _entry_bbcode(entry) })
+	_entries.append(
+		{ "start": maxi(_label.get_paragraph_count() - 1, 0), "bbcode": _entry_bbcode(entry) }
+	)
 	_render_entry(entry)
 	_label.add_text("\n")
 	_trim_if_needed()
@@ -141,12 +143,11 @@ func _trim_if_needed() -> void:
 	# Every removal normally invalidates and reflows the whole label, which is a visible hitch for
 	# hundreds in a row. Skip that for all but the last one, so the label reflows once.
 	var count := mini(trim_lines, max_lines)
-	var before := _label.get_total_character_count()
 	for i in count:
 		_label.remove_paragraph(0, i < count - 1)
-	var removed := before - _label.get_total_character_count()
+	# Paragraph indices shift by exactly the number removed (no character arithmetic involved).
 	for e in _entries:
-		e.start -= removed
+		e.start -= count
 	while _entries.size() > 1 and _entries[1].start <= 0:
 		_entries.pop_front()
 
@@ -207,11 +208,21 @@ func _setup_menu() -> void:
 	)
 	_label.gui_input.connect(_on_label_gui_input)
 
-	menu.force_native = true # embedded popups draw below the dock's CanvasLayer
+	if not menu:
+		menu = PopupMenu.new()
+		_label.add_child(menu)
+	# Embedded popups draw below the dock's CanvasLayer, so prefer a native window. Platforms without
+	# native subwindows (mobile, web) must stay embedded.
+	menu.force_native = DisplayServer.has_feature(DisplayServer.FEATURE_SUBWINDOWS)
 	menu.transparent = false
 	menu.id_pressed.connect(_on_menu_id)
 
 	_label.meta_clicked.connect(_on_meta_clicked)
+
+
+## Stable string for any meta. [url={"a":1}] and [url=5] reach us as Dictionary/float, not String.
+func _meta_key(meta: Variant) -> String:
+	return meta if typeof(meta) == TYPE_STRING else JSON.stringify(meta)
 
 
 func _classify(meta: Variant) -> MetaKind:
@@ -288,12 +299,17 @@ func _open_menu() -> void:
 	var idx := menu.get_item_index(Menu.AUTOSCROLL)
 	menu.set_item_icon(idx, icon_checked if _label.scroll_following else icon_unchecked)
 	menu.reset_size()
-	# Screen coordinates: correct for native popups however the game window is scaled/embedded.
-	menu.popup(Rect2i(DisplayServer.mouse_get_position(), Vector2i.ZERO))
+	# Native popups need real screen coordinates; embedded ones use the viewport's own.
+	var pos := (
+		DisplayServer.mouse_get_position()
+		if menu.force_native
+		else Vector2i(_label.get_viewport().get_mouse_position())
+	)
+	menu.popup(Rect2i(pos, Vector2i.ZERO))
 
 
 func _add_meta_items(kind: MetaKind) -> void:
-	var meta := str(_menu_meta)
+	var meta := _meta_key(_menu_meta)
 	match kind:
 		MetaKind.URL:
 			menu.add_item("Open link", Menu.OPEN)
@@ -317,9 +333,9 @@ func _on_menu_id(id: int) -> void:
 		Menu.SHOW_IN_FOLDER:
 			OS.shell_show_in_file_manager(_to_global(str(_menu_meta)))
 		Menu.COPY_META:
-			DisplayServer.clipboard_set(str(_menu_meta))
+			DisplayServer.clipboard_set(_meta_key(_menu_meta))
 		Menu.COPY_META_TEXT:
-			DisplayServer.clipboard_set(_link_texts.get(str(_menu_meta), ""))
+			DisplayServer.clipboard_set(_link_texts.get(_meta_key(_menu_meta), ""))
 		Menu.COPY_STYLED:
 			DisplayServer.clipboard_set(_get_styled_text())
 		Menu.COPY_PLAIN:
@@ -356,14 +372,14 @@ func _get_plain_text() -> String:
 ## BBCode of the selected entries (whole entries, not partial lines), or of everything.
 func _get_styled_text() -> String:
 	var out := PackedStringArray()
-	var from := _label.get_selection_from()
-	var to := _label.get_selection_to()
 	var all := not _has_selection()
-	var total := _label.get_total_character_count()
+	var from := _label.get_character_paragraph(_label.get_selection_from())
+	var last_char := maxi(_label.get_selection_to() - 1, _label.get_selection_from())
+	var to := _label.get_character_paragraph(last_char)
 	for i in _entries.size():
 		var start: int = _entries[i].start
-		var end: int = _entries[i + 1].start if i + 1 < _entries.size() else total + 1
-		if all or (end > from and start <= to):
+		var end: int = _entries[i + 1].start - 1 if i + 1 < _entries.size() else _label.get_paragraph_count()
+		if all or (end >= from and start <= to):
 			out.append(_bbcode_to_markdown(_entries[i].bbcode))
 	return "\n".join(out)
 
@@ -388,4 +404,9 @@ func _collect_links(text: String) -> void:
 		_link_texts.clear()
 	for m in _link_re.search_all(text):
 		var url := m.get_string(1).strip_edges().lstrip("\"'").rstrip("\"'")
-		_link_texts[url] = _tag_re.sub(m.get_string(2), "", true)
+		var parsed: Variant = JSON.parse_string(url) # same JSON-or-string rule the label applies to metas
+		_link_texts[_meta_key(parsed if parsed != null else url)] = _tag_re.sub(
+			m.get_string(2),
+			"",
+			true,
+		)

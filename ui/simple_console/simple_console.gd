@@ -40,10 +40,11 @@ func _ready() -> void:
 		pass
 
 	if error_component:
-		var move_caret_func: Callable = input_component.get_input_node().set_caret_column
+		var input_node: TextEdit = input_component.get_input_node()
 		error_component.item_pressed.connect(
-			func(pos, _l):
-				move_caret_func.call(pos, true),
+			func(pos, _length):
+				input_node.grab_focus.call_deferred()
+				input_node.set_caret_column(pos),
 		)
 		pass
 
