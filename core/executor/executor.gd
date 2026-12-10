@@ -308,7 +308,8 @@ func _execute(
 	if is_root:
 		_active_ctx = cmd_ctx
 
-	if profiler != null and profiler.enabled:
+	var profiled := profiler != null and profiler.enabled
+	if profiled:
 		profiler.begin(node.name)
 
 	if definition.deprecated:
@@ -326,7 +327,7 @@ func _execute(
 
 	var raw_result = await handler.call(cmd_ctx)
 
-	if profiler != null and profiler.enabled:
+	if profiled:
 		profiler.end()
 
 	if is_root:

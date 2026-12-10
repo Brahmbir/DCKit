@@ -20,6 +20,8 @@ func begin(command: String) -> void:
 
 
 func end() -> void:
+	if _stack.is_empty():
+		return
 	var node: ProfilerNode = _stack.pop_back()
 	node.end_us = Time.get_ticks_usec()
 
