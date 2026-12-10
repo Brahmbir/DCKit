@@ -45,7 +45,7 @@ func populate() -> void:
 
 	for item: _DCKitNS.Core.AutoComplete.CompletionItem in _items:
 		var idx := item_list.add_item(item.label, _icon_for(item.kind))
-		item_list.set_item_tooltip(idx, _tag_regex.sub(item.detail, "", true))
+		item_list.set_item_tooltip(idx, _DCKitNS.plain_text(item.detail))
 
 	if layout == Layout.PopUp:
 		_fit_popup_height()

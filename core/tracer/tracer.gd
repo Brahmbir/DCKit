@@ -15,58 +15,6 @@ const _SEVERITY: Dictionary = {
 	"ERROR": _DCKitSetting.LoggerPrintThreshold.ERROR,
 }
 
-const _BBCODE_TAGS: PackedStringArray = [
-	"table",
-	"cell",
-	"b",
-	"i",
-	"u",
-	"s",
-	"code",
-	"char",
-	"p",
-	"br",
-	"hr",
-	"center",
-	"left",
-	"right",
-	"fill",
-	"indent",
-	"url",
-	"hint",
-	"img",
-	"font",
-	"font_size",
-	"dropcap",
-	"opentype_features",
-	"lang",
-	"color",
-	"bgcolor",
-	"fgcolor",
-	"outline_size",
-	"outline_color",
-	"ul",
-	"ol",
-	"lb",
-	"rb",
-	"lrm",
-	"rlm",
-	"lre",
-	"rle",
-	"lro",
-	"rlo",
-	"pdf",
-	"alm",
-	"lri",
-	"rli",
-	"fsi",
-	"pdi",
-	"zwj",
-	"zwnj",
-	"wj",
-	"shy",
-]
-
 var print_threshold: String = _DCKitSetting.LoggerPrintThreshold.find_key(
 	_DCKitSetting.get_logging_print_threshold()
 )
@@ -166,6 +114,8 @@ class LogEntry extends RefCounted:
 	var content: String # raw input / event message / result text / bbcode string
 	var details: String # short extra context (breadcrumb, caller note), ≤ DETAILS_LIMIT
 
+	var tag: String # badge text: CMD | SYS | the level. "" for plain prints.
+
 
 	func _init(p_kind: String, p_level: String, p_content: String, p_details: String = "") -> void:
 		kind = p_kind
@@ -198,55 +148,5 @@ class LogEntry extends RefCounted:
 		return line.strip_edges(false, true)
 
 
-	# Text for the log file / Godot console.
-	#  - COMMAND: verbatim, the user must see exactly what they typed.
-	#  - Data tags: url/img use markdown syntax, tables become plain `| a | b |` rows
-	#    (no header delimiter), lists start/end on their own line.
-	#  - Style tags are stripped. Anything that is not a known tag stays as typed.
 	func to_plain_text() -> String:
-		if kind == "COMMAND":
-			return content
-		if _bbcode == null:
-			_bbcode = RegEx.create_from_string(
-				"\\[/?(?:%s)(?:[= ][^\\]]*)?\\]" % "|".join(_BBCODE_TAGS)
-			)
-			_img = RegEx.create_from_string("(?s)\\[img(?:[= ][^\\]]*)?\\](.*?)\\[/img\\]")
-			_url_named = RegEx.create_from_string("(?s)\\[url=([^\\]]*)\\](.*?)\\[/url\\]")
-			_url_bare = RegEx.create_from_string("(?s)\\[url\\](.*?)\\[/url\\]")
-			_table = RegEx.create_from_string("(?s)\\[table(?:=(\\d+))?[^\\]]*\\](.*?)\\[/table\\]")
-			_list_open = RegEx.create_from_string("(?<=[^\\n])\\[(?:ul|ol)(?:[= ][^\\]]*)?\\]")
-			_list_close = RegEx.create_from_string("\\[/(?:ul|ol)\\](?!\\n|$)")
-			_cell = RegEx.create_from_string("(?s)\\[cell[^\\]]*\\](.*?)\\[/cell\\]")
-		var text := _img.sub(content, "![image]($1)", true)
-		text = _url_named.sub(text, "[$2]($1)", true)
-		text = _url_bare.sub(text, "$1", true)
-		text = _tables_to_markdown(text)
-		# Lists: no bullets, just make sure the block starts and ends on its own line.
-		text = _list_open.sub(text, "\n", true)
-		text = _list_close.sub(text, "\n", true)
-		# [lb]/[rb] are escapes for literal brackets: keep them out of the strip.
-		text = text.replace("[lb]", "\u0001").replace("[rb]", "\u0002")
-		text = _bbcode.sub(text, "", true)
-		return text.replace("\u0001", "[").replace("\u0002", "]")
-
-
-	func _tables_to_markdown(text: String) -> String:
-		var out := ""
-		var pos := 0
-		for m in _table.search_all(text):
-			out += text.substr(pos, m.get_start() - pos)
-			pos = m.get_end()
-			var cols := maxi(int(m.get_string(1)), 1)
-			var cells: Array[String] = []
-			for c in _cell.search_all(m.get_string(2)):
-				cells.append(c.get_string(1).replace("\n", " ").replace("|", "\\|"))
-			out += "\n"
-			for i in range(0, cells.size(), cols):
-				var row := cells.slice(i, i + cols)
-				while row.size() < cols:
-					row.append("")
-				out += "| " + " | ".join(row) + " |\n"
-		return out + text.substr(pos)
-
-
-	var tag: String # badge text: CMD | SYS | the level. "" for plain prints.
+		return content if kind == "COMMAND" else _DCKitNS.plain_text(content)

@@ -282,6 +282,8 @@ class DictionaryParam extends Param:
 		if key.ends_with("!") or (schema is Param and schema.is_required):
 			name += "!"
 		var fields: Dictionary = _spec.get("fields", { })
+		for s in ["", "!", "?"]:
+			fields.erase(name.trim_suffix("!") + s)
 		fields[name] = Spec.normalize(schema)
 		_spec["fields"] = fields
 		return self
