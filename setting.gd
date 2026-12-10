@@ -2,12 +2,12 @@ class_name _DCKitSetting
 extends RefCounted
 
 enum LoggerPrintThreshold {
-	OK = 0,
-	INFO = 1, # HELP as well,
-	HELP = 1,
-	WARN = 2,
-	ERROR = 3,
-	FAIL = 4,
+	HELP = 0,
+	OK = 1,
+	INFO = 2,
+	WARN = 3,
+	ERROR = 4,
+	FAIL = 5,
 }
 
 enum ConsoleMode {
