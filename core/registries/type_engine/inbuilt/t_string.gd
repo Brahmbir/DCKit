@@ -36,7 +36,7 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 	return define(
 		{
 			"name": "Str",
-			"description": "Converts a value to a [b]string[/b], or joins multiple values with spaces.\n[color=gray]Str()           →  \"\"[/color]\n[color=gray]Str(hello)      →  \"hello\"[/color]\n[color=gray]Str(hello world)  →  \"hello world\"[/color]",
+			"description": "Converts a value to a [b]string[/b], or joins multiple values with spaces.\n[color=gray]Str()           →  \"\"[/color]\n[color=gray]Str(hello)      →  \"hello\"[/color]\n[color=gray]Str(hello, world) →  \"hello world\"[/color]",
 			"signatures": [
 				signature(
 					"Empty string",
@@ -44,7 +44,7 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 					func():
 						return "",
 				),
-				# Several values are joined with spaces: Str(hello world) → "hello world".
+				# Several values are joined with spaces: Str(hello, world) → "hello world".
 				signature(
 					"Convert to string",
 					[
