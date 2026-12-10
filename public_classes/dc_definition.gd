@@ -18,7 +18,7 @@ enum LogMode {
 
 const PlainCommand = preload("./helper_class/plain_command.gd")
 
-## One parameter slot on a command. Purely descriptive — validation is the handler's job.
+## One parameter slot on a command. Purely descriptive — validation is the handler's job, and can use to use to build validation.
 const Spec := preload("./helper_class/spec_base.gd")
 
 ## Exact case as registered — key in registry.

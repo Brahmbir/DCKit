@@ -12,7 +12,7 @@ enum LoggerPrintThreshold {
 
 enum ConsoleMode {
 	DOCK,
-	WINDOW, # not supported yet
+	WINDOW,
 }
 enum WindowEdge {
 	LEFT,
@@ -22,6 +22,8 @@ enum WindowEdge {
 }
 
 const SETTING_PATH = "addons/DCKit/"
+
+static var _dirty := false
 
 #region setting path
 const CONSOLE_MODE = "console_mode"
@@ -149,7 +151,9 @@ static func register_dckit_settings():
 	declare_setting(HISTORY_DIRECTORY, "user://DCKit", TYPE_STRING, PROPERTY_HINT_GLOBAL_DIR)
 	declare_setting(HISTORY_LIMIT, 100, TYPE_INT, PROPERTY_HINT_RANGE, "20,400,1")
 
-	ProjectSettings.save()
+	if _dirty:
+		ProjectSettings.save()
+		_dirty = false
 
 
 static func declare_setting(
@@ -161,6 +165,7 @@ static func declare_setting(
 ) -> void:
 	if !ProjectSettings.has_setting(SETTING_PATH + key):
 		ProjectSettings.set_setting(SETTING_PATH + key, value)
+		_dirty = true
 
 	ProjectSettings.set_initial_value(SETTING_PATH + key, value)
 	ProjectSettings.set_as_basic(SETTING_PATH + key, true)

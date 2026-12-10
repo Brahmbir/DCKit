@@ -56,8 +56,6 @@ func init_ui() -> UI_HOST_INTERFACE:
 	var dckit_host := DCKIT_HOST.instantiate() as UI_HOST_INTERFACE
 	_dckit_host_ref = weakref(dckit_host)
 
-	var valid := true
-
 	if not dckit_host:
 		push_error("DCKIT_HOST is `null`")
 		return null
