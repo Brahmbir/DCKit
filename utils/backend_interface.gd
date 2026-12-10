@@ -12,7 +12,7 @@ func init_ui() -> UI_HOST_INTERFACE:
 
 #region Public API for command execution
 func analyze(input: String, cursor_pos: int = -1) -> DCAnalysisResult:
-	return null
+	return DCAnalysisResult.new()
 
 
 func run(raw_string: String) -> DCResult:

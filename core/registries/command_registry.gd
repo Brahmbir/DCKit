@@ -30,7 +30,7 @@ func register(def: DCDefinition, owner: String = "") -> bool:
 		push_warning("CommandRegistry: register('%s') — %s" % [def.name, err])
 		return false
 
-	if _commands.has(def.name):
+	if _commands.has(def.name) or _aliases.has(def.name):
 		push_warning("CommandRegistry: '%s' already registered — ignored." % def.name)
 		return false
 

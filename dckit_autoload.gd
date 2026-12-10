@@ -306,7 +306,7 @@ func get_var_keys() -> Array:
 func resolve_var(key: String) -> DCResult:
 	if _guard():
 		return DCResult.fail("Console disabled")
-	return _backend.resolve_var(key)
+	return await _backend.resolve_var(key)
 #endregion
 
 

@@ -27,7 +27,11 @@ static func check(value: Variant, spec: Dictionary) -> String:
 		err = "validate function is not valid"
 		if validate_func.is_valid():
 			var result = validate_func.call(v)
-			err = result if result is String else ""
+			err = (
+				result
+				if result is String
+				else ("invalid value." if result is bool and not result else "")
+			)
 	return err
 
 
@@ -76,6 +80,8 @@ static func _check_scalar(v: Variant, spec: Dictionary) -> String:
 	if n == null:
 		return ""
 	var unit := " character(s)" if v is String else ""
+	if v is float and is_nan(v) and (spec.has("min") or spec.has("max")):
+		return "must be a number."
 	if spec.has("min") and n < spec["min"]:
 		return "must be at least %s%s." % [spec["min"], unit]
 	if spec.has("max") and n > spec["max"]:

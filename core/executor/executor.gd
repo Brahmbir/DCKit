@@ -3,7 +3,7 @@
 #
 # run(raw) → DCResult
 #   Single command or a chain joined by ';' (always), '&&' (if the last one succeeded) and '||' (if it failed).
-#   Chain runs sequentially, fail-fast. Always returns one DCResult.
+#   Always returns one DCResult.
 #   This is the user-input entry point — origin is always "user".
 #
 # Call-stack tracing

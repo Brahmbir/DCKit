@@ -43,7 +43,6 @@ var _closers: Array[int] = [] # closing token type of every open bracketed conte
 var _comma_ok: Array[bool] = [] # does ',' belong to that context
 var _closer_count := { }
 var _last_err := -1
-var _in_key := false
 var _unwind_at := -1
 var _unwind_text := ""
 
@@ -490,9 +489,7 @@ func _parse_key() -> AstNode:
 			_error("Expected a key before ':'.", t.start, 1)
 			return ErrorNode.new(t.start, t.start, true)
 		_:
-			_in_key = true
 			var v := _parse_value()
-			_in_key = false
 			v.bad = true
 			_error(
 				"Dictionary keys must be a word, number or string.",

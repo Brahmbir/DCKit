@@ -71,7 +71,7 @@ func init_ui() -> UI_HOST_INTERFACE:
 #region Public API for command execution
 func analyze(input: String, cursor_pos: int = -1) -> DCAnalysisResult:
 	if input.is_empty():
-		return null
+		return DCAnalysisResult.new()
 	return _executor._analyzer.analyze(input, cursor_pos)
 
 
