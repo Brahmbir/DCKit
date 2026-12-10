@@ -17,6 +17,8 @@ const Nodes := _DCKitNS.Analyzer.Nodes
 const TT := _DCKitNS.Analyzer.Token.Type
 const ScopeKind := DCAnalysisResult.Scope.Kind
 
+const _CONSTS := ["null", "inf", "nan"]
+
 const MAX_ITEMS := 100
 const CACHE_LIMIT := 64
 
@@ -271,6 +273,9 @@ func _part_items(scope, loc: Dictionary) -> Array:
 
 
 #region PROVIDERS
+var _warned := { }
+
+
 # What a spec offers for one value: its `suggest`, else what its type implies (bool, constructor types).
 func _spec_items(
 	spec: Dictionary,
@@ -282,8 +287,16 @@ func _spec_items(
 ) -> Array:
 	if spec.has("suggest"):
 		return _suggested(spec["suggest"], loc, kind, position, slot, exclude)
-	if spec.has("choices"): # an enum offers its names
-		return _suggested(spec["choices"].keys(), loc, kind, position, slot, exclude)
+	if spec.has("choices"):
+		return _suggested(
+			spec["choices"].keys(),
+			loc,
+			kind,
+			position,
+			slot,
+			exclude,
+			spec["choices"],
+		) # an enum offers its names
 	return _typed_items(spec.get("type"), loc)
 
 
@@ -291,14 +304,7 @@ func _spec_items(
 ##   func()                  candidates, computed once while the cursor stays in the slot and ranked here
 ##   func(kind, position)    same, told which slot (kind: "arg" | "item" | "value" | "key")
 ##   returns a Callable      live: func(prefix, suffix), called on every change, its order is final
-func _suggested(
-	source,
-	loc: Dictionary,
-	kind: String,
-	position,
-	slot: String,
-	exclude: Array,
-) -> Array:
+func _suggested(source, loc, kind, position, slot, exclude, ident = source) -> Array:
 	if source is Callable:
 		if not source.is_valid():
 			return []
@@ -307,11 +313,11 @@ func _suggested(
 
 	# Once per slot: a static list is normalised, a main callback is called with (kind, position).
 	var key := "%s|%s|%s" % [slot, kind, position]
-	if not _cache.has(key) or not is_same(_cache[key][0], source): # a redefined parameter is picked up
+	if not _cache.has(key) or not is_same(_cache[key][0], ident): # a redefined parameter is picked up
 		if _cache.size() >= CACHE_LIMIT:
 			_cache.clear()
 		var made = _call(source, [kind, position]) if source is Callable else source
-		_cache[key] = [source, made if made is Callable else _normalize(made)]
+		_cache[key] = [ident, made if made is Callable else _normalize(made)]
 	var cached = _cache[key][1]
 
 	var names: Array
@@ -342,6 +348,13 @@ func _call(fn: Callable, args: Array):
 	return fn.callv(args.slice(0, mini(fn.get_argument_count(), args.size())))
 
 
+func _warn_once(msg: String) -> void:
+	if _warned.has(msg):
+		return
+	_warned[msg] = true
+	push_warning(msg)
+
+
 func _normalize(raw) -> Dictionary:
 	var out := { }
 	if raw is Dictionary: # { value: description }
@@ -356,6 +369,11 @@ func _normalize(raw) -> Dictionary:
 					push_warning("A suggestion item needs a 'value' key.")
 			else:
 				out[str(v)] = ""
+	else:
+		_warn_once(
+			"suggest callback returned %s; expected an Array or Dictionary (it must not await)."
+			% type_string(typeof(raw))
+		)
 	return out
 
 
@@ -562,7 +580,7 @@ func _field_spec(spec: Dictionary, key: String) -> Dictionary:
 #region INSERT TEXT
 # What gets spliced in for a value: quoted when a bare word would split or change meaning,
 # escaped when the cursor is already inside a string.
-func _value_insert(text: String, loc: Dictionary) -> String:
+func _value_insert(text: String, loc: Dictionary, consts_ok := false) -> String:
 	match loc.mode:
 		Mode.STRING:
 			return text.replace("\\", "\\\\").replace("'", "\\'")
@@ -570,13 +588,13 @@ func _value_insert(text: String, loc: Dictionary) -> String:
 			return text.replace("\\", "\\\\").replace("\"", "\\\"").replace("${", "\\${")
 	return (
 		text
-		if _is_bare(text, loc.in_dict)
+		if _is_bare(text, loc.in_dict, consts_ok)
 		else "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
 	)
 
 
-func _is_bare(text: String, in_dict: bool) -> bool:
-	if text.is_empty():
+func _is_bare(text: String, in_dict: bool, consts_ok := false) -> bool:
+	if text.is_empty() or (not consts_ok and text in _CONSTS):
 		return false
 	if text.contains("&&") or text.contains("||"):
 		return false

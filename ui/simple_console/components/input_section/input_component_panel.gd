@@ -234,7 +234,7 @@ func _on_button_pressed() -> void:
 	if _state == _DCKitNS.UI.State.ABORT:
 		_on_abort()
 	else:
-		_on_submit(text_edit.text)
+		(text_edit as _TEXT_EDIT_INTERFACE).submit()
 
 
 func _on_focus_entered() -> void:

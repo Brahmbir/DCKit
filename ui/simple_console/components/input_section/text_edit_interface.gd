@@ -23,3 +23,8 @@ func _is_event_handle_by_auto_complete(event: InputEvent) -> bool:
 		return auto_complete.input_handler(event)
 
 	return false
+
+
+func submit():
+	_DCKitNS.not_implemented("submit")
+	pass

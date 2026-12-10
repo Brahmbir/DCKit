@@ -47,7 +47,7 @@ func _input(event: InputEvent) -> void:
 	match key.keycode:
 		KEY_ENTER, KEY_KP_ENTER:
 			get_viewport().set_input_as_handled()
-			_submit()
+			submit()
 		KEY_UP:
 			get_viewport().set_input_as_handled()
 			if _history != null:
@@ -56,6 +56,40 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			if _history != null:
 				_show(_history.browse_newer(text))
+
+
+func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+	return false # TODO one day wasted
+	return editable and typeof(data) == TYPE_STRING
+
+
+func _drop_data(at_position: Vector2, data: Variant) -> void:
+	if not editable or not data is String:
+		return
+	insert_text_at_caret(_to_single_line(data as String))
+
+
+func set_history_obj(new_history: _DCKitNS.UI.CommandHistory) -> void:
+	if _history == new_history:
+		return
+	if _history != null:
+		_history.reset_browse() # end the session on the old object too
+	_history = new_history
+	_shown = null
+	if _history != null:
+		_history.reset_browse()
+
+
+func submit() -> void:
+	var cmd := text.strip_edges()
+	_shown = null
+	clear()
+
+	if _history != null:
+		_history.push(cmd) # ignores empty, dedupes, resets browse
+
+	if not cmd.is_empty():
+		text_submitted.emit(cmd)
 
 
 # Quotes behave like brackets in a code editor, but only where that is unlikely to get in the way:
@@ -139,40 +173,6 @@ func _open_quote(before: String) -> int:
 
 func _is_word_char(c: String) -> bool:
 	return not c.is_empty() and (c == "_" or c.to_upper() != c.to_lower() or c.is_valid_int())
-
-
-func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	return false # TODO one day wasted
-	return editable and typeof(data) == TYPE_STRING
-
-
-func _drop_data(at_position: Vector2, data: Variant) -> void:
-	if not editable or not data is String:
-		return
-	insert_text_at_caret(_to_single_line(data as String))
-
-
-func set_history_obj(new_history: _DCKitNS.UI.CommandHistory) -> void:
-	if _history == new_history:
-		return
-	if _history != null:
-		_history.reset_browse() # end the session on the old object too
-	_history = new_history
-	_shown = null
-	if _history != null:
-		_history.reset_browse()
-
-
-func _submit() -> void:
-	var cmd := text.strip_edges()
-	_shown = null
-	clear()
-
-	if _history != null:
-		_history.push(cmd) # ignores empty, dedupes, resets browse
-
-	if not cmd.is_empty():
-		text_submitted.emit(cmd)
 
 
 func _show(t: String) -> void:

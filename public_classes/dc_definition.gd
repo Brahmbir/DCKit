@@ -190,7 +190,7 @@ class Param extends RefCounted:
 		return self
 
 
-	## Adds to the spec. Array / Callable → suggestions, TYPE_* → type, Dictionary → a full spec.
+	## Adds to the spec. Array / Callable(must not await) → suggestions, TYPE_* → type, Dictionary → a full spec.
 	func suggest(source: Variant) -> Param:
 		_spec = Spec.merge(_spec, Spec.normalize(source))
 		return self
