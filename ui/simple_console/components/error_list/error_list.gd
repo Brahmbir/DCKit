@@ -55,10 +55,7 @@ func _ready() -> void:
 	label.bbcode_enabled = true
 	label.meta_clicked.connect(_on_meta_clicked)
 
-	_DCKitNS.UI.mobile_layout.changed.connect(
-		func(_v):
-			_rebuild_text(),
-	)
+	_DCKitNS.UI.mobile_layout.changed.connect(_rebuild_text.unbind(1))
 	_DCKitNS.UI.mobile_layout.get_scales().font_changed.connect(_on_font_changed)
 	label.resized.connect(_update_height)
 	_on_font_changed()

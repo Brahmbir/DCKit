@@ -35,9 +35,6 @@ func _enter_tree() -> void:
 	if is_instance_valid(auto_complete):
 		auto_complete.item_accepted.connect(_on_completion_accepted)
 
-		auto_complete.opened.connect(_toggle_history)
-		auto_complete.closed.connect(_toggle_history)
-
 
 func _ready() -> void:
 	set_state(_DCKitNS.UI.State.EXECUTE, true)
@@ -63,9 +60,6 @@ func _exit_tree() -> void:
 	var auto_complete := auto_complete_comp as _AUTO_COMPLETE_BASE
 	if is_instance_valid(auto_complete):
 		auto_complete.item_accepted.disconnect(_on_completion_accepted)
-
-		auto_complete.opened.disconnect(_toggle_history)
-		auto_complete.closed.disconnect(_toggle_history)
 
 
 func set_state(s: _DCKitNS.UI.State, focus := false) -> void:
@@ -109,12 +103,6 @@ func connect_executor(executor) -> void:
 	executor_ref = weakref(executor)
 	executor.state_changed.connect(_on_executor_state_changed)
 	_on_executor_state_changed() # sync right away, so hooking in mid-run is correct
-
-
-func _toggle_history():
-	var auto_complete := auto_complete_comp as _AUTO_COMPLETE_BASE
-	if not is_instance_valid(auto_complete):
-		return
 
 
 func _on_completion_accepted(start: int, label: String, end := -1, caret := -1):

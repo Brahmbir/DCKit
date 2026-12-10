@@ -1,7 +1,6 @@
 extends "./auto_complete_base.gd"
 
 const MAX_EM_FONT := 10
-const _DETAIL_TAGS := "\\[.+?\\]"
 
 @export var toggle_shortcut: Shortcut = null
 
@@ -19,7 +18,6 @@ const _DETAIL_TAGS := "\\[.+?\\]"
 var _selected_index := 0
 var _start := 0
 var _items: Array = [] # Array[_DCKitNS.Core.AutoComplete.CompletionItem]
-var _tag_regex := RegEx.create_from_string(_DETAIL_TAGS)
 
 var _end := 0
 

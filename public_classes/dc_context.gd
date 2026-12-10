@@ -126,7 +126,7 @@ func run_raw(raw: String) -> Array:
 ## Resolves a variable exactly like $name does: live values run, a failing
 ## deferred expression is reported. With [param fallback] (an unresolved node,
 ## e.g. ctx.arg_node(1)) a missing variable resolves the fallback instead of failing,
-## the same as ${key?:fallback}.
+## the same as ${key:fallback}.
 func resolve_var(key: String, fallback: Variant = null) -> DCResult:
 	if not _var_resolver.is_valid():
 		return DCResult.fail("resolve_var is not available in this context.")

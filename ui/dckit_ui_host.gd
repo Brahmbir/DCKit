@@ -52,6 +52,8 @@ func _ready() -> void:
 
 
 func configure(config: Dictionary) -> void:
+	if not _console:
+		return
 	for key in config:
 		if not _schema.has(key):
 			push_warning("Dckit: unknown config key '%s' — skipped." % key)
@@ -64,6 +66,9 @@ func configure(config: Dictionary) -> void:
 
 func get_configure() -> Dictionary:
 	var result := { }
+	if not _console:
+		return result
+
 	for key in _schema:
 		var entry: Dictionary = _schema[key]
 		var current = entry["get"].call()

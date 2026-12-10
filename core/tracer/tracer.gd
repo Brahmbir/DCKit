@@ -100,15 +100,6 @@ class LogEntry extends RefCounted:
 	const DETAILS_LIMIT: int = 100
 	const _TAG_WIDTH: int = 5 # longest tag: ERROR
 
-	static var _bbcode: RegEx
-	static var _img: RegEx
-	static var _url_named: RegEx
-	static var _url_bare: RegEx
-	static var _table: RegEx
-	static var _cell: RegEx
-	static var _list_open: RegEx
-	static var _list_close: RegEx
-
 	var kind: String # COMMAND | SYSTEM | RESULT | LOG
 	var level: String # INFO | OK | FAIL | WARN | ERROR | HELP
 	var content: String # raw input / event message / result text / bbcode string

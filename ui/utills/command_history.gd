@@ -33,6 +33,8 @@ func _init() -> void:
 
 
 func push(cmd: String) -> void:
+	if max_size <= 0:
+		return
 	reset_browse()
 	cmd = cmd.strip_edges()
 	if cmd.is_empty():
