@@ -1,4 +1,4 @@
-## PRIVATE (stripped in release): runtime rules (check) on top of the shipped base.
+## PRIVATE (stripped in release): excluded from builds where the console is disabled
 extends "../../public_classes/helper_class/spec_base.gd"
 
 
@@ -33,6 +33,14 @@ static func check(value: Variant, spec: Dictionary) -> String:
 				else ("invalid value." if result is bool and not result else "")
 			)
 	return err
+
+
+static func coerce(v: Variant, spec: Dictionary) -> Variant:
+	return _typed(v, spec)
+
+
+static func accepts(v: Variant, choices: Dictionary) -> bool:
+	return _in_choices(v, choices)
 
 
 static func _check_array(v: Array, spec: Dictionary) -> String:

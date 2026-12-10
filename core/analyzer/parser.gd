@@ -552,6 +552,14 @@ func _parse_list(
 
 
 #region RECOVERY
+const _PAIRS := {
+	TT.LPAREN: TT.RPAREN,
+	TT.LBRACKET: TT.RBRACKET,
+	TT.LCURLY: TT.RCURLY,
+	TT.LBRACE: TT.RBRACE,
+}
+
+
 func _push(closer: int, comma: bool) -> void:
 	_closers.append(closer)
 	_comma_ok.append(comma)
@@ -628,20 +636,24 @@ func _too_deep() -> bool:
 func _skip_too_deep(from := -1) -> AstNode:
 	var start := _peek().start if from < 0 else from
 	_error("Nesting is too deep (the limit is %d levels)." % max_depth, start, 1 if from < 0 else 2)
-	var depth := 0
+	var stack: Array[int] = []
 	while _peek().type != TT.END and not _is_sep(_peek().type):
 		var ty := _peek().type
-		if ty == TT.LPAREN or ty == TT.LBRACKET or ty == TT.LCURLY or ty == TT.LBRACE:
-			depth += 1
-		elif ty == TT.RPAREN or ty == TT.RBRACKET or ty == TT.RCURLY or ty == TT.RBRACE:
-			depth -= 1
+		if _PAIRS.has(ty):
+			stack.append(_PAIRS[ty])
+		elif _PAIRS.values().has(ty):
+			if not stack.is_empty() and stack.back() == ty:
+				stack.pop_back()
+			elif _is_stop(ty):
+				break # enclosing context's closer: leave it
+			elif stack.is_empty():
+				_peek().role = Role.ERROR
+				_next()
+				break
 		_peek().role = Role.ERROR
 		_next()
-		if (
-			depth <= 0
-			and (ty == TT.RPAREN or ty == TT.RBRACKET or ty == TT.RCURLY or ty == TT.RBRACE)
-		):
-			break # the construct's own closer
+		if stack.is_empty():
+			break
 	return ErrorNode.new(start, _prev_end())
 
 

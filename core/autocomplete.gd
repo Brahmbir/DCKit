@@ -63,7 +63,7 @@ func update(result, input: String, cursor_pos: int) -> void:
 func get_completions() -> Dictionary:
 	var cur := clampi(_cursor_pos, 0, _input.length())
 	if _result == null:
-		return { start = cur, items = [] }
+		return { start = cur, end = cur, items = [] }
 
 	var scope: DCAnalysisResult.Scope = _result.scope
 	var slot_id := str(
@@ -164,6 +164,15 @@ func _locate(tokens: Array, cur: int) -> Dictionary:
 				out.start = t.start + 1
 				out.mode = Mode.STRING
 				limit = t.end - 1 if closed else t.end
+	if out.mode == Mode.NONE and t.type == TT.RBRACE:
+		var depth := 0
+		for k in i + 1:
+			if tokens[k].type == TT.QUOTE_OPEN:
+				depth += 1
+			elif tokens[k].type == TT.QUOTE_CLOSE:
+				depth -= 1
+		if depth > 0:
+			out.mode = Mode.TEMPLATE
 	out.prefix = _input.substr(out.start, cur - out.start)
 	if out.mode != Mode.NONE and limit > cur:
 		out.suffix = _input.substr(cur, limit - cur)
@@ -212,7 +221,8 @@ func _type_items(prefix: String) -> Array:
 func _variable_items(loc: Dictionary, cur: int) -> Array:
 	var braced: bool = loc.prefix.begins_with("${")
 	var rest: String = loc.prefix.substr(2 if braced else 1).lstrip(" \t")
-	var close := "}" if braced and _input.substr(cur, 1) != "}" else ""
+	var nxt := _input.substr(cur + loc.suffix.length()).lstrip(" \t").left(1)
+	var close := "}" if braced and not nxt in ["}", ":", "?"] else ""
 	var sigil := "${" if braced else "$"
 	var names := { }
 	for key in _var_store.get_keys():
@@ -567,6 +577,8 @@ func _value_insert(text: String, loc: Dictionary) -> String:
 
 func _is_bare(text: String, in_dict: bool) -> bool:
 	if text.is_empty():
+		return false
+	if text.contains("&&") or text.contains("||"):
 		return false
 	for i in text.length():
 		var c := text.unicode_at(i)

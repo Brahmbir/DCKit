@@ -353,8 +353,8 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 	elif n is Nodes.StringNode:
 		if spec.has("choices"):
 			var names: Array = spec["choices"].keys().map(str)
-			var typed := Spec._typed(n.value, spec)
-			if not Spec._in_choices(typed, spec["choices"]):
+			var typed := Spec.coerce(n.value, spec)
+			if not Spec.accepts(typed, spec["choices"]):
 				var d := _diag(
 					"Expected one of: %s." % ", ".join(PackedStringArray(names)),
 					n.start_pos,
