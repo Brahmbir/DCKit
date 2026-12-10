@@ -161,34 +161,27 @@ func _store(def: _DCKitNS.Registries.ConstructorDef) -> bool:
 			% [def.name, taken]
 		)
 		return false
-	_defs[key] = def
-
+	# Everything is checked before anything is stored: one bad alias rejects the whole type.
 	var seen := { }
 	for a in def.aliases:
 		var akey := a.to_lower()
 		var err := _alias_error(a)
+		if err == "" and akey == key:
+			err = "is just the type name in another case."
+		elif err == "" and seen.has(akey):
+			err = "is listed twice."
+		elif err == "":
+			var owner := _owner_of(akey)
+			if owner != "":
+				err = "clashes with %s." % owner
 		if err != "":
-			push_warning("ConstructorRegistry: alias '%s' for '%s' — %s" % [a, def.name, err])
-			continue
-		if akey == key:
 			push_warning(
-				"ConstructorRegistry: alias '%s' is just '%s' in another case — redundant, ignored."
-				% [a, def.name]
+				"ConstructorRegistry: type '%s' not registered — alias '%s' %s" % [def.name, a, err]
 			)
-			continue
-		if seen.has(akey):
-			push_warning(
-				"ConstructorRegistry: alias '%s' for '%s' is listed twice — duplicate ignored."
-				% [a, def.name]
-			)
-			continue
+			return false
 		seen[akey] = true
-		var owner := _owner_of(akey)
-		if owner != "":
-			push_warning(
-				"ConstructorRegistry: alias '%s' for '%s' clashes with %s — ignored."
-				% [a, def.name, owner]
-			)
-			continue
+
+	_defs[key] = def
+	for akey in seen:
 		_aliases[akey] = key
 	return true

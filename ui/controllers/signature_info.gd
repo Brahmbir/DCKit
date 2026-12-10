@@ -67,7 +67,7 @@ class TypeSignatureInfo:
 		return _sig.matches_count(index)
 
 
-class ConstructorInfo extends SignatureInfo:
+class TypeInfo extends SignatureInfo:
 	var signatures: Array[TypeSignatureInfo] = []
 	var aliases: PackedStringArray = []
 

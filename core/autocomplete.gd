@@ -103,7 +103,7 @@ func get_completions() -> Dictionary:
 				items = _param_items(scope, loc)
 				if not in_text and _slot_spec(scope).is_empty():
 					items.append_array(_type_items(loc.prefix))
-		ScopeKind.CONSTRUCTOR:
+		ScopeKind.TYPE:
 			items = _part_items(scope, loc)
 			if not in_text and _slot_spec(scope).is_empty():
 				items.append_array(_type_items(loc.prefix))

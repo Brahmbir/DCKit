@@ -29,11 +29,52 @@
 #   const DCString = preload("./t_string.gd")
 #
 #   var s : String = DCString.extract(parts[0])  # always a String, never null
-extends "./inbuilt_base.gd"
+extends "../type_engine.gd"
 
 
-# Core extraction
-# Always returns a String. Never returns null.
+static func create() -> _DCKitNS.Registries.ConstructorDef:
+	return define(
+		{
+			"name": "Str",
+			"description": "Converts a value to a [b]string[/b], or joins multiple values with spaces.\n[color=gray]Str()           →  \"\"[/color]\n[color=gray]Str(hello)      →  \"hello\"[/color]\n[color=gray]Str(hello world)  →  \"hello world\"[/color]",
+			"signatures": [
+				signature(
+					"Empty string",
+					[],
+					func():
+						return "",
+				),
+				# Several values are joined with spaces: Str(hello world) → "hello world".
+				signature(
+					"Convert to string",
+					[
+						part_custom(
+							"value",
+							"<any>",
+							"Any value — converted to its string representation.",
+							extract,
+							"any value",
+							[
+								TYPE_STRING,
+								TYPE_INT,
+								TYPE_FLOAT,
+								TYPE_BOOL,
+								TYPE_VECTOR2,
+								TYPE_VECTOR3,
+								TYPE_COLOR,
+								TYPE_RECT2,
+							],
+						),
+					],
+					func(values):
+						return " ".join(values),
+					true,
+				),
+			],
+		},
+	)
+
+
 static func extract(val: DCResult) -> String:
 	return val.text()
 
@@ -60,63 +101,4 @@ static func part_hint(
 
 	return hint
 
-
 # Constructor type definition
-static func create() -> _DCKitNS.Registries.ConstructorDef:
-	var handler := func(parts: Array) -> Variant:
-		# Zero-arg → empty string
-		if parts.is_empty():
-			return ""
-
-		# One arg → convert to string
-		if parts.size() == 1:
-			return extract(parts[0])
-
-		# Multiple args → join with space
-		# Str(hello world) would be two tokens, joining them is natural
-		var joined := ""
-		for i in parts.size():
-			if i > 0:
-				joined += " "
-			joined += extract(parts[i])
-		return joined
-
-	return _DCKitNS.Registries.ConstructorDef.new(
-		"Str",
-		handler,
-		"Converts a value to a [b]string[/b], or joins multiple values with spaces.\n"
-		+ "[color=gray]Str()           →  \"\"[/color]\n"
-		+ "[color=gray]Str(hello)      →  \"hello\"[/color]\n"
-		+ "[color=gray]Str(hello world)  →  \"hello world\"[/color]",
-		[
-			_DCKitNS.Registries.ConstructorDef.TypeSignature.new("Empty string", []),
-			_DCKitNS
-			.Registries
-			.ConstructorDef
-			.TypeSignature
-			.new(
-				"Convert to string",
-				[
-					(
-						_DCKitNS
-						.Registries
-						.ConstructorDef
-						.PartHint
-						.new("value", "<any>", "Any value — converted to its string representation.")
-						.accepts(
-							[
-								TYPE_STRING,
-								TYPE_INT,
-								TYPE_FLOAT,
-								TYPE_BOOL,
-								TYPE_VECTOR2,
-								TYPE_VECTOR3,
-								TYPE_COLOR,
-								TYPE_RECT2,
-							]
-						)
-					)
-				],
-			),
-		],
-	)

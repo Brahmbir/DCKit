@@ -167,46 +167,46 @@ class Param extends RefCounted:
 		return { } if param == null else Spec.copy(param.spec)
 
 
-	static func scalar(name := ""):
+	static func scalar(name := "") -> ScalarParam:
 		return ScalarParam.new(name)
 
 
-	static func array(item: Variant = null, name := ""):
+	static func array(item: Variant = null, name := "") -> ArrayParam:
 		return ArrayParam.new(item, name)
 
 
-	static func dictionary(fields: Dictionary = { }, name := ""):
+	static func dictionary(fields: Dictionary = { }, name := "") -> DictionaryParam:
 		return DictionaryParam.new(fields, name)
 
 
 	## An enum: a GDScript enum or { name: value } Dictionary, an Array of names, or "A,B:5,C".
-	func enum_of(source: Variant):
+	func enum_of(source: Variant) -> Param:
 		choices = Spec.choices_of(source)
 		return self
 
 
-	func describe(text: String):
+	func describe(text: String) -> Param:
 		description = text
 		return self
 
 
 	## Adds to the spec. Array / Callable → suggestions, TYPE_* → type, Dictionary → a full spec.
-	func suggest(source: Variant):
+	func suggest(source: Variant) -> Param:
 		_spec = Spec.merge(_spec, Spec.normalize(source))
 		return self
 
 
-	func required():
+	func required() -> Param:
 		is_required = true
 		return self
 
 
-	func rest():
+	func rest() -> Param:
 		is_rest = true
 		return self
 
 
-	func expect_value():
+	func expect_value() -> Param:
 		expects_value = true
 		return self
 
@@ -227,7 +227,7 @@ class ScalarParam extends Param:
 		return self
 
 
-	func limit(low: Variant = null, high: Variant = null):
+	func limit(low: Variant = null, high: Variant = null) -> ScalarParam:
 		if low != null:
 			_spec["min"] = low
 		if high != null:
@@ -235,7 +235,7 @@ class ScalarParam extends Param:
 		return self
 
 
-	func validate(fn: Callable):
+	func validate(fn: Callable) -> ScalarParam:
 		_spec["validate"] = fn
 		return self
 
@@ -247,12 +247,12 @@ class ArrayParam extends Param:
 			_spec["items"] = Spec.normalize(item)
 
 
-	func unique():
+	func unique() -> ArrayParam:
 		_spec["unique"] = true
 		return self
 
 
-	func limit(min_items: Variant = null, max_items: Variant = null):
+	func limit(min_items: Variant = null, max_items: Variant = null) -> ArrayParam:
 		if min_items != null:
 			_spec["min"] = min_items
 		if max_items != null:
@@ -260,12 +260,12 @@ class ArrayParam extends Param:
 		return self
 
 
-	func validate(fn: Callable):
+	func validate(fn: Callable) -> ArrayParam:
 		_spec["validate"] = fn
 		return self
 
 
-	func enum_of(_source: Variant):
+	func enum_of(_source: Variant) -> ArrayParam:
 		push_error("An array's enum belongs to its item: Param.array(Param.scalar().enum_of(...)).")
 		return self
 
@@ -277,7 +277,7 @@ class DictionaryParam extends Param:
 			field(key, fields[key])
 
 
-	func field(key: String, schema: Variant):
+	func field(key: String, schema: Variant) -> DictionaryParam:
 		var name := key.trim_suffix("!").trim_suffix("?")
 		if key.ends_with("!") or (schema is Param and schema.is_required):
 			name += "!"
@@ -287,11 +287,11 @@ class DictionaryParam extends Param:
 		return self
 
 
-	func open(value: Variant = null):
+	func open(value: Variant = null) -> DictionaryParam:
 		return field("*", value)
 
 
-	func limit(min_keys: Variant = null, max_keys: Variant = null):
+	func limit(min_keys: Variant = null, max_keys: Variant = null) -> DictionaryParam:
 		if min_keys != null:
 			_spec["min"] = min_keys
 		if max_keys != null:
@@ -299,12 +299,12 @@ class DictionaryParam extends Param:
 		return self
 
 
-	func validate(fn: Callable):
+	func validate(fn: Callable) -> DictionaryParam:
 		_spec["validate"] = fn
 		return self
 
 
-	func enum_of(_source: Variant):
+	func enum_of(_source: Variant) -> DictionaryParam:
 		push_error(
 			"A dictionary's enum belongs to a field: Param.dictionary({ key = Param.scalar().enum_of(...) })."
 		)

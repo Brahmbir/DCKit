@@ -28,7 +28,7 @@ func update(scope: DCAnalysisResult.Scope) -> void:
 	match o.kind:
 		DCAnalysisResult.Scope.Kind.COMMAND:
 			index = o.param_index()
-		DCAnalysisResult.Scope.Kind.CONSTRUCTOR:
+		DCAnalysisResult.Scope.Kind.TYPE:
 			index = o.part_index
 		_:
 			_clear()
@@ -73,8 +73,8 @@ func _build_info(def, kind: DCAnalysisResult.Scope.Kind) -> _DCKitNS.UI.Signatur
 				pi.is_rest = p.is_rest
 				c.params.append(pi)
 			return c
-		DCAnalysisResult.Scope.Kind.CONSTRUCTOR:
-			var k := _DCKitNS.UI.Signature.ConstructorInfo.new()
+		DCAnalysisResult.Scope.Kind.TYPE:
+			var k := _DCKitNS.UI.Signature.TypeInfo.new()
 			k.title = def.name
 			k.description = def.description
 			k.aliases = def.aliases

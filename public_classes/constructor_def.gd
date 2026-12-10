@@ -4,7 +4,7 @@
 #
 # The executor reads only `handler`.
 # The hint provider reads `description`, `signatures`, and `is_builtin`.
-# Neither field is writable after construction.
+# Nothing is writable after construction: aliases are given to _init, there is no way to add one later.
 extends RefCounted
 
 var name: String # Exact type name as registered   e.g. "Vector3"
@@ -25,30 +25,20 @@ func _init(
 	p_handler: Callable,
 	p_description: String = "",
 	p_signatures: Array = [],
+	p_aliases: PackedStringArray = [],
 	p_is_builtin: bool = false,
 ) -> void:
 	name = p_name
 	handler = p_handler
 	description = p_description
 	signatures = p_signatures
+	_aliases = p_aliases
 	is_builtin = p_is_builtin
 
 
 func _to_string() -> String:
 	return "ConstructorDef(%s)[%d sigs, builtin=%s]" \
 			% [name, signatures.size(), is_builtin]
-
-
-## Adds an alias for this type. Case-insensitive. Duplicates are kept here
-## on purpose, so the registry can warn about them.
-func alias(p_name: String) -> _DCKitNS.Registries.ConstructorDef:
-	_aliases.append(p_name)
-	return self
-
-
-func alias_many(names: PackedStringArray) -> _DCKitNS.Registries.ConstructorDef:
-	_aliases.append_array(names)
-	return self
 
 
 #region TypeSignature inner class

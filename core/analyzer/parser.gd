@@ -16,7 +16,7 @@ const CommandNode := Nodes.CommandNode
 const StringNode := Nodes.StringNode
 const TemplateNode := Nodes.TemplateNode
 const VariableNode := Nodes.VariableNode
-const ConstructorNode := Nodes.ConstructorNode
+const TypeNode := Nodes.TypeNode
 const ArrayNode := Nodes.ArrayNode
 const DictEntry := Nodes.DictEntry
 const DictNode := Nodes.DictNode
@@ -179,7 +179,7 @@ func _parse_value() -> AstNode:
 		TT.WORD:
 			var nx := _peek_next()
 			if nx.type == TT.LPAREN and nx.glued:
-				node = _parse_constructor()
+				node = _parse_type()
 			elif t.value == "null":
 				var tok := _next()
 				node = NullNode.new(tok.start, tok.end)
@@ -225,12 +225,12 @@ func _parse_nested() -> AstNode:
 	return cmd
 
 
-func _parse_constructor() -> AstNode:
+func _parse_type() -> AstNode:
 	if _too_deep():
 		return _skip_too_deep()
 	var name_t := _next()
 	var open := _next()
-	var node := ConstructorNode.new(name_t.value, name_t.start)
+	var node := TypeNode.new(name_t.value, name_t.start)
 	var err := Names.type_name_error(name_t.value)
 	if err.is_empty():
 		name_t.role = Role.CTOR_TYPE

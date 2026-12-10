@@ -75,7 +75,7 @@ func _create_view(info: Sig.SignatureInfo) -> Control:
 		"command":
 			return _build_command(info as Sig.CommandInfo)
 		"constructor":
-			return _build_constructor(info as Sig.ConstructorInfo)
+			return _build_constructor(info as Sig.TypeInfo)
 		_:
 			push_warning("InfoPanel: no view for type '%s'" % info.type)
 			return null
@@ -217,7 +217,7 @@ func _spec_text(s: Sig.SpecInfo, listing := false) -> String:
 	return "  ·  ".join(bits)
 
 
-func _build_constructor(info: Sig.ConstructorInfo) -> Control:
+func _build_constructor(info: Sig.TypeInfo) -> Control:
 	var root := _vbox(.6)
 
 	if info.description != "":

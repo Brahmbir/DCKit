@@ -16,13 +16,13 @@ var max_depth: int = _DCKitSetting.get_max_argument_depth()
 
 # Provided at init — all optional; omit to skip that category of semantic check.
 var _cmd_reg = null # CommandRegistry     — .has(name), .get_definition(name), .get_all()
-var _ctor_reg = null # ConstructorRegistry — .knows(name), .get_def(name), .get_all()
+var _type_reg = null # TypeRegistry — .knows(name), .get_def(name), .get_all()
 var _var_store = null # variable store      — .has(name), .get_keys()
 
 
-func _init(cmd_reg = null, ctor_reg = null, var_store = null) -> void:
+func _init(cmd_reg = null, type_reg = null, var_store = null) -> void:
 	_cmd_reg = cmd_reg
-	_ctor_reg = ctor_reg
+	_type_reg = type_reg
 	_var_store = var_store
 
 
@@ -109,8 +109,8 @@ func _check_node(node, out: Array) -> void:
 			_check_variable(node, out)
 		elif node is Nodes.CommandNode:
 			_check_command(node, out)
-		elif node is Nodes.ConstructorNode:
-			_check_constructor(node, out)
+		elif node is Nodes.TypeNode:
+			_check_type(node, out)
 	for child in node.children():
 		_check_node(child, out)
 
@@ -184,11 +184,11 @@ func _check_command(node: Nodes.CommandNode, out: Array) -> void:
 			_check_spec(node.args[i], p.spec, out)
 
 
-func _check_constructor(node: Nodes.ConstructorNode, out: Array) -> void:
-	if _ctor_reg == null:
+func _check_type(node: Nodes.TypeNode, out: Array) -> void:
+	if _type_reg == null:
 		return
 	var span := node.type_name.length()
-	if not _ctor_reg.knows(node.type_name):
+	if not _type_reg.knows(node.type_name):
 		var d := _diag(
 			"Unknown constructor type '%s'." % node.type_name,
 			node.type_pos,
@@ -197,7 +197,7 @@ func _check_constructor(node: Nodes.ConstructorNode, out: Array) -> void:
 		)
 		var near := _closest(
 			node.type_name,
-			_ctor_reg.get_all().map(
+			_type_reg.get_all().map(
 				func(x):
 					return x.name,
 			),
@@ -207,7 +207,7 @@ func _check_constructor(node: Nodes.ConstructorNode, out: Array) -> void:
 					.with_fix("Change to '%s'" % near, node.type_pos, node.type_pos + span, near)
 		out.append(d)
 		return
-	var def = _ctor_reg.get_def(node.type_name)
+	var def = _type_reg.get_def(node.type_name)
 	var count: int = node.parts.size()
 	if def.signatures.is_empty():
 		return
@@ -466,13 +466,13 @@ func _command_scope(cmd: Nodes.CommandNode, c: int) -> Scope:
 	return s
 
 
-func _ctor_scope(node: Nodes.ConstructorNode, c: int) -> Scope:
+func _type_scope(node: Nodes.TypeNode, c: int) -> Scope:
 	var s := Scope.new()
-	s.kind = Scope.Kind.CONSTRUCTOR
+	s.kind = Scope.Kind.TYPE
 	s.node = node
 	s.type_name = node.type_name
 	s.part_index = _slot(node.parts, c)
-	_bind_ctor(s)
+	_bind_type(s)
 	var inner := _dive(node.parts, c, s, [])
 	return inner if inner != null else s
 
@@ -532,9 +532,9 @@ func _dive(children: Array, c: int, owner: Scope, path: Array) -> Scope:
 func _enter(node, c: int, owner: Scope, path: Array) -> Scope:
 	if node is Nodes.CommandNode: # nested command
 		return _command_scope(node, c) if c > node.start_pos and _before_end(node, c) else null
-	if node is Nodes.ConstructorNode:
+	if node is Nodes.TypeNode:
 		var after_paren: bool = c > node.type_pos + node.type_name.length()
-		return _ctor_scope(node, c) if after_paren and _before_end(node, c) else null
+		return _type_scope(node, c) if after_paren and _before_end(node, c) else null
 	if node is Nodes.ArrayNode:
 		return _array_scope(node, c, owner, path) if c > node.start_pos and _before_end(node, c) else null
 	if node is Nodes.DictNode:
@@ -564,7 +564,7 @@ func _is_finished(n) -> bool:
 	if n.open:
 		return false
 	return (
-		n is Nodes.CommandNode or n is Nodes.ConstructorNode or n is Nodes.ArrayNode \
+		n is Nodes.CommandNode or n is Nodes.TypeNode or n is Nodes.ArrayNode \
 				or n is Nodes.DictNode
 		or n is Nodes.TemplateNode or (n is Nodes.VariableNode and n.braced)
 	)
@@ -577,9 +577,9 @@ func _bind_command(s: Scope) -> void:
 			s._active_ref = weakref(def)
 
 
-func _bind_ctor(s: Scope) -> void:
-	if _ctor_reg != null and not s.type_name.is_empty():
-		var def = _ctor_reg.get_def(s.type_name)
+func _bind_type(s: Scope) -> void:
+	if _type_reg != null and not s.type_name.is_empty():
+		var def = _type_reg.get_def(s.type_name)
 		if def != null:
 			s._active_ref = weakref(def)
 #endregion

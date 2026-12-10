@@ -122,7 +122,7 @@ class Scope:
 	enum Kind {
 		EMPTY,
 		COMMAND,
-		CONSTRUCTOR,
+		TYPE,
 		ARRAY_ITEM,
 		DICT_KEY,
 		DICT_VALUE,
@@ -137,7 +137,7 @@ class Scope:
 	var type_name: String = ""
 	# CONSTRUCTOR: 0-based part index
 	var part_index: int = 0
-	# ARRAY_ITEM / DICT_KEY / DICT_VALUE: the COMMAND or CONSTRUCTOR scope whose argument slot holds
+	# ARRAY_ITEM / DICT_KEY / DICT_VALUE: the COMMAND or TYPE scope whose argument slot holds
 	# the collection, and the keys (String) / indexes (int) leading from that slot to this collection.
 	var owner: Scope = null
 	var path: Array = []
@@ -203,8 +203,8 @@ class Scope:
 		match kind:
 			Kind.COMMAND:
 				return "COMMAND(name='%s' arg=%d)" % [name, arg_index]
-			Kind.CONSTRUCTOR:
-				return "CONSTRUCTOR(type='%s' part=%d)" % [type_name, part_index]
+			Kind.TYPE:
+				return "TYPE(type='%s' part=%d)" % [type_name, part_index]
 			Kind.ARRAY_ITEM:
 				return "ARRAY_ITEM(index=%d path=%s in %s)" % [index, path, owner]
 			Kind.DICT_KEY:

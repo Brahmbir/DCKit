@@ -102,7 +102,7 @@ class VariableNode extends AstNode:
 		return [] if fallback == null else [fallback]
 
 
-class ConstructorNode extends AstNode:
+class TypeNode extends AstNode:
 	var type_name: String
 	var type_pos: int
 	var parts: Array = []

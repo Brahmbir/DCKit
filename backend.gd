@@ -17,7 +17,7 @@ const UI_HOST_PRIVATE_INTERFACE = preload("./ui/dckit_host_interface.gd")
 const DCKIT_HOST = preload("./ui/dckit_ui_host.tscn")
 
 var _cmd_reg: _DCKitNS.Registries.CommandRegistry = null
-var _ctor_reg: _DCKitNS.Registries.ConstructorRegistry = null
+var _type_reg: _DCKitNS.Registries.TypeRegistry = null
 var _var_store: _DCKitNS.Core.VariableStore = null
 var _tracer: _DCKitNS.Core.Tracer = null
 
@@ -34,20 +34,20 @@ var _protected_modules: Dictionary = { } # id → bool
 
 func _init() -> void:
 	_cmd_reg = _DCKitNS.Registries.CommandRegistry.new()
-	_ctor_reg = _DCKitNS.Registries.ConstructorRegistry.new()
+	_type_reg = _DCKitNS.Registries.TypeRegistry.new()
 	_var_store = _DCKitNS.Core.VariableStore.new()
 
 	_tracer = _DCKitNS.Core.Tracer.new()
 	_tracer.open_session()
 
-	_analyzer = _DCKitNS.Analyzer.Analyzer.new(_cmd_reg, _ctor_reg, _var_store)
+	_analyzer = _DCKitNS.Analyzer.Analyzer.new(_cmd_reg, _type_reg, _var_store)
 
-	var auto = _DCKitNS.Core.AutoComplete.new(_cmd_reg, _ctor_reg, _var_store)
+	var auto = _DCKitNS.Core.AutoComplete.new(_cmd_reg, _type_reg, _var_store)
 
 	_input_feedback_controller = _DCKitNS.UI.InputFeedbackController.new(_analyzer)
 	_input_feedback_controller.set_completion_provider(auto)
 
-	_executor = _DCKitNS.Executor.Executor.new(_cmd_reg, _ctor_reg, _var_store, _analyzer, _tracer)
+	_executor = _DCKitNS.Executor.Executor.new(_cmd_reg, _type_reg, _var_store, _analyzer, _tracer)
 
 	_load_builtin_modules()
 

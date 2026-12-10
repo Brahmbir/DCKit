@@ -80,7 +80,7 @@ var _tracker := _DCKitNS.Executor.StateTracker.new()
 
 var _cmd_reg: _DCKitNS.Registries.CommandRegistry
 var _vars: _DCKitNS.Core.VariableStore
-var _ctor_reg: _DCKitNS.Registries.ConstructorRegistry
+var _type_reg: _DCKitNS.Registries.TypeRegistry
 var _analyzer: _DCKitNS.Analyzer.Analyzer
 
 var _active_ctx: DCContext = null
@@ -95,14 +95,14 @@ var _abort_requested := false
 
 func _init(
 	cmd_reg: _DCKitNS.Registries.CommandRegistry,
-	ctor_reg: _DCKitNS.Registries.ConstructorRegistry,
+	type_reg: _DCKitNS.Registries.TypeRegistry,
 	vars_store: _DCKitNS.Core.VariableStore,
 	analyzer: _DCKitNS.Analyzer.Analyzer,
 	tracer: _DCKitNS.Core.Tracer,
 ) -> void:
 	_cmd_reg = cmd_reg
 	_vars = vars_store
-	_ctor_reg = ctor_reg
+	_type_reg = type_reg
 	_analyzer = analyzer
 	logger = tracer
 
@@ -368,8 +368,8 @@ func _resolve_node(node, exec: _DCKitNS.Executor.Execution, root_ctx: DCContext)
 		return await _resolve_array(node, exec, root_ctx)
 	if node is _DCKitNS.Analyzer.Parser.DictNode:
 		return await _resolve_dict(node, exec, root_ctx)
-	if node is _DCKitNS.Analyzer.Parser.ConstructorNode:
-		return await _resolve_ctor(node, exec, root_ctx)
+	if node is _DCKitNS.Analyzer.Parser.TypeNode:
+		return await _resolve_type(node, exec, root_ctx)
 	if node is _DCKitNS.Analyzer.Parser.CommandNode:
 		# Nested arg command: runs under the same exec (same stack, same origin).
 		# abort_root is temporarily set to the calling command's context.
@@ -464,8 +464,8 @@ func _wrap_value(value) -> DCResult:
 
 
 # Parts resolved eagerly depth-first; first failure short-circuits.
-func _resolve_ctor(
-	node: _DCKitNS.Analyzer.Parser.ConstructorNode,
+func _resolve_type(
+	node: _DCKitNS.Analyzer.Parser.TypeNode,
 	exec: _DCKitNS.Executor.Execution,
 	root_ctx: DCContext,
 ) -> DCResult:
@@ -475,12 +475,12 @@ func _resolve_ctor(
 		if not r.success:
 			return DCResult.fail("Constructor '%s': %s" % [node.type_name, r.full_message()])
 		parts.append(r)
-	var ctor_result = _ctor_reg.resolve(node.type_name, parts)
-	if ctor_result is DCResult:
-		if not ctor_result.success:
-			return ctor_result
-		return DCResult.ok(ctor_result.value)
-	return DCResult.ok(ctor_result)
+	var type_result = _type_reg.resolve(node.type_name, parts)
+	if type_result is DCResult:
+		if not type_result.success:
+			return type_result
+		return DCResult.ok(type_result.value)
+	return DCResult.ok(type_result)
 
 
 # "text ${var}" — segments are rendered with DCResult.text(), the form the console prints.
