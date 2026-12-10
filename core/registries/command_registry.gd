@@ -55,9 +55,7 @@ func unregister_owner(owner_id: String) -> void:
 	if not _owners.has(owner_id):
 		return
 
-	var owned_commands: Array = _owners[owner_id]
-
-	for command_name in owned_commands:
+	for command_name in _owners[owner_id].duplicate():
 		_remove_command(command_name)
 
 	_owners.erase(owner_id)
@@ -422,7 +420,7 @@ func _remove_command(name: String) -> void:
 
 	def.clear_aliases()
 
-	for owner_id in _owners:
+	for owner_id in _owners.keys():
 		_owners[owner_id].erase(name)
 
 		if _owners[owner_id].is_empty():
