@@ -522,7 +522,7 @@ func _typed_items(type, loc: Dictionary) -> Array:
 					label,
 					CompletionItem.Kind.VALUE,
 					"float",
-					_value_insert(label, loc),
+					_value_insert(label, loc, true),
 				)
 			)
 		if in_text:
