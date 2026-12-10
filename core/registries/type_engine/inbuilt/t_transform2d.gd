@@ -16,10 +16,11 @@ extends "../type_engine.gd"
 const DCVector2 = preload("./t_vector2.gd")
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "Transform2D",
+			"returns": TYPE_TRANSFORM2D,
 			"description": "A 2D transformation matrix with rotation, scale, skew, and translation.\n[color=gray]Stores three Vector2 columns: [b]x[/b] (right), [b]y[/b] (down), [b]origin[/b] (position).[/color]",
 			"constants": {
 				"IDENTITY": Transform2D.IDENTITY,
@@ -136,15 +137,5 @@ static func extract_transform2d(val: DCResult) -> Variant:
 	return null
 
 
-static func part_hint_transform2d(
-	p_name: String,
-	p_desc: String = "",
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
-	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
-		.new(p_name, "<Transform2D>", p_desc)
-		.accepts([TYPE_TRANSFORM2D])
-	)
+static func part_hint_transform2d(p_name: String, p_desc: String = "") -> DCType.Part:
+	return (DCType.Part.new(p_name, "<Transform2D>", p_desc).accepts([TYPE_TRANSFORM2D]))

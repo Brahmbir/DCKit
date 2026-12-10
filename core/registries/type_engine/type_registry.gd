@@ -9,10 +9,10 @@
 #   • Custom registration: first-write-wins. Duplicates are silently rejected.
 #
 # The executor calls resolve(name, parts) → value.
-# The hint provider calls get_def(name) →  _DCKitNS.Registries.ConstructorDef and knows(name).
+# The hint provider calls get_def(name) →  DCType and knows(name).
 #
 # Built-in type definitions live in ./inbuilt/.
-# Each file exposes a single static func create() ->  _DCKitNS.Registries.ConstructorDef.
+# Each file exposes a single static func create() ->  DCType.
 # Add a new built-in by:
 #   1. Creating ./inbuilt/<type_name>.gd
 #   2. Adding a preload constant below
@@ -21,6 +21,7 @@
 extends RefCounted
 
 # Built-in type files
+const _Engine = preload("./type_engine.gd")
 const _TypeStr = preload("./inbuilt/t_string.gd")
 const _TypeInt = preload("./inbuilt/t_int.gd")
 const _TypeFloat = preload("./inbuilt/t_float.gd")
@@ -59,18 +60,44 @@ func _init() -> void:
 #   • name collides with a built-in type
 #   • name was already registered by a previous custom call
 #   • handler is not a valid Callable
-func register(def: _DCKitNS.Registries.ConstructorDef) -> bool:
-	if not def.handler.is_valid():
-		push_warning("ConstructorRegistry: '%s' has an invalid handler — ignored." % def.name)
+func register(def: DCType) -> bool:
+	if def.is_sealed():
+		push_warning("TypeRegistry: '%s' is already registered." % def.name)
 		return false
+	def.is_builtin = false
 	return _store(def)
+
+
+## Removes a custom type and its aliases. Built-ins cannot be removed.
+func unregister(name: String) -> bool:
+	var key := name.to_lower()
+	if not _defs.has(key):
+		push_warning("TypeRegistry: no type named '%s' (aliases cannot be unregistered)." % name)
+		return false
+	if _defs[key].is_builtin:
+		push_warning("TypeRegistry: '%s' is built in and cannot be removed." % name)
+		return false
+	for alias in _aliases.keys():
+		if _aliases[alias] == key:
+			_aliases.erase(alias)
+	_defs.erase(key)
+	return true
+
+
+func get_names() -> PackedStringArray:
+	return PackedStringArray(
+		get_all().map(
+			func(d):
+				return d.name,
+		)
+	)
 
 
 func knows(name: String) -> bool:
 	return _canonical(name) != ""
 
 
-func get_def(name: String) -> _DCKitNS.Registries.ConstructorDef:
+func get_def(name: String) -> DCType:
 	var key := _canonical(name)
 	return _defs[key] if key != "" else null
 
@@ -119,7 +146,7 @@ func _seed_builtins() -> void:
 	_add_builtin(_TypeProjection.create())
 
 
-func _add_builtin(def: _DCKitNS.Registries.ConstructorDef) -> void:
+func _add_builtin(def: DCType) -> void:
 	def.is_builtin = true
 	_store(def)
 
@@ -135,7 +162,7 @@ func _canonical(name: String) -> String:
 # Describes whatever already owns this key, "" when it is free.
 func _owner_of(key: String) -> String:
 	if _defs.has(key):
-		var d: _DCKitNS.Registries.ConstructorDef = _defs[key]
+		var d: DCType = _defs[key]
 		return "%s type '%s'" % ["built-in" if d.is_builtin else "custom", d.name]
 	if _aliases.has(key):
 		return "alias '%s' of '%s'" % [key, _defs[_aliases[key]].name]
@@ -152,12 +179,16 @@ func _alias_error(alias: String) -> String:
 	return ""
 
 
-func _store(def: _DCKitNS.Registries.ConstructorDef) -> bool:
+func _store(def: DCType) -> bool:
+	var problem := def.validate()
+	if problem != "":
+		push_warning("TypeRegistry: type '%s' not registered — %s" % [def.name, problem])
+		return false
 	var key := def.name.to_lower()
 	var taken := _owner_of(key)
 	if taken != "":
 		push_warning(
-			"ConstructorRegistry: type '%s' clashes with %s (names are case-insensitive) — ignored."
+			"TypeRegistry: type '%s' clashes with %s (names are case-insensitive) — ignored."
 			% [def.name, taken]
 		)
 		return false
@@ -176,7 +207,7 @@ func _store(def: _DCKitNS.Registries.ConstructorDef) -> bool:
 				err = "clashes with %s." % owner
 		if err != "":
 			push_warning(
-				"ConstructorRegistry: type '%s' not registered — alias '%s' %s" % [def.name, a, err]
+				"TypeRegistry: type '%s' not registered — alias '%s' %s" % [def.name, a, err]
 			)
 			return false
 		seen[akey] = true
@@ -184,4 +215,8 @@ func _store(def: _DCKitNS.Registries.ConstructorDef) -> bool:
 	_defs[key] = def
 	for akey in seen:
 		_aliases[akey] = key
+	_Engine.finalize(def, get_def)
+	if not def.handler.is_valid():
+		def.handler = _Engine.make_handler(def, get_def)
+	def.seal()
 	return true

@@ -9,10 +9,11 @@
 extends "../type_engine.gd"
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "Vector3",
+			"returns": TYPE_VECTOR3,
 			"aliases": ["vec3"],
 			"description": "A 3D vector with [b]x[/b], [b]y[/b], and [b]z[/b] float components.",
 			"constants": {
@@ -83,15 +84,5 @@ static func extract_vector3(val: DCResult) -> Variant:
 	return null
 
 
-static func part_hint_vector3(
-	p_name: String,
-	p_desc: String = "",
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
-	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
-		.new(p_name, "<Vector3>", p_desc)
-		.accepts([TYPE_VECTOR3, TYPE_VECTOR3I])
-	)
+static func part_hint_vector3(p_name: String, p_desc: String = "") -> DCType.Part:
+	return (DCType.Part.new(p_name, "<Vector3>", p_desc).accepts([TYPE_VECTOR3, TYPE_VECTOR3I]))

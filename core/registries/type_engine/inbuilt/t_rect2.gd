@@ -27,10 +27,11 @@ extends "../type_engine.gd"
 const DCVector2 = preload("./t_vector2.gd")
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "Rect2",
+			"returns": TYPE_RECT2,
 			"description": "A 2D axis-aligned rectangle defined by a [b]position[/b] and [b]size[/b] Vector2.\n[color=gray]Negative size is valid — call [b].abs()[/b] to normalise.[/color]",
 			"signatures": [
 				signature(
@@ -99,15 +100,5 @@ static func extract_rect2(val: DCResult) -> Variant:
 	return null
 
 
-static func part_hint_rect2(
-	p_name: String,
-	p_desc: String = "",
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
-	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
-		.new(p_name, "<Rect2>", p_desc)
-		.accepts([TYPE_RECT2, TYPE_RECT2I])
-	)
+static func part_hint_rect2(p_name: String, p_desc: String = "") -> DCType.Part:
+	return (DCType.Part.new(p_name, "<Rect2>", p_desc).accepts([TYPE_RECT2, TYPE_RECT2I]))

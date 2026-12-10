@@ -39,7 +39,7 @@ const NAMED_COLORS := {
 }
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	var rgb := func(r, g, b):
 		return _from_channels([r, g, b])
 	var rgba := func(r, g, b, a):
@@ -53,6 +53,7 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 	return define(
 		{
 			"name": "Color",
+			"returns": TYPE_COLOR,
 			"description": "An RGBA color. Supports named colors, hex codes, float (0.0–1.0), and 8-bit (0–255) components.\n[color=gray]Auto-detection: values > 1.0 → treated as 8-bit.[/color]",
 			"signatures": [
 				signature(
@@ -136,15 +137,5 @@ static func extract_color(val: DCResult) -> Variant:
 	return null
 
 
-static func part_hint_color(
-	p_name: String,
-	p_desc: String = "",
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
-	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
-		.new(p_name, "<Color>", p_desc)
-		.accepts([TYPE_COLOR, TYPE_STRING])
-	)
+static func part_hint_color(p_name: String, p_desc: String = "") -> DCType.Part:
+	return (DCType.Part.new(p_name, "<Color>", p_desc).accepts([TYPE_COLOR, TYPE_STRING]))

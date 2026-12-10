@@ -27,16 +27,11 @@ static func extract(val: DCResult) -> Variant:
 	return null
 
 
-static func part_hint(
-	p_name: String,
-	p_desc: String = "",
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
+static func part_hint(p_name: String, p_desc: String = "") -> DCType.Part:
 	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
+		DCType
+		.Part
 		.new(p_name, "<float>", p_desc)
-		.validate(_DCKitNS.Registries.ConstructorDef.PartHint.float_validator())
+		.validate(DCType.Part.float_validator())
 		.accepts([TYPE_FLOAT, TYPE_INT, TYPE_STRING])
 	)

@@ -24,10 +24,11 @@
 extends "../type_engine.gd"
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "Int",
+			"returns": TYPE_INT,
 			"description": "Converts a value to an [b]integer[/b].\n[color=gray]Int() → 0[/color]\n[color=gray]Floating-point values are truncated toward zero.[/color]",
 			"signatures": [
 				signature(
@@ -64,5 +65,5 @@ static func extract(val: DCResult) -> Variant:
 	return DCInt.extract(val)
 
 
-static func part_hint(p_name: String, p_desc := "") -> _DCKitNS.Registries.ConstructorDef.PartHint:
+static func part_hint(p_name: String, p_desc := "") -> DCType.Part:
 	return DCInt.part_hint(p_name, p_desc)

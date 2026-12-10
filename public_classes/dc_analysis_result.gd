@@ -148,7 +148,7 @@ class Scope:
 	var used_keys: Array = []
 	# The AST node this scope is about (CommandNode / ConstructorNode / ArrayNode / DictNode), or null.
 	var node = null
-	# → DCDefinition |  _DCKitNS.Registries.ConstructorDef | null (collections: the owner's)
+	# → DCDefinition |  DCType | null (collections: the owner's)
 	var _active_ref: WeakRef = WeakRef.new()
 
 

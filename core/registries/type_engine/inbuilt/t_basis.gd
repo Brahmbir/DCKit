@@ -16,10 +16,11 @@ const DCVector3 = preload("./t_vector3.gd")
 const DCQuaternion = preload("./t_quaternion.gd")
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "Basis",
+			"returns": TYPE_BASIS,
 			"description": "A 3×3 rotation and scale matrix.\n[color=gray]Stores three column vectors: [b]x[/b] (right), [b]y[/b] (up), [b]z[/b] (back).[/color]",
 			"constants": {
 				"IDENTITY": Basis.IDENTITY,
@@ -135,15 +136,5 @@ static func extract_basis(val: DCResult) -> Variant:
 	return null
 
 
-static func part_hint_basis(
-	p_name: String,
-	p_desc: String = "",
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
-	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
-		.new(p_name, "<Basis>", p_desc)
-		.accepts([TYPE_BASIS])
-	)
+static func part_hint_basis(p_name: String, p_desc: String = "") -> DCType.Part:
+	return (DCType.Part.new(p_name, "<Basis>", p_desc).accepts([TYPE_BASIS]))

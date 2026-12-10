@@ -18,10 +18,11 @@ const DCBasis = preload("./t_basis.gd")
 const DCProjection = preload("./t_projection.gd")
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "Transform3D",
+			"returns": TYPE_TRANSFORM3D,
 			"description": "A 3D transformation matrix with rotation, scale, and translation.\n[color=gray]Stores a [b]Basis[/b] (3×3) and a [b]Vector3 origin[/b].[/color]",
 			"constants": {
 				"IDENTITY": Transform3D.IDENTITY,
@@ -140,15 +141,10 @@ static func extract_transform3d(val: DCResult) -> Variant:
 	return null
 
 
-static func part_hint_transform3d(
-	p_name: String,
-	p_desc: String = "",
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
+static func part_hint_transform3d(p_name: String, p_desc: String = "") -> DCType.Part:
 	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
+		DCType
+		.Part
 		.new(p_name, "<Transform3D>", p_desc)
 		.accepts([TYPE_TRANSFORM3D, TYPE_PROJECTION])
 	)

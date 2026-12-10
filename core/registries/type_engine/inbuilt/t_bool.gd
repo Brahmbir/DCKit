@@ -51,16 +51,11 @@ static func extract(val: DCResult) -> Variant:
 
 
 # Part hint factory
-# Returns a  _DCKitNS.Registries.ConstructorDef.PartHint configured for a boolean slot.
-static func part_hint(
-	p_name: String,
-	p_desc: String = "",
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
+# Returns a  DCType.Part configured for a boolean slot.
+static func part_hint(p_name: String, p_desc: String = "") -> DCType.Part:
 	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
+		DCType
+		.Part
 		.new(p_name, "<bool>", p_desc)
 		.validate(_bool_validator())
 		.suggest(
@@ -73,10 +68,11 @@ static func part_hint(
 # Constructor type definition
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "Bool",
+			"returns": TYPE_BOOL,
 			"description": "Converts a value to a [b]boolean[/b].\n[color=gray]Bool()  →  false[/color]\nAccepted: [b]true[/b] / [b]false[/b], [b]yes[/b] / [b]no[/b], [b]1[/b] / [b]0[/b]",
 			"signatures": [
 				signature(

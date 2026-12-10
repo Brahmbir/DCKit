@@ -11,10 +11,11 @@ extends "../type_engine.gd"
 const DCVector3 = preload("./t_vector3.gd")
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "AABB",
+			"returns": TYPE_AABB,
 			"description": "An axis-aligned bounding box defined by a [b]position[/b] and [b]size[/b].\n[color=gray]Negative size is allowed. Use [b].abs()[/b] to normalize.[/color]",
 			"signatures": [
 				signature(
@@ -68,15 +69,5 @@ static func extract_aabb(val: DCResult) -> Variant:
 	return null
 
 
-static func part_hint_aabb(
-	p_name: String,
-	p_desc: String = "",
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
-	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
-		.new(p_name, "<AABB>", p_desc)
-		.accepts([TYPE_AABB])
-	)
+static func part_hint_aabb(p_name: String, p_desc: String = "") -> DCType.Part:
+	return (DCType.Part.new(p_name, "<AABB>", p_desc).accepts([TYPE_AABB]))

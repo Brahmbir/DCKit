@@ -32,11 +32,12 @@
 extends "../type_engine.gd"
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "Str",
-			"description": "Converts a value to a [b]string[/b], or joins multiple values with spaces.\n[color=gray]Str()           →  \"\"[/color]\n[color=gray]Str(hello)      →  \"hello\"[/color]\n[color=gray]Str(hello, world) →  \"hello world\"[/color]",
+			"returns": TYPE_STRING,
+			"description": 'Converts a value to a [b]string[/b], or joins multiple values with spaces.\n[color=gray]Str()           →  ""[/color]\n[color=gray]Str(hello)      →  "hello"[/color]\n[color=gray]Str(hello, world) →  "hello world"[/color]',
 			"signatures": [
 				signature(
 					"Empty string",
@@ -80,20 +81,15 @@ static func extract(val: DCResult) -> String:
 
 
 # Part hint factory
-# Returns a _DCKitNS.Registries.ConstructorDef.PartHint configured for a string slot.
+# Returns a DCType.Part configured for a string slot.
 # p_suggest — optional callable (prefix: String) -> Array[String] for suggestions.
 static func part_hint(
 	p_name: String,
 	p_desc: String = "",
 	p_suggest: Callable = Callable(),
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
-	var hint := (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
-		.new(p_name, "<string>", p_desc)
-		.accepts([TYPE_STRING, TYPE_INT, TYPE_FLOAT, TYPE_BOOL])
+) -> DCType.Part:
+	var hint := DCType.Part.new(p_name, "<string>", p_desc).accepts(
+		[TYPE_STRING, TYPE_INT, TYPE_FLOAT, TYPE_BOOL]
 	)
 
 	if p_suggest.is_valid():

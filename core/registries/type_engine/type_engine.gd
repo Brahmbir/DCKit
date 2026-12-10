@@ -1,13 +1,11 @@
 # type_engine.gd
-# Builds a ConstructorDef from a declarative definition. The signatures are the single source
-# of truth: the info-panel hints AND the runtime handler are both generated from them.
+# Turns a DCType definition into a working constructor. The signatures are the single source of
+# truth: the info-panel hints and the runtime handler are both generated from them.
 #
-# Definition (Dictionary):
-#   name, description, aliases, constants (NAME → value)
-#   signatures: [ signature(desc, [parts], build) ]   — tried in order within the same arity
+# Inbuilt types describe themselves with define({...}); developers use DCType's fluent API.
+# Both end up as a DCType, which the registry finalizes (fills in hints, generates the handler).
 #
-# Part kinds: part_float, part_int, part_of (another Variant type), part_const (literal constant name),
-# part_custom (own parsing). See README.md in this folder.
+# Part kinds: number, integer, of (another registered type, by name), constant, custom.
 # `build` receives the converted values and may return DCResult.fail(...) for cross-part rules.
 extends "./inbuilt/inbuilt_base.gd"
 
@@ -59,35 +57,34 @@ static func _convert(value: Variant, target: int) -> Variant:
 	return null
 
 
-#region Definition helpers
-static func part_float(p_name: String, p_desc := "") -> Dictionary:
-	return { "kind": "float", "name": p_name, "desc": p_desc }
+#region Helpers for the inbuilt type files (thin wrappers over the public DCType API)
+static func part_float(p_name: String, p_desc := "") -> DCType.Part:
+	return DCType.Part.number(p_name, p_desc)
 
 
-static func part_int(p_name: String, p_desc := "") -> Dictionary:
-	return { "kind": "int", "name": p_name, "desc": p_desc }
+static func part_int(p_name: String, p_desc := "") -> DCType.Part:
+	return DCType.Part.integer(p_name, p_desc)
 
 
-## `p_accepts` overrides the hint's accepted-type list (default: the type's conversion family; [] = none).
+## `p_accepts` overrides the hint's accepted-type list (default: the type's conversion family).
 static func part_of(
 	p_type: int,
 	p_type_name: String,
 	p_name: String,
 	p_desc := "",
 	p_accepts: Variant = null,
-) -> Dictionary:
-	return {
-		"kind": "of",
-		"type": p_type,
-		"type_name": p_type_name,
-		"name": p_name,
-		"desc": p_desc,
-		"accepts": p_accepts if p_accepts != null else accepted_types(p_type),
-	}
+) -> DCType.Part:
+	var p := DCType.Part.of(p_type_name, p_name, p_desc)
+	p.target_type = p_type
+	if p_accepts != null:
+		p.accepts(p_accepts)
+	return p
 
 
-## A part with its own parsing: `p_extract` takes the DCResult and returns the value or null.
-## `p_expected` completes "expected …" in errors; validate / suggest feed the info panel.
+static func part_const() -> DCType.Part:
+	return DCType.Part.constant()
+
+
 static func part_custom(
 	p_name: String,
 	p_type_hint: String,
@@ -98,23 +95,16 @@ static func part_custom(
 	p_validate := Callable(),
 	p_suggest: Variant = null,
 	p_why := Callable(),
-) -> Dictionary:
-	return {
-		"kind": "custom",
-		"name": p_name,
-		"type_hint": p_type_hint,
-		"desc": p_desc,
-		"extract": p_extract,
-		"expected": p_expected,
-		"accepts": p_accepts,
-		"validate": p_validate,
-		"suggest": p_suggest,
-		"why": p_why,
-	}
-
-
-static func part_const() -> Dictionary:
-	return { "kind": "const", "name": "name" }
+) -> DCType.Part:
+	var p := DCType.Part.custom(p_name, p_type_hint, p_desc, p_extract, p_expected)
+	p.accepts(p_accepts)
+	if p_validate.is_valid():
+		p.validate(p_validate)
+	if p_suggest != null:
+		p.suggest(p_suggest)
+	if p_why.is_valid():
+		p.explain_with(p_why)
+	return p
 
 
 ## `p_variadic`: the last part repeats; `p_build` then receives ONE Array holding every value.
@@ -128,101 +118,126 @@ static func signature(
 #endregion
 
 
-static func define(def: Dictionary) -> _DCKitNS.Registries.ConstructorDef:
-	var type_name: String = def.name
-	var consts: Dictionary = def.get("constants", { })
-	var const_names: Array = consts.keys()
-	const_names.sort()
-	var sigs: Array = []
-	var hints: Array = []
-	for s: Dictionary in def.signatures:
-		var hint_parts: Array = []
-		for p: Dictionary in s.parts:
-			hint_parts.append(_hint(p, const_names))
-		var hint := _DCKitNS.Registries.ConstructorDef.TypeSignature.new(s.desc, hint_parts)
-		hints.append(hint)
-		sigs.append(
-			{
-				"parts": s.parts,
-				"build": s.build,
-				"variadic": s.get("variadic", false),
-				"hint": hint,
-			}
-		)
-
-	var handler := func(parts: Array) -> Variant:
-		return _run(type_name, sigs, consts, parts)
-
-	return _DCKitNS.Registries.ConstructorDef.new(
-		type_name,
-		handler,
+## Builds the DCType for an inbuilt type from its definition Dictionary.
+static func define(def: Dictionary) -> DCType:
+	var t := DCType.new(
+		def.name,
 		def.get("description", ""),
-		hints,
 		PackedStringArray(def.get("aliases", [])),
 	)
+	t.returns(def.returns)
+	var consts: Dictionary = def.get("constants", { })
+	for key in consts:
+		t.constant(key, consts[key])
+	for s: Dictionary in def.signatures:
+		if s.get("variadic", false):
+			t.variadic_signature(s.desc, s.parts, s.build)
+		else:
+			t.signature(s.desc, s.parts, s.build)
+	return t
 
 
-static func _hint(
-	part: Dictionary,
-	const_names: Array,
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
-	match part.kind:
-		"float":
-			return DCFloat.part_hint(part.name, part.desc)
-		"int":
-			return DCInt.part_hint(part.name, part.desc)
+#region Registration (called by the registry)
+## Fills in hints and parsing for parts the author only named (number, integer, constant, of).
+static func finalize(def: DCType, resolver: Callable) -> void:
+	var names: Array = def.constants.keys()
+	names.sort()
+	for s: DCType.Signature in def.signatures:
+		for p: DCType.Part in s.parts:
+			_finalize_part(p, names, resolver)
+
+
+## The constructor function for a type without a raw handler.
+static func make_handler(def: DCType, resolver: Callable) -> Callable:
+	var type_name := def.name
+	var sigs := def.signatures
+	var consts := def.constants
+	return func(parts: Array) -> Variant:
+		return _run(type_name, sigs, consts, parts, resolver)
+
+
+static func _finalize_part(p: DCType.Part, const_names: Array, resolver: Callable) -> void:
+	match p.kind:
+		"number":
+			_copy_hint(p, DCFloat.part_hint(p.name, p.description))
+		"integer":
+			_copy_hint(p, DCInt.part_hint(p.name, p.description))
+		"constant":
+			_copy_hint(p, const_part(const_names))
 		"of":
-			return (
-				_DCKitNS
-				.Registries
-				.ConstructorDef
-				.PartHint
-				.new(part.name, "<%s>" % part.type_name, part.desc)
-				.accepts(part.accepts)
-			)
-		"custom":
-			var hint := (
-				_DCKitNS
-				.Registries
-				.ConstructorDef
-				.PartHint
-				.new(part.name, part.type_hint, part.desc)
-				.accepts(part.accepts)
-			)
-			if part.validate.is_valid():
-				hint.validate(part.validate)
-			if part.suggest != null:
-				hint.suggest(part.suggest)
-			return hint
-	return const_part(const_names)
+			if not p.accepts_set:
+				var target := _target_of(p, resolver)
+				p.accepted_types = accepted_types(target) if target >= 0 else []
 
 
-static func _extract(part: Dictionary, val: DCResult, consts: Dictionary) -> Variant:
+static func _copy_hint(p: DCType.Part, h: DCType.Part) -> void:
+	p.type_hint = h.type_hint
+	if p.description.is_empty():
+		p.description = h.description
+	p.validator = h.validator
+	p.accepted_types = h.accepted_types
+	p.spec = h.spec
+
+
+## The Variant type a part of kind "of" converts to; -1 when the named type is unknown.
+static func _target_of(part: DCType.Part, resolver: Callable) -> int:
+	if part.target_type >= 0:
+		return part.target_type
+	if not resolver.is_valid():
+		return -1
+	var named = resolver.call(part.type_name)
+	return named.return_type if named != null else -1
+#endregion
+
+
+#region Running a type
+static func _extract(
+	part: DCType.Part,
+	val: DCResult,
+	consts: Dictionary,
+	resolver: Callable,
+) -> Variant:
 	match part.kind:
-		"float":
+		"number":
 			return DCFloat.extract(val)
-		"int":
+		"integer":
 			return DCInt.extract(val)
 		"custom":
 			return part.extract.call(val)
 		"of":
-			return coerce(val.value, part.type)
-		"const":
+			var target := _target_of(part, resolver)
+			if target < 0:
+				return null
+			var converted = coerce(val.value, target)
+			# Typed text such as Later(1): numbers are read the way the Float and Int types read them.
+			if converted == null and val.value is String:
+				if target == TYPE_FLOAT:
+					return DCFloat.extract(val)
+				if target == TYPE_INT:
+					return DCInt.extract(val)
+			return converted
+		"constant":
 			# A constant name must be typed by the user, not produced by another node.
 			if val.literal:
 				return consts.get(str(val.value).to_upper().strip_edges())
 	return null
 
 
-static func _run(type_name: String, sigs: Array, consts: Dictionary, parts: Array) -> Variant:
+static func _run(
+	type_name: String,
+	sigs: Array,
+	consts: Dictionary,
+	parts: Array,
+	resolver: Callable,
+) -> Variant:
 	var candidates: Array = []
-	for s: Dictionary in sigs:
+	for s: DCType.Signature in sigs:
 		if s.parts.size() == parts.size() or (s.variadic and parts.size() >= s.parts.size()):
 			candidates.append(s)
 
 	if candidates.is_empty():
 		var arities: Array = []
-		for s: Dictionary in sigs:
+		for s: DCType.Signature in sigs:
 			if not arities.has(s.parts.size()):
 				arities.append(s.parts.size())
 		arities.sort()
@@ -231,14 +246,14 @@ static func _run(type_name: String, sigs: Array, consts: Dictionary, parts: Arra
 		)
 
 	var first_failure := ""
-	for s: Dictionary in candidates:
+	for s: DCType.Signature in candidates:
 		var values: Array = []
 		var failure := ""
 		for i in parts.size():
-			var part: Dictionary = s.parts[mini(i, s.parts.size() - 1)]
-			var v = _extract(part, parts[i], consts)
+			var part: DCType.Part = s.parts[mini(i, s.parts.size() - 1)]
+			var v = _extract(part, parts[i], consts, resolver)
 			if v == null:
-				failure = _part_error(type_name, part, parts[i], consts)
+				failure = _part_error(type_name, part, parts[i], consts, resolver)
 				break
 			values.append(v)
 		if failure.is_empty():
@@ -250,8 +265,8 @@ static func _run(type_name: String, sigs: Array, consts: Dictionary, parts: Arra
 		return DCResult.fail(first_failure)
 
 	var usages: Array = []
-	for s: Dictionary in candidates:
-		usages.append(s.hint.usage(type_name))
+	for s: DCType.Signature in candidates:
+		usages.append(s.usage(type_name))
 	var got: Array = []
 	for p in parts:
 		got.append(val_label(p))
@@ -263,15 +278,20 @@ static func _run(type_name: String, sigs: Array, consts: Dictionary, parts: Arra
 
 static func _part_error(
 	type_name: String,
-	part: Dictionary,
+	part: DCType.Part,
 	val: DCResult,
 	consts: Dictionary,
+	resolver: Callable,
 ) -> String:
 	var expected := ""
 	match part.kind:
-		"float", "int":
+		"number", "integer":
 			expected = "a number"
 		"of":
+			if _target_of(part, resolver) < 0:
+				var known: bool = resolver.is_valid() and resolver.call(part.type_name) != null
+				var why := "declares no return type" if known else "is not registered"
+				return "%s part '%s': type '%s' %s." % [type_name, part.name, part.type_name, why]
 			expected = "a %s" % part.type_name
 		"custom":
 			expected = part.expected
@@ -302,3 +322,4 @@ static func _join_or(items: Array) -> String:
 	if texts.size() == 2:
 		return "%s or %s" % texts
 	return "%s, or %s" % [", ".join(texts.slice(0, -1)), texts[-1]]
+#endregion

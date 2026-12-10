@@ -28,10 +28,11 @@ extends "../type_engine.gd"
 const DCVector3 = preload("./t_vector3.gd")
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "Plane",
+			"returns": TYPE_PLANE,
 			"description": "An infinite plane defined by a [b]normal[/b] and a distance [b]d[/b].\n[color=gray]Points on the plane satisfy: [b]normal · P = d[/b]. Normal is automatically normalised.[/color]",
 			"constants": {
 				"PLANE_XY": Plane(Vector3(0, 0, 1), 0),
@@ -149,15 +150,5 @@ static func extract_plane(val: DCResult) -> Variant:
 	return null
 
 
-static func part_hint_plane(
-	p_name: String,
-	p_desc: String = "",
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
-	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
-		.new(p_name, "<Plane>", p_desc)
-		.accepts([TYPE_PLANE])
-	)
+static func part_hint_plane(p_name: String, p_desc: String = "") -> DCType.Part:
+	return (DCType.Part.new(p_name, "<Plane>", p_desc).accepts([TYPE_PLANE]))

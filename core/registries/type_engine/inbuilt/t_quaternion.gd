@@ -32,10 +32,11 @@ const DCVector3 = preload("./t_vector3.gd")
 const DCBasis = preload("./t_basis.gd")
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "Quaternion",
+			"returns": TYPE_QUATERNION,
 			"description": "A unit quaternion representing a 3D rotation.\n[color=gray]Components must form a unit quaternion: [b]x² + y² + z² + w² = 1[/b].[/color]",
 			"constants": { "IDENTITY": Quaternion.IDENTITY },
 			"signatures": [
@@ -129,18 +130,8 @@ static func extract_quaternion(val: DCResult) -> Variant:
 	return null
 
 
-static func part_hint_quaternion(
-	p_name: String,
-	p_desc: String = "",
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
-	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
-		.new(p_name, "<Quaternion>", p_desc)
-		.accepts([TYPE_QUATERNION, TYPE_BASIS])
-	)
+static func part_hint_quaternion(p_name: String, p_desc: String = "") -> DCType.Part:
+	return (DCType.Part.new(p_name, "<Quaternion>", p_desc).accepts([TYPE_QUATERNION, TYPE_BASIS]))
 
 
 # A non-unit quaternion is constructable but almost certainly a mistake: warn, do not fail.

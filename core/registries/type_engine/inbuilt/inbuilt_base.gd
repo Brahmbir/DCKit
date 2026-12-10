@@ -15,23 +15,19 @@ static func val_label(result: DCResult) -> String:
 
 # Signature helpers
 # Zero-argument signature shared by almost every built-in type.
-static func sig_zero(
-	desc := "Zero / identity value"
-) -> _DCKitNS.Registries.ConstructorDef.TypeSignature:
-	return _DCKitNS.Registries.ConstructorDef.TypeSignature.new(desc, [])
+static func sig_zero(desc := "Zero / identity value") -> DCType.Signature:
+	return DCType.Signature.new(desc, [])
 
 
 # Part hint helpers
 # Named-constant slot — suggestor returns const_names, validator rejects unknowns.
 # Case-insensitive. Skips variable references ($...).
-static func const_part(const_names: Array) -> _DCKitNS.Registries.ConstructorDef.PartHint:
+static func const_part(const_names: Array) -> DCType.Part:
 	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
+		DCType
+		.Part
 		.new("name", "<const>", "One of: " + ", ".join(const_names))
-		.validate(_DCKitNS.Registries.ConstructorDef.PartHint.enum_validator(const_names))
+		.validate(DCType.Part.enum_validator(const_names))
 		.suggest(
 			func() -> Array:
 				return const_names,

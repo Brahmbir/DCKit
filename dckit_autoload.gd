@@ -124,6 +124,27 @@ func unregister(p_name: String) -> bool:
 #endregion
 
 
+#region method to manage constructor types
+## Registers a custom constructor type (see DCType). All or nothing: any clash with a built-in
+## or earlier type, in the name or an alias, warns and returns false. Registered types are sealed.
+func register_type(type: DCType) -> bool:
+	return false if _guard() else _backend.register_type(type)
+
+
+## Removes a custom type and its aliases. Built-in types cannot be removed.
+func unregister_type(p_name: String) -> bool:
+	return false if _guard() else _backend.unregister_type(p_name)
+
+
+func get_type(p_name: String) -> DCType:
+	return null if _guard() else _backend.get_type(p_name)
+
+
+func get_type_names() -> PackedStringArray:
+	return PackedStringArray() if _guard() else _backend.get_type_names()
+#endregion
+
+
 #region method to manage module
 func register_module(module: DCModule) -> bool:
 	if _guard():

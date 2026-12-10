@@ -106,6 +106,27 @@ func unregister(p_name: String) -> bool:
 #endregion
 
 
+#region method to manage constructor types
+func register_type(type: DCType) -> bool:
+	if not type:
+		push_warning("Type is null")
+		return false
+	return _type_reg.register(type)
+
+
+func unregister_type(p_name: String) -> bool:
+	return _type_reg.unregister(p_name)
+
+
+func get_type(p_name: String) -> DCType:
+	return _type_reg.get_def(p_name)
+
+
+func get_type_names() -> PackedStringArray:
+	return _type_reg.get_names()
+#endregion
+
+
 #region method to manage module
 func register_module(module: DCModule) -> bool:
 	return _register_module(module, false)

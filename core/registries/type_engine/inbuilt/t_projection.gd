@@ -16,10 +16,11 @@ const DCVector4 = preload("./t_vector4.gd")
 const DCTransform3D = preload("./t_transform3d.gd")
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "Projection",
+			"returns": TYPE_PROJECTION,
 			"description": "A 4×4 projection matrix — used for camera perspective and orthogonal projections.\n[color=gray]Stores four column vectors: [b]x[/b], [b]y[/b], [b]z[/b], [b]w[/b].[/color]",
 			"constants": { "IDENTITY": Projection.IDENTITY, "ZERO": Projection.ZERO },
 			"signatures": [
@@ -112,15 +113,7 @@ static func extract_projection(val: DCResult) -> Variant:
 	return null
 
 
-static func part_hint_projection(
-	p_name: String,
-	p_desc: String = "",
-) -> _DCKitNS.Registries.ConstructorDef.PartHint:
+static func part_hint_projection(p_name: String, p_desc: String = "") -> DCType.Part:
 	return (
-		_DCKitNS
-		.Registries
-		.ConstructorDef
-		.PartHint
-		.new(p_name, "<Projection>", p_desc)
-		.accepts([TYPE_PROJECTION, TYPE_TRANSFORM3D])
+		DCType.Part.new(p_name, "<Projection>", p_desc).accepts([TYPE_PROJECTION, TYPE_TRANSFORM3D])
 	)

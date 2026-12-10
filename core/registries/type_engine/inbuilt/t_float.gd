@@ -30,10 +30,11 @@
 extends "../type_engine.gd"
 
 
-static func create() -> _DCKitNS.Registries.ConstructorDef:
+static func create() -> DCType:
 	return define(
 		{
 			"name": "Float",
+			"returns": TYPE_FLOAT,
 			"description": "Converts a value to a [b]float[/b].\n[color=gray]Float()  →  0.0[/color]",
 			"constants": _DCKitNS.Registries.Spec.FLOAT_CONSTS,
 			"signatures": [
@@ -59,7 +60,7 @@ static func create() -> _DCKitNS.Registries.ConstructorDef:
 							DCFloat.extract,
 							"a number",
 							[TYPE_FLOAT, TYPE_INT, TYPE_STRING],
-							_DCKitNS.Registries.ConstructorDef.PartHint.float_validator(),
+							DCType.Part.float_validator(),
 						),
 					],
 					func(f):
@@ -74,5 +75,5 @@ static func extract(val: DCResult) -> Variant:
 	return DCFloat.extract(val)
 
 
-static func part_hint(p_name: String, p_desc := "") -> _DCKitNS.Registries.ConstructorDef.PartHint:
+static func part_hint(p_name: String, p_desc := "") -> DCType.Part:
 	return DCFloat.part_hint(p_name, p_desc)
