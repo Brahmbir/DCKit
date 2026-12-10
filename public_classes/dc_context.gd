@@ -197,11 +197,10 @@ class _SignalRace extends RefCounted:
 	## Waits for whichever signal fires first.
 	## Returns 0 if first_signal wins, 1 if second_signal wins.
 	func wait(first_signal: Signal, second_signal: Signal) -> int:
-		var on_first := func() -> void:
-			_resolve(0)
-
-		var on_second := func() -> void:
-			_resolve(1)
+		var on_first := (func() -> void:
+			_resolve(0)).unbind(_arity(first_signal))
+		var on_second := (func() -> void:
+			_resolve(1)).unbind(_arity(second_signal))
 
 		first_signal.connect(on_first, CONNECT_ONE_SHOT)
 		second_signal.connect(on_second, CONNECT_ONE_SHOT)
@@ -223,3 +222,13 @@ class _SignalRace extends RefCounted:
 
 		_resolved = true
 		completed.emit(winner)
+
+
+	static func _arity(sig: Signal) -> int:
+		var obj := sig.get_object()
+		if obj == null:
+			return 0
+		for s in obj.get_signal_list():
+			if s.name == sig.get_name():
+				return s.args.size()
+		return 0
