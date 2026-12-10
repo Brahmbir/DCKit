@@ -107,7 +107,7 @@ func log_text() -> String:
 		return message
 	if has_value and value == null:
 		return NULL_TEXT
-	return text()
+	return text().replace("[", "[lb]")
 
 
 ## Executor only. First stamp wins, so a failure bubbling up through outer commands keeps its origin.

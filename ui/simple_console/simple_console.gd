@@ -125,10 +125,11 @@ func connect_feedback_controller(controller: _DCKitNS.UI.InputFeedbackController
 	_set_panel_active(info_component, controller.signature_help_enabled)
 	_set_panel_active(error_component, controller.diagnostics_enabled)
 
-	controller.diagnostics_view.diagnostics_changed.connect(_on_diagnostics_changed)
-	controller.signature_help_view.definition_changed.connect(_on_definition_changed)
-	controller.signature_help_view.active_changed.connect(_on_active_changed)
-	controller.signature_help_view.focus_changed.connect(_on_focus_changed)
+	_link(controller.diagnostics_view.diagnostics_changed, _on_diagnostics_changed)
+
+	_link(controller.signature_help_view.definition_changed, _on_definition_changed)
+	_link(controller.signature_help_view.active_changed, _on_active_changed)
+	_link(controller.signature_help_view.focus_changed, _on_focus_changed)
 
 	input_component.connect_autocomplete_obj(controller.completion_provider)
 
@@ -137,12 +138,17 @@ func connect_feedback_controller(controller: _DCKitNS.UI.InputFeedbackController
 
 	var highlighter: HighlighterBase = input_component.get_input_node().syntax_highlighter as HighlighterBase
 	if highlighter != null:
-		controller.analysis_changed.connect(highlighter.set_analysis)
+		_link(controller.analysis_changed, highlighter.set_analysis)
 
 	if error_component:
-		error_component.action_requested.connect(_apply_fix.bind(controller))
+		_link(error_component.action_requested, _apply_fix.bind(controller))
 
 	controller.handle_text_changed("", 0)
+
+
+func _link(sig: Signal, fn: Callable) -> void:
+	if not sig.is_connected(fn):
+		sig.connect(fn)
 
 
 # Applies one quick fix to the input as a single undo step. Stale fixes (text changed since the
