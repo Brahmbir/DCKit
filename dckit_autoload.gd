@@ -63,7 +63,7 @@ func has_backend() -> bool:
 #region Public API for command execution
 func analyze(input: String, cursor_pos: int = -1) -> DCAnalysisResult:
 	if _guard():
-		return null
+		return DCAnalysisResult.new()
 	return _backend.analyze(input, cursor_pos)
 
 
