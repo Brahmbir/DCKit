@@ -33,6 +33,8 @@ func connect_logger(logger: _DCKitNS.Core.Tracer) -> void:
 	# same logger doesn't spam it.
 	if logger and logger != previous:
 		logger.simple_print(_hint)
+		for e in logger.get_entries():
+			_append_entry(e)
 
 
 func _get_logger() -> _DCKitNS.Core.Tracer:

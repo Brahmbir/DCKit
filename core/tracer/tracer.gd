@@ -5,6 +5,8 @@ signal cleared
 
 const LogFileWriter := preload("./log_file_writer.gd")
 
+const BUFFER_LIMIT := 50
+
 # Higher = more severe. HELP counts as INFO.
 const _SEVERITY: Dictionary = {
 	"OK": _DCKitSetting.LoggerPrintThreshold.OK,
@@ -18,6 +20,7 @@ const _SEVERITY: Dictionary = {
 var print_threshold: String = _DCKitSetting.LoggerPrintThreshold.find_key(
 	_DCKitSetting.get_logging_print_threshold()
 )
+var _buffer: Array[LogEntry] = []
 
 var _file_writer := LogFileWriter.new()
 
@@ -28,6 +31,10 @@ func _init() -> void:
 		_DCKitSetting.get_logging_max_session_files(),
 		_DCKitSetting.get_logging_enabled(),
 	)
+
+
+func get_entries() -> Array[LogEntry]:
+	return _buffer.duplicate()
 
 
 func open_session() -> void:
@@ -69,12 +76,18 @@ func help(msg: String, details: String = "") -> void:
 
 
 func clear() -> void:
+	_buffer.clear()
 	cleared.emit()
 
 
 func _add(kind: String, level: String, body: String, details: String = "") -> void:
 	var entry := LogEntry.new(kind, level, body, details)
 	var line := entry.format_line()
+
+	if not level.is_empty(): # live-only prints (the hint) are never replayed
+		if _buffer.size() >= BUFFER_LIMIT:
+			_buffer.pop_front()
+		_buffer.append(entry)
 
 	# HELP is contextual output for the user, not a log event: skip the file.
 	if level != "HELP":
