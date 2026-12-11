@@ -9,9 +9,9 @@ const BUFFER_LIMIT := 50
 
 # Higher = more severe. HELP counts as INFO.
 const _SEVERITY: Dictionary = {
+	"HELP": _DCKitSetting.LoggerPrintThreshold.HELP,
 	"OK": _DCKitSetting.LoggerPrintThreshold.OK,
 	"INFO": _DCKitSetting.LoggerPrintThreshold.INFO,
-	"HELP": _DCKitSetting.LoggerPrintThreshold.INFO,
 	"WARN": _DCKitSetting.LoggerPrintThreshold.WARN,
 	"FAIL": _DCKitSetting.LoggerPrintThreshold.FAIL,
 	"ERROR": _DCKitSetting.LoggerPrintThreshold.ERROR,

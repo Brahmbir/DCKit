@@ -6,8 +6,8 @@ enum LoggerPrintThreshold {
 	OK = 1,
 	INFO = 2,
 	WARN = 3,
-	ERROR = 4,
-	FAIL = 5,
+	FAIL = 4,
+	ERROR = 5,
 }
 
 enum ConsoleMode {
