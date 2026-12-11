@@ -49,14 +49,19 @@ var _tween: Tween
 @onready var margin := $MarginContainer
 
 
+func _enter_tree() -> void:
+	var ml := _DCKitNS.UI.mobile_layout
+	if not ml.changed.is_connected(_on_layout_changed):
+		ml.changed.connect(_on_layout_changed)
+	if not ml.get_scales().font_changed.is_connected(_on_font_changed):
+		ml.get_scales().font_changed.connect(_on_font_changed)
+
+
 func _ready() -> void:
 	clip_contents = true
 
 	label.bbcode_enabled = true
 	label.meta_clicked.connect(_on_meta_clicked)
-
-	_DCKitNS.UI.mobile_layout.changed.connect(_rebuild_text.unbind(1))
-	_DCKitNS.UI.mobile_layout.get_scales().font_changed.connect(_on_font_changed)
 	label.resized.connect(_update_height)
 	_on_font_changed()
 
@@ -64,6 +69,14 @@ func _ready() -> void:
 	modulate.a = 0.0
 	custom_minimum_size.y = 0.0
 	_apply(_pending_expanded)
+
+
+func _exit_tree() -> void:
+	var ml := _DCKitNS.UI.mobile_layout
+	if ml.changed.is_connected(_on_layout_changed):
+		ml.changed.disconnect(_on_layout_changed)
+	if ml.get_scales().font_changed.is_connected(_on_font_changed):
+		ml.get_scales().font_changed.disconnect(_on_font_changed)
 
 
 func show_diagnostic(diags: Array) -> void:
@@ -96,6 +109,10 @@ func has_action_title(actions: Array, title: String) -> bool:
 		func(a):
 			return a.get("title", "") == title,
 	)
+
+
+func _on_layout_changed(_a = null) -> void:
+	_rebuild_text()
 
 
 func _on_font_changed(_v: float = 0.0) -> void:

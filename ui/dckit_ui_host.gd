@@ -123,11 +123,15 @@ func set_edge(new_edge: _DCKitSetting.WindowEdge) -> void:
 	if new_edge == _edge:
 		return
 	_edge = new_edge
-	if _mode == _DCKitSetting.ConsoleMode.DOCK:
-		_apply()
-	else:
-		# Edge is kept for later, but nothing visible changes.
-		placement_changed.emit(_mode, _edge)
+	if _mode != _DCKitSetting.ConsoleMode.DOCK:
+		placement_changed.emit(_mode, _edge) # kept for later, nothing visible changes
+		return
+	var refocus := _console != null and _open
+	if refocus:
+		_console.release_focus_on_input()
+	_apply()
+	if refocus:
+		_console.grab_focus_on_input()
 
 
 func toggle_mode() -> void:
