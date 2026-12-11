@@ -5,9 +5,9 @@ signal cleared
 
 const LogFileWriter := preload("./log_file_writer.gd")
 
-const BUFFER_LIMIT := 50
+const BUFFER_LIMIT := 170
 
-# Higher = more severe. HELP counts as INFO.
+# Higher = more severe.
 const _SEVERITY: Dictionary = {
 	"HELP": _DCKitSetting.LoggerPrintThreshold.HELP,
 	"OK": _DCKitSetting.LoggerPrintThreshold.OK,
