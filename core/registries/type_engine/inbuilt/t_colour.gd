@@ -1,6 +1,6 @@
 # t_colour.gd
-# Built-in Color constructor definition.
-# Accessed via ConstructorRegistry; no class_name.
+# Built-in Color type definition.
+# Accessed via TypeRegistry; no class_name.
 #
 # Supported forms:
 # Color() → opaque black
@@ -50,39 +50,35 @@ static func create() -> DCType:
 		part_float("b", "Blue channel — 0.0–1.0 (float) or 0–255 (integer). Auto-detected."),
 		part_float("a", "Alpha channel — 0.0–1.0 (float) or 0–255 (integer). Auto-detected."),
 	]
-	return define(
-		{
-			"name": "Color",
-			"returns": TYPE_COLOR,
-			"description": "An RGBA color. Supports named colors, hex codes, float (0.0–1.0), and 8-bit (0–255) components.\n[color=gray]Auto-detection: values > 1.0 → treated as 8-bit.[/color]",
-			"signatures": [
-				signature(
-					"Opaque black — Color(0, 0, 0, 1)",
-					[],
-					func():
-						return Color.BLACK,
+	return (
+		DCType
+		.new("Color", "An RGBA color. Supports named colors, hex codes, float (0.0–1.0), and 8-bit (0–255) components.\n[color=gray]Auto-detection: values > 1.0 → treated as 8-bit.[/color]")
+		.returns(TYPE_COLOR)
+		.signature(
+			"Opaque black — Color(0, 0, 0, 1)",
+			[],
+			func():
+				return Color.BLACK,
+		)
+		.signature(
+			"Named color or HTML hex",
+			[
+				part_custom(
+					"name",
+					"<string>",
+					"CSS color name (e.g. [b]red[/b]) or HTML hex (e.g. [b]\"#ff4400\"[/b], [b]\"#f40\"[/b])",
+					_extract_name,
+					"a color name, HTML hex string, or existing Color",
+					[TYPE_STRING, TYPE_COLOR],
 				),
-				signature(
-					"Named color or HTML hex",
-					[
-						part_custom(
-							"name",
-							"<string>",
-							"CSS color name (e.g. [b]red[/b]) or HTML hex (e.g. [b]\"#ff4400\"[/b], [b]\"#f40\"[/b])",
-							_extract_name,
-							"a color name, HTML hex string, or existing Color",
-							[TYPE_STRING, TYPE_COLOR],
-						),
-					],
-					func(c):
-						return c,
-				),
-				signature("RGB — float 0.0–1.0", chan.slice(0, 3), rgb),
-				signature("RGBA — float 0.0–1.0", chan, rgba),
-				signature("RGB — 8-bit 0–255", chan.slice(0, 3), rgb),
-				signature("RGBA — 8-bit 0–255", chan, rgba),
 			],
-		},
+			func(c):
+				return c,
+		)
+		.signature("RGB — float 0.0–1.0", chan.slice(0, 3), rgb)
+		.signature("RGBA — float 0.0–1.0", chan, rgba)
+		.signature("RGB — 8-bit 0–255", chan.slice(0, 3), rgb)
+		.signature("RGBA — 8-bit 0–255", chan, rgba)
 	)
 
 
@@ -124,18 +120,3 @@ static func _from_channels(values: Array) -> Variant:
 	var scale := 255.0 if eight_bit else 1.0
 	var a: float = values[3] / scale if values.size() == 4 else 1.0
 	return Color(values[0] / scale, values[1] / scale, values[2] / scale, a)
-
-
-static func extract_color(val: DCResult) -> Variant:
-	var r := val.value
-	if r is Color:
-		return r
-	if r is String:
-		var s := (r as String).strip_edges()
-		if Color.html_is_valid(s):
-			return Color.html(s)
-	return null
-
-
-static func part_hint_color(p_name: String, p_desc: String = "") -> DCType.Part:
-	return (DCType.Part.new(p_name, "<Color>", p_desc).accepts([TYPE_COLOR, TYPE_STRING]))

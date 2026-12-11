@@ -1,5 +1,5 @@
 # dc_type.gd
-# A constructor type such as Vector2(1, 2): its name, calling forms and constants.
+# A type such as Vector2(1, 2): its name, calling forms and constants.
 # Analogous to DCDefinition for commands. Public, fluent, data only.
 #
 #   var t := DCType.new("Meters", "A distance in meters.", ["m"])   # aliases only here
@@ -42,7 +42,7 @@ func _init(
 
 
 #region Fluent builders (until the type is registered)
-## The Variant type this constructor produces, e.g. TYPE_VECTOR2. Required.
+## The Variant type this type produces, e.g. TYPE_VECTOR2. Required.
 func returns(p_type: int) -> DCType:
 	if _check_open("returns"):
 		return_type = p_type
@@ -53,6 +53,14 @@ func returns(p_type: int) -> DCType:
 func constant(p_name: String, p_value: Variant) -> DCType:
 	if _check_open("constant"):
 		constants[p_name.to_upper()] = p_value
+	return self
+
+
+## Adds every entry of `p_values` as a constant (see constant()).
+func constants_from(p_values: Dictionary) -> DCType:
+	if _check_open("constants_from"):
+		for key in p_values:
+			constants[str(key).to_upper()] = p_values[key]
 	return self
 
 
@@ -76,6 +84,7 @@ func use_handler(p_handler: Callable) -> DCType:
 	if _check_open("use_handler"):
 		handler = p_handler
 	return self
+
 #endregion
 
 
@@ -83,6 +92,11 @@ func use_handler(p_handler: Callable) -> DCType:
 ## Called by the registry on success. Nothing can be changed afterwards.
 func seal() -> void:
 	_sealed = true
+
+
+## Called by the registry when the type is removed, so it can be edited and registered again.
+func unseal() -> void:
+	_sealed = false
 
 
 func is_sealed() -> bool:
@@ -112,6 +126,7 @@ func validate() -> String:
 				return "signature '%s': part '%s' is listed twice." % [s.description, p.name]
 			seen[p.name] = true
 	return ""
+
 #endregion
 
 
@@ -127,7 +142,7 @@ func _to_string() -> String:
 
 
 #region Signature inner class
-# One valid calling convention for a constructor type.
+# One valid calling convention for a type.
 # A type can have multiple signatures — e.g. Vector3 has three:
 #   Vector3()          zero-argument form
 #   Vector3(name)      named constant
@@ -166,25 +181,26 @@ class Signature extends RefCounted:
 
 
 	# True when this signature could match the given committed part count.
-	# Used by HintProvider to decide which signatures remain viable.
+	# Used by the autocomplete/info panel to decide which signatures remain viable.
 	func matches_count(count: int) -> bool:
 		return count <= parts.size()
 
 
 	func _to_string() -> String:
 		return "Signature(%s)[%d parts]" % [description, parts.size()]
+
 #endregion
 
 
 #region Part inner class
-# Describes one slot inside a constructor signature.
-# Analogous to DCParam, but for constructor parts instead of command arguments.
+# Describes one slot inside a type signature.
+# Analogous to DCParam, but for type parts instead of command arguments.
 #
 # accepted_types
 #
 #   An optional Array[int] of Godot TYPE_* constants (see @GlobalScope).
 #   Used ONLY by the hint provider to warn the user while they are typing.
-#   The executor never reads this field — the constructor handler is always
+#   The executor never reads this field — the type handler is always
 #   responsible for validating what it receives at runtime.
 #
 #   Empty array (default) = accept anything — hint system shows no type warning.
@@ -204,7 +220,7 @@ class Signature extends RefCounted:
 #                    Used for range checks, enum membership, format checks.
 #
 #   accepted_types — checked when the slot receives a non-literal value
-#                    (from a nested constructor or command).
+#                    (from a nested type or command).
 #                    Purely advisory for the hint UI — not enforced at runtime.
 #
 # Usage:
@@ -317,6 +333,7 @@ class Part extends RefCounted:
 		p.extract = p_extract
 		p.expected = p_expected
 		return p
+
 	#endregion
 
 	#region Hint helpers

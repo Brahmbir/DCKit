@@ -1,6 +1,6 @@
-# constructor_registry.gd
+# type_registry.gd
 #
-# Single authority for all constructor types — built-in Godot types and any
+# Single authority for all types — built-in Godot types and any
 # custom types the game registers.
 #
 # Rules:
@@ -9,10 +9,10 @@
 #   • Custom registration: first-write-wins. Duplicates are silently rejected.
 #
 # The executor calls resolve(name, parts) → value.
-# The hint provider calls get_def(name) →  DCType and knows(name).
+# The analyzer and autocomplete call get_def(name) → DCType and knows(name).
 #
 # Built-in type definitions live in ./inbuilt/.
-# Each file exposes a single static func create() ->  DCType.
+# Each file exposes a single static func create() -> DCType.
 # Add a new built-in by:
 #   1. Creating ./inbuilt/<type_name>.gd
 #   2. Adding a preload constant below
@@ -45,7 +45,7 @@ const _TypeTransform3D = preload("./inbuilt/t_transform3d.gd")
 const _TypeProjection = preload("./inbuilt/t_projection.gd")
 
 # State
-var _defs: Dictionary = { } # lowercase type name → ConstructorDef
+var _defs: Dictionary = { } # lowercase type name → DCType
 var _aliases: Dictionary = { } # lowercase alias → lowercase type name
 
 
@@ -54,12 +54,12 @@ func _init() -> void:
 
 
 #  PUBLIC WRITE  —  game code registers custom types here
-# Registers a custom constructor type.
+# Registers a custom type.
 # Returns true on success, false (with push_warning) on any rejection.
 # Rejection reasons:
 #   • name collides with a built-in type
 #   • name was already registered by a previous custom call
-#   • handler is not a valid Callable
+#   • definition fails DCType.validate() or an alias is invalid
 func register(def: DCType) -> bool:
 	if def.is_sealed():
 		push_warning("TypeRegistry: '%s' is already registered." % def.name)
@@ -80,6 +80,7 @@ func unregister(name: String) -> bool:
 	for alias in _aliases.keys():
 		if _aliases[alias] == key:
 			_aliases.erase(alias)
+	_defs[key].unseal()
 	_defs.erase(key)
 	return true
 
@@ -117,7 +118,7 @@ func get_all() -> Array:
 func resolve(name: String, parts: Array):
 	var def := get_def(name)
 	if def == null:
-		return DCResult.fail("Unknown constructor type '%s'." % name)
+		return DCResult.fail("Unknown type '%s'." % name)
 	return def.handler.call(parts)
 
 

@@ -9,7 +9,7 @@ var breadcrumb: String = ""
 
 # Internal state
 # Raw unresolved argument nodes from the parser.
-# Array[DevConsoleParser.CommandNode | ConstructorNode | StringNode | VariableNode]
+# Array[CommandNode | TypeNode | StringNode | VariableNode]
 # Set by the executor at construction; never modified after.
 var _raw_args: Array = []
 

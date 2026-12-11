@@ -1,6 +1,6 @@
 # t_quaternion.gd
-# Built-in Quaternion constructor definition.
-# Accessed via ConstructorRegistry; no class_name.
+# Built-in Quaternion type definition.
+# Accessed via TypeRegistry; no class_name.
 #
 # Supported forms:
 #   Quaternion()               → Quaternion.IDENTITY
@@ -25,7 +25,7 @@
 # DCResult origin rules
 #
 #   Named-constant form: LITERAL only.
-#   All other forms accept any origin (CONSTRUCTOR or COMMAND).
+#   All other forms accept any origin (nested type or command).
 extends "../type_engine.gd"
 
 const DCVector3 = preload("./t_vector3.gd")
@@ -33,105 +33,88 @@ const DCBasis = preload("./t_basis.gd")
 
 
 static func create() -> DCType:
-	return define(
-		{
-			"name": "Quaternion",
-			"returns": TYPE_QUATERNION,
-			"description": "A unit quaternion representing a 3D rotation.\n[color=gray]Components must form a unit quaternion: [b]x² + y² + z² + w² = 1[/b].[/color]",
-			"constants": { "IDENTITY": Quaternion.IDENTITY },
-			"signatures": [
-				signature(
-					"Identity — no rotation",
+	return (
+		DCType
+		.new("Quaternion", "A unit quaternion representing a 3D rotation.\n[color=gray]Components must form a unit quaternion: [b]x² + y² + z² + w² = 1[/b].[/color]")
+		.returns(TYPE_QUATERNION)
+		.constant("IDENTITY", Quaternion.IDENTITY)
+		.signature(
+			"Identity — no rotation",
+			[],
+			func():
+				return Quaternion.IDENTITY,
+		)
+		.signature(
+			"Named constant",
+			[part_const()],
+			func(v):
+				return v,
+		)
+		.signature(
+			"Existing Quaternion or Basis",
+			[
+				part_of(
+					TYPE_QUATERNION,
+					"Quaternion | Basis",
+					"value",
+					"Existing quaternion or basis.",
 					[],
-					func():
-						return Quaternion.IDENTITY,
-				),
-				signature(
-					"Named constant",
-					[part_const()],
-					func(v):
-						return v,
-				),
-				signature(
-					"Existing Quaternion or Basis",
-					[
-						part_of(
-							TYPE_QUATERNION,
-							"Quaternion | Basis",
-							"value",
-							"Existing quaternion or basis.",
-							[],
-						),
-					],
-					func(v):
-						return v,
-				),
-				signature(
-					"Axis + angle (radians)",
-					[
-						part_of(
-							TYPE_VECTOR3,
-							"Vector3",
-							"axis",
-							"Normalised rotation axis — e.g. [b]Vector3(UP)[/b] or [b]Vector3(0,1,0)[/b].",
-							[TYPE_VECTOR3, TYPE_VECTOR3I],
-						),
-						part_float(
-							"angle",
-							"Rotation angle in [b]radians[/b]. Use [b]deg_to_rad(degrees)[/b] to convert from degrees.",
-						),
-					],
-					func(axis, angle):
-						return (
-							DCResult.fail(
-								"Quaternion part 'axis': vector %s is not normalised — use a unit vector such as Vector3(UP)."
-								% var_to_str(axis)
-							)
-							if not axis.is_normalized()
-							else Quaternion(axis, angle)
-						),
-				),
-				signature(
-					"From Basis",
-					[
-						part_of(
-							TYPE_BASIS,
-							"Basis",
-							"basis",
-							"A rotation matrix to convert into quaternion form.",
-							[TYPE_BASIS],
-						),
-					],
-					func(b):
-						return Quaternion(b),
-				),
-				signature(
-					"Components (x, y, z, w)",
-					[
-						part_float("x", "X imaginary component."),
-						part_float("y", "Y imaginary component."),
-						part_float("z", "Z imaginary component."),
-						part_float("w", "Scalar (real) component."),
-					],
-					func(x, y, z, w):
-						return _unit_quaternion(x, y, z, w),
 				),
 			],
-		},
+			func(v):
+				return v,
+		)
+		.signature(
+			"Axis + angle (radians)",
+			[
+				part_of(
+					TYPE_VECTOR3,
+					"Vector3",
+					"axis",
+					"Normalised rotation axis — e.g. [b]Vector3(UP)[/b] or [b]Vector3(0,1,0)[/b].",
+					[TYPE_VECTOR3, TYPE_VECTOR3I],
+				),
+				part_float(
+					"angle",
+					"Rotation angle in [b]radians[/b]. Use [b]deg_to_rad(degrees)[/b] to convert from degrees.",
+				),
+			],
+			func(axis, angle):
+				return (
+					DCResult.fail(
+						"Quaternion part 'axis': vector %s is not normalised — use a unit vector such as Vector3(UP)."
+						% var_to_str(axis)
+					)
+					if not axis.is_normalized()
+					else Quaternion(axis, angle)
+				),
+		)
+		.signature(
+			"From Basis",
+			[
+				part_of(
+					TYPE_BASIS,
+					"Basis",
+					"basis",
+					"A rotation matrix to convert into quaternion form.",
+					[TYPE_BASIS],
+				),
+			],
+			func(b):
+				return Quaternion(b),
+		)
+		.signature(
+			"Components (x, y, z, w)",
+			[
+				part_float("x", "X imaginary component."),
+				part_float("y", "Y imaginary component."),
+				part_float("z", "Z imaginary component."),
+				part_float("w", "Scalar (real) component."),
+			],
+			func(x, y, z, w):
+				return _unit_quaternion(x, y, z, w),
+		)
 	)
-
-
-static func extract_quaternion(val: DCResult) -> Variant:
-	var r := val.value
-	if r is Quaternion:
-		return r
-	if r is Basis:
-		return Quaternion(r as Basis)
-	return null
-
-
-static func part_hint_quaternion(p_name: String, p_desc: String = "") -> DCType.Part:
-	return (DCType.Part.new(p_name, "<Quaternion>", p_desc).accepts([TYPE_QUATERNION, TYPE_BASIS]))
 
 
 # A non-unit quaternion is constructable but almost certainly a mistake: warn, do not fail.

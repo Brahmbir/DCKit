@@ -133,9 +133,9 @@ class Scope:
 	var name: String = ""
 	# COMMAND: -1 = at name, 0+ = Nth arg slot
 	var arg_index: int = -1
-	# CONSTRUCTOR: the type being constructed
+	# TYPE: the type being constructed
 	var type_name: String = ""
-	# CONSTRUCTOR: 0-based part index
+	# TYPE: 0-based part index
 	var part_index: int = 0
 	# ARRAY_ITEM / DICT_KEY / DICT_VALUE: the COMMAND or TYPE scope whose argument slot holds
 	# the collection, and the keys (String) / indexes (int) leading from that slot to this collection.
@@ -146,7 +146,7 @@ class Scope:
 	# DICT_VALUE: key of the entry being edited. DICT_*: keys already present elsewhere in the dictionary.
 	var key: String = ""
 	var used_keys: Array = []
-	# The AST node this scope is about (CommandNode / ConstructorNode / ArrayNode / DictNode), or null.
+	# The AST node this scope is about (CommandNode / TypeNode / ArrayNode / DictNode), or null.
 	var node = null
 	# → DCDefinition |  DCType | null (collections: the owner's)
 	var _active_ref: WeakRef = WeakRef.new()

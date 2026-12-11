@@ -1,5 +1,5 @@
 # t_float.gd
-# Float primitive — resolution logic and constructor type definition.
+# Float primitive — resolution logic and type definition.
 # Accessed via preload; no class_name.
 #
 # Two responsibilities
@@ -15,10 +15,10 @@
 #
 #   LITERAL  "1.0"  "1"  "-3.14"  → parsed as float
 #   LITERAL  "abc"                 → null
-#   CTOR / CMD  float              → returned directly
-#   CTOR / CMD  int                → cast to float
-#   CTOR / CMD  String             → parsed, same as LITERAL
-#   CTOR / CMD  anything else      → null
+#   nested / cmd  float              → returned directly
+#   nested / cmd  int                → cast to float
+#   nested / cmd  String             → parsed, same as LITERAL
+#   nested / cmd  anything else      → null
 #
 # Usage in other type files
 #
@@ -26,48 +26,44 @@
 #
 #   var f = DCFloat.extract(parts[0])
 #   if f == null:
-#       return DevConsoleResult.fail("part 'x': expected a number, got %s." % ...)
+#       return DCResult.fail("part 'x': expected a number, got %s." % ...)
 extends "../type_engine.gd"
 
 
 static func create() -> DCType:
-	return define(
-		{
-			"name": "Float",
-			"returns": TYPE_FLOAT,
-			"description": "Converts a value to a [b]float[/b].\n[color=gray]Float()  →  0.0[/color]",
-			"constants": _DCKitNS.Registries.Spec.FLOAT_CONSTS,
-			"signatures": [
-				signature(
-					"Zero value",
-					[],
-					func():
-						return 0.0,
-				),
-				signature(
-					"Named constant",
-					[part_const()],
-					func(v):
-						return v,
-				),
-				signature(
-					"Coerce to float",
-					[
-						part_custom(
-							"value",
-							"<float>",
-							"Any numeric or string value to convert.",
-							DCFloat.extract,
-							"a number",
-							[TYPE_FLOAT, TYPE_INT, TYPE_STRING],
-							DCType.Part.float_validator(),
-						),
-					],
-					func(f):
-						return f,
+	return (
+		DCType
+		.new("Float", "Converts a value to a [b]float[/b].\n[color=gray]Float()  →  0.0[/color]")
+		.returns(TYPE_FLOAT)
+		.constants_from(_DCKitNS.Registries.Spec.FLOAT_CONSTS)
+		.signature(
+			"Zero value",
+			[],
+			func():
+				return 0.0,
+		)
+		.signature(
+			"Named constant",
+			[part_const()],
+			func(v):
+				return v,
+		)
+		.signature(
+			"Coerce to float",
+			[
+				part_custom(
+					"value",
+					"<float>",
+					"Any numeric or string value to convert.",
+					DCFloat.extract,
+					"a number",
+					[TYPE_FLOAT, TYPE_INT, TYPE_STRING],
+					DCType.Part.float_validator(),
 				),
 			],
-		},
+			func(f):
+				return f,
+		)
 	)
 
 

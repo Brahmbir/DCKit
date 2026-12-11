@@ -124,8 +124,8 @@ func unregister(p_name: String) -> bool:
 #endregion
 
 
-#region method to manage constructor types
-## Registers a custom constructor type (see DCType). All or nothing: any clash with a built-in
+#region method to manage types
+## Registers a custom type (see DCType). All or nothing: any clash with a built-in
 ## or earlier type, in the name or an alias, warns and returns false. Registered types are sealed.
 func register_type(type: DCType) -> bool:
 	return false if _guard() else _backend.register_type(type)

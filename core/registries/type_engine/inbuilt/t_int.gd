@@ -1,5 +1,5 @@
 # t_int.gd
-# Int primitive — resolution logic and constructor type definition.
+# Int primitive — resolution logic and type definition.
 # Accessed via preload; no class_name.
 #
 # extract() behaviour by origin
@@ -9,7 +9,7 @@
 #   LITERAL  "-2.7"   → -2
 #   LITERAL  "abc"    → null
 #
-#   CTOR / CMD float  → truncated toward zero
+#   nested / cmd float  → truncated toward zero
 #
 #   LITERAL  "1e30"   → null  (outside the 64-bit range: fails instead of wrapping/clamping)
 #   LITERAL  "nan"    → null  (also "inf", "-inf")
@@ -20,44 +20,40 @@
 #
 #   var i = DCInt.extract(parts[0])
 #   if i == null:
-#       return DevConsoleResult.fail("part 'n': expected an integer, got %s." % ...)
+#       return DCResult.fail("part 'n': expected an integer, got %s." % ...)
 extends "../type_engine.gd"
 
 
 static func create() -> DCType:
-	return define(
-		{
-			"name": "Int",
-			"returns": TYPE_INT,
-			"description": "Converts a value to an [b]integer[/b].\n[color=gray]Int() → 0[/color]\n[color=gray]Floating-point values are truncated toward zero.[/color]",
-			"signatures": [
-				signature(
-					"Zero value",
-					[],
-					func():
-						return 0,
-				),
-				signature(
-					"Coerce to integer",
-					[
-						part_custom(
-							"value",
-							"<int>",
-							"Any integer, float, or numeric string.",
-							DCInt.extract,
-							"an integer",
-							[TYPE_INT, TYPE_FLOAT, TYPE_STRING],
-							DCInt.validator(),
-							null,
-							func(val):
-								return _DCKitNS.Registries.Spec.range_error(val),
-						),
-					],
-					func(i):
-						return i,
+	return (
+		DCType
+		.new("Int", "Converts a value to an [b]integer[/b].\n[color=gray]Int() → 0[/color]\n[color=gray]Floating-point values are truncated toward zero.[/color]")
+		.returns(TYPE_INT)
+		.signature(
+			"Zero value",
+			[],
+			func():
+				return 0,
+		)
+		.signature(
+			"Coerce to integer",
+			[
+				part_custom(
+					"value",
+					"<int>",
+					"Any integer, float, or numeric string.",
+					DCInt.extract,
+					"an integer",
+					[TYPE_INT, TYPE_FLOAT, TYPE_STRING],
+					DCInt.validator(),
+					null,
+					func(val):
+						return _DCKitNS.Registries.Spec.range_error(val),
 				),
 			],
-		},
+			func(i):
+				return i,
+		)
 	)
 
 

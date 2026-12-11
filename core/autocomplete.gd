@@ -23,7 +23,7 @@ const MAX_ITEMS := 100
 const CACHE_LIMIT := 64
 
 var _cmd_reg
-var _ctor_reg
+var _type_reg
 var _var_store
 
 # Most recent context — set via update(), consumed by get_completions().
@@ -37,9 +37,9 @@ var _cache := { }
 var _slot_id := ""
 
 
-func _init(cmd_reg, ctor_reg, var_store) -> void:
+func _init(cmd_reg, type_reg, var_store) -> void:
 	_cmd_reg = cmd_reg
-	_ctor_reg = ctor_reg
+	_type_reg = type_reg
 	_var_store = var_store
 
 
@@ -213,7 +213,7 @@ func _close_types(items: Array, cur: int, loc: Dictionary) -> Array:
 func _type_items(prefix: String) -> Array:
 	var out: Array = []
 	var p := prefix.to_lower()
-	for def in _ctor_reg.get_all():
+	for def in _type_reg.get_all():
 		if def.name.to_lower().begins_with(p):
 			out.append(CompletionItem.new(def.name, CompletionItem.Kind.TYPE, def.description))
 	return out

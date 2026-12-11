@@ -2,8 +2,8 @@
 # Turns a DCType definition into a working constructor. The signatures are the single source of
 # truth: the info-panel hints and the runtime handler are both generated from them.
 #
-# Inbuilt types describe themselves with define({...}); developers use DCType's fluent API.
-# Both end up as a DCType, which the registry finalizes (fills in hints, generates the handler).
+# Inbuilt types and developers both describe a type with DCType's fluent API; the registry then
+# finalizes it (fills in hints, generates the handler).
 #
 # Part kinds: number, integer, of (another registered type, by name), constant, custom.
 # `build` receives the converted values and may return DCResult.fail(...) for cross-part rules.
@@ -105,36 +105,7 @@ static func part_custom(
 	if p_why.is_valid():
 		p.explain_with(p_why)
 	return p
-
-
-## `p_variadic`: the last part repeats; `p_build` then receives ONE Array holding every value.
-static func signature(
-	p_desc: String,
-	p_parts: Array,
-	p_build: Callable,
-	p_variadic := false,
-) -> Dictionary:
-	return { "desc": p_desc, "parts": p_parts, "build": p_build, "variadic": p_variadic }
 #endregion
-
-
-## Builds the DCType for an inbuilt type from its definition Dictionary.
-static func define(def: Dictionary) -> DCType:
-	var t := DCType.new(
-		def.name,
-		def.get("description", ""),
-		PackedStringArray(def.get("aliases", [])),
-	)
-	t.returns(def.returns)
-	var consts: Dictionary = def.get("constants", { })
-	for key in consts:
-		t.constant(key, consts[key])
-	for s: Dictionary in def.signatures:
-		if s.get("variadic", false):
-			t.variadic_signature(s.desc, s.parts, s.build)
-		else:
-			t.signature(s.desc, s.parts, s.build)
-	return t
 
 
 #region Registration (called by the registry)

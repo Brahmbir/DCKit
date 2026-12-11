@@ -36,8 +36,8 @@ static func type_name_error(name: String) -> Array:
 		var c := name.unicode_at(i)
 		if not (_is_start(c) or (i > 0 and _is_char(c))):
 			if i == 0 and c >= 48 and c <= 57:
-				return [i, "A constructor type cannot start with a digit."]
-			return [i, "Invalid character '%s' in constructor type '%s'." % [name[i], name]]
+				return [i, "A type name cannot start with a digit."]
+			return [i, "Invalid character '%s' in type name '%s'." % [name[i], name]]
 	return []
 
 

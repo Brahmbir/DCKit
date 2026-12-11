@@ -104,7 +104,7 @@ func unregister(p_name: String) -> bool:
 #endregion
 
 
-#region method to manage constructor types
+#region method to manage types
 func register_type(type: DCType) -> bool:
 	if not type:
 		push_warning("Type is null")

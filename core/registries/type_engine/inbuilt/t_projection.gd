@@ -1,6 +1,6 @@
 # t_projection.gd
-# Built-in Projection constructor definition.
-# Accessed via ConstructorRegistry; no class_name.
+# Built-in Projection type definition.
+# Accessed via TypeRegistry; no class_name.
 #
 # Supported forms:
 # Projection() → Projection.IDENTITY
@@ -17,103 +17,85 @@ const DCTransform3D = preload("./t_transform3d.gd")
 
 
 static func create() -> DCType:
-	return define(
-		{
-			"name": "Projection",
-			"returns": TYPE_PROJECTION,
-			"description": "A 4×4 projection matrix — used for camera perspective and orthogonal projections.\n[color=gray]Stores four column vectors: [b]x[/b], [b]y[/b], [b]z[/b], [b]w[/b].[/color]",
-			"constants": { "IDENTITY": Projection.IDENTITY, "ZERO": Projection.ZERO },
-			"signatures": [
-				signature(
-					"Identity matrix",
+	return (
+		DCType
+		.new("Projection", "A 4×4 projection matrix — used for camera perspective and orthogonal projections.\n[color=gray]Stores four column vectors: [b]x[/b], [b]y[/b], [b]z[/b], [b]w[/b].[/color]")
+		.returns(TYPE_PROJECTION)
+		.constant("IDENTITY", Projection.IDENTITY)
+		.constant("ZERO", Projection.ZERO)
+		.signature(
+			"Identity matrix",
+			[],
+			func():
+				return Projection.IDENTITY,
+		)
+		.signature(
+			"Named constant",
+			[part_const()],
+			func(v):
+				return v,
+		)
+		.signature(
+			"Existing Projection or Transform3D",
+			[
+				part_of(
+					TYPE_PROJECTION,
+					"Projection | Transform3D",
+					"value",
+					"Existing projection or transform",
 					[],
-					func():
-						return Projection.IDENTITY,
-				),
-				signature(
-					"Named constant",
-					[part_const()],
-					func(v):
-						return v,
-				),
-				signature(
-					"Existing Projection or Transform3D",
-					[
-						part_of(
-							TYPE_PROJECTION,
-							"Projection | Transform3D",
-							"value",
-							"Existing projection or transform",
-							[],
-						),
-					],
-					func(v):
-						return v,
-				),
-				signature(
-					"From Transform3D",
-					[
-						part_of(
-							TYPE_TRANSFORM3D,
-							"Transform3D",
-							"transform",
-							"A Transform3D to convert into a Projection matrix.",
-							[TYPE_TRANSFORM3D, TYPE_PROJECTION],
-						),
-					],
-					func(t):
-						return Projection(t),
-				),
-				signature(
-					"Four column vectors",
-					[
-						part_of(
-							TYPE_VECTOR4,
-							"Vector4",
-							"x",
-							"First column — maps X basis.",
-							[TYPE_VECTOR4, TYPE_VECTOR4I],
-						),
-						part_of(
-							TYPE_VECTOR4,
-							"Vector4",
-							"y",
-							"Second column — maps Y basis.",
-							[TYPE_VECTOR4, TYPE_VECTOR4I],
-						),
-						part_of(
-							TYPE_VECTOR4,
-							"Vector4",
-							"z",
-							"Third column — maps Z basis.",
-							[TYPE_VECTOR4, TYPE_VECTOR4I],
-						),
-						part_of(
-							TYPE_VECTOR4,
-							"Vector4",
-							"w",
-							"Fourth column — maps translation / projection.",
-							[TYPE_VECTOR4, TYPE_VECTOR4I],
-						),
-					],
-					func(x, y, z, w):
-						return Projection(x, y, z, w),
 				),
 			],
-		},
-	)
-
-
-static func extract_projection(val: DCResult) -> Variant:
-	var r := val.value
-	if r is Projection:
-		return r
-	if r is Transform3D:
-		return Projection(r as Transform3D)
-	return null
-
-
-static func part_hint_projection(p_name: String, p_desc: String = "") -> DCType.Part:
-	return (
-		DCType.Part.new(p_name, "<Projection>", p_desc).accepts([TYPE_PROJECTION, TYPE_TRANSFORM3D])
+			func(v):
+				return v,
+		)
+		.signature(
+			"From Transform3D",
+			[
+				part_of(
+					TYPE_TRANSFORM3D,
+					"Transform3D",
+					"transform",
+					"A Transform3D to convert into a Projection matrix.",
+					[TYPE_TRANSFORM3D, TYPE_PROJECTION],
+				),
+			],
+			func(t):
+				return Projection(t),
+		)
+		.signature(
+			"Four column vectors",
+			[
+				part_of(
+					TYPE_VECTOR4,
+					"Vector4",
+					"x",
+					"First column — maps X basis.",
+					[TYPE_VECTOR4, TYPE_VECTOR4I],
+				),
+				part_of(
+					TYPE_VECTOR4,
+					"Vector4",
+					"y",
+					"Second column — maps Y basis.",
+					[TYPE_VECTOR4, TYPE_VECTOR4I],
+				),
+				part_of(
+					TYPE_VECTOR4,
+					"Vector4",
+					"z",
+					"Third column — maps Z basis.",
+					[TYPE_VECTOR4, TYPE_VECTOR4I],
+				),
+				part_of(
+					TYPE_VECTOR4,
+					"Vector4",
+					"w",
+					"Fourth column — maps translation / projection.",
+					[TYPE_VECTOR4, TYPE_VECTOR4I],
+				),
+			],
+			func(x, y, z, w):
+				return Projection(x, y, z, w),
+		)
 	)

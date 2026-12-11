@@ -1,5 +1,5 @@
 # t_bool.gd
-# Bool primitive — resolution logic and constructor type definition.
+# Bool primitive — resolution logic and type definition.
 # Accessed via preload; no class_name.
 #
 # extract() behaviour by origin
@@ -7,11 +7,11 @@
 #   LITERAL  "true"  "yes"  "1"  "on"  (case-insensitive) → true
 #   LITERAL  "false" "no"   "0"  "off" (case-insensitive) → false
 #   LITERAL  anything else                            → null
-#   CTOR / CMD  bool                                  → returned directly
-#   CTOR / CMD  int     0                             → false
-#   CTOR / CMD  int     nonzero                       → true
-#   CTOR / CMD  String                                → same rules as LITERAL
-#   CTOR / CMD  anything else                         → null
+#   nested / cmd  bool                                  → returned directly
+#   nested / cmd  int     0                             → false
+#   nested / cmd  int     nonzero                       → true
+#   nested / cmd  String                                → same rules as LITERAL
+#   nested / cmd  anything else                         → null
 #
 # Accepted literal strings
 #
@@ -27,7 +27,7 @@
 #
 #   var b = DCBool.extract(parts[0])
 #   if b == null:
-#       return DevConsoleResult.fail("part 'flag': expected true/false, got %s." % ...)
+#       return DCResult.fail("part 'flag': expected true/false, got %s." % ...)
 extends "../type_engine.gd"
 
 const _TRUTHY := ["true", "yes", "1", "on"]
@@ -69,38 +69,34 @@ static func part_hint(p_name: String, p_desc: String = "") -> DCType.Part:
 
 
 static func create() -> DCType:
-	return define(
-		{
-			"name": "Bool",
-			"returns": TYPE_BOOL,
-			"description": "Converts a value to a [b]boolean[/b].\n[color=gray]Bool()  →  false[/color]\nAccepted: [b]true[/b] / [b]false[/b], [b]yes[/b] / [b]no[/b], [b]1[/b] / [b]0[/b]",
-			"signatures": [
-				signature(
-					"Zero value — false",
-					[],
+	return (
+		DCType
+		.new("Bool", "Converts a value to a [b]boolean[/b].\n[color=gray]Bool()  →  false[/color]\nAccepted: [b]true[/b] / [b]false[/b], [b]yes[/b] / [b]no[/b], [b]1[/b] / [b]0[/b]")
+		.returns(TYPE_BOOL)
+		.signature(
+			"Zero value — false",
+			[],
+			func():
+				return false,
+		)
+		.signature(
+			"Coerce to boolean",
+			[
+				part_custom(
+					"value",
+					"<bool>",
+					"[b]true[/b] / [b]yes[/b] / [b]1[/b]  or  [b]false[/b] / [b]no[/b] / [b]0[/b]",
+					extract,
+					"a boolean (true/false, yes/no, 1/0)",
+					[TYPE_BOOL, TYPE_INT, TYPE_STRING],
+					_bool_validator(),
 					func():
-						return false,
-				),
-				signature(
-					"Coerce to boolean",
-					[
-						part_custom(
-							"value",
-							"<bool>",
-							"[b]true[/b] / [b]yes[/b] / [b]1[/b]  or  [b]false[/b] / [b]no[/b] / [b]0[/b]",
-							extract,
-							"a boolean (true/false, yes/no, 1/0)",
-							[TYPE_BOOL, TYPE_INT, TYPE_STRING],
-							_bool_validator(),
-							func():
-								return ["true", "false", "yes", "no", "1", "0", "on", "off"],
-						),
-					],
-					func(b):
-						return b,
+						return ["true", "false", "yes", "no", "1", "0", "on", "off"],
 				),
 			],
-		},
+			func(b):
+				return b,
+		)
 	)
 
 
@@ -120,9 +116,3 @@ static func _bool_validator() -> Callable:
 		if _parse_string(value) != null:
 			return ""
 		return "'%s' is not a boolean. Use true/false, yes/no, or 1/0." % value
-
-
-static func _label(val: DCResult) -> String:
-	if val.value == null:
-		return "null"
-	return "%s (%s)" % [var_to_str(val.value), type_string(typeof(val.value))]

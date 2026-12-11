@@ -1,5 +1,5 @@
 # t_string.gd
-# String primitive — resolution logic and constructor type definition.
+# String primitive — resolution logic and type definition.
 # Accessed via preload; no class_name.
 #
 # extract() behaviour
@@ -9,11 +9,11 @@
 #
 #   LITERAL  "hello"          → "hello"   (quotes already stripped by tokeniser)
 #   LITERAL  "42"             → "42"
-#   CTOR / CMD  String        → returned directly
-#   CTOR / CMD  int / float   → var_to_str  e.g. "3"  "1.5"
-#   CTOR / CMD  Vector2       → "Vector2(1, 2)"
-#   CTOR / CMD  null          → ""
-#   CTOR / CMD  anything else → var_to_str result
+#   nested / cmd  String        → returned directly
+#   nested / cmd  int / float   → var_to_str  e.g. "3"  "1.5"
+#   nested / cmd  Vector2       → "Vector2(1, 2)"
+#   nested / cmd  null          → ""
+#   nested / cmd  anything else → var_to_str result
 #
 # Why extract always succeeds
 #
@@ -33,46 +33,41 @@ extends "../type_engine.gd"
 
 
 static func create() -> DCType:
-	return define(
-		{
-			"name": "Str",
-			"returns": TYPE_STRING,
-			"description": 'Converts a value to a [b]string[/b], or joins multiple values with spaces.\n[color=gray]Str()           →  ""[/color]\n[color=gray]Str(hello)      →  "hello"[/color]\n[color=gray]Str(hello, world) →  "hello world"[/color]',
-			"signatures": [
-				signature(
-					"Empty string",
-					[],
-					func():
-						return "",
-				),
-				# Several values are joined with spaces: Str(hello, world) → "hello world".
-				signature(
-					"Convert to string",
+	# Several values are joined with spaces: Str(hello, world) → "hello world".
+	return (
+		DCType
+		.new("Str", 'Converts a value to a [b]string[/b], or joins multiple values with spaces.\n[color=gray]Str()           →  ""[/color]\n[color=gray]Str(hello)      →  "hello"[/color]\n[color=gray]Str(hello, world) →  "hello world"[/color]')
+		.returns(TYPE_STRING)
+		.signature(
+			"Empty string",
+			[],
+			func():
+				return "",
+		)
+		.variadic_signature(
+			"Convert to string",
+			[
+				part_custom(
+					"value",
+					"<any>",
+					"Any value — converted to its string representation.",
+					extract,
+					"any value",
 					[
-						part_custom(
-							"value",
-							"<any>",
-							"Any value — converted to its string representation.",
-							extract,
-							"any value",
-							[
-								TYPE_STRING,
-								TYPE_INT,
-								TYPE_FLOAT,
-								TYPE_BOOL,
-								TYPE_VECTOR2,
-								TYPE_VECTOR3,
-								TYPE_COLOR,
-								TYPE_RECT2,
-							],
-						),
+						TYPE_STRING,
+						TYPE_INT,
+						TYPE_FLOAT,
+						TYPE_BOOL,
+						TYPE_VECTOR2,
+						TYPE_VECTOR3,
+						TYPE_COLOR,
+						TYPE_RECT2,
 					],
-					func(values):
-						return " ".join(values),
-					true,
 				),
 			],
-		},
+			func(values):
+				return " ".join(values),
+		)
 	)
 
 

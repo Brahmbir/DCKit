@@ -13,12 +13,6 @@ static func val_label(result: DCResult) -> String:
 	return value_str
 
 
-# Signature helpers
-# Zero-argument signature shared by almost every built-in type.
-static func sig_zero(desc := "Zero / identity value") -> DCType.Signature:
-	return DCType.Signature.new(desc, [])
-
-
 # Part hint helpers
 # Named-constant slot — suggestor returns const_names, validator rejects unknowns.
 # Case-insensitive. Skips variable references ($...).

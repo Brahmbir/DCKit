@@ -190,7 +190,7 @@ func _check_type(node: Nodes.TypeNode, out: Array) -> void:
 	var span := node.type_name.length()
 	if not _type_reg.knows(node.type_name):
 		var d := _diag(
-			"Unknown constructor type '%s'." % node.type_name,
+			"Unknown type '%s'." % node.type_name,
 			node.type_pos,
 			span,
 			Diagnostic.Severity.ERROR,
