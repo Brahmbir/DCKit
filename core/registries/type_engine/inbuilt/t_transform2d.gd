@@ -1,129 +1,55 @@
-# t_transform2d.gd
-# Built-in Transform2D type definition.
-# Accessed via TypeRegistry; no class_name.
-#
-# Supported forms:
-# Transform2D() → Transform2D.IDENTITY
-# Transform2D(name) → named constant
-# Transform2D(rotation, position) → float (radians) + Vector2
-# Transform2D(rotation, scale, skew, position) → full decomposed form
-# Transform2D(x, y, origin) → three Vector2 columns
-#
-# Disambiguation — two-part form
-# Both parts of Transform2D(rotation, position) are unambiguous.
 extends "../type_engine.gd"
-
-const DCVector2 = preload("./t_vector2.gd")
 
 
 static func create() -> DCType:
-	return (
-		DCType
-		.new("Transform2D", "A 2D transformation matrix with rotation, scale, skew, and translation.\n[color=gray]Stores three Vector2 columns: [b]x[/b] (right), [b]y[/b] (down), [b]origin[/b] (position).[/color]")
-		.returns(TYPE_TRANSFORM2D)
-		.canonical(
-			func(v):
-				return [v.x, v.y, v.origin],
-		)
-		.constant("IDENTITY", Transform2D.IDENTITY)
-		.constant("FLIP_X", Transform2D.FLIP_X)
-		.constant("FLIP_Y", Transform2D.FLIP_Y)
-		.signature(
-			"Identity — no transformation",
-			[],
-			func():
-				return Transform2D.IDENTITY,
-		)
-		.signature(
-			"Named constant",
-			[part_const()],
-			func(v):
-				return v,
-		)
-		.signature(
-			"Existing Transform2D",
-			[
-				part_of(
-					TYPE_TRANSFORM2D,
-					"Transform2D",
-					"value",
-					"Existing Transform2D",
-					[TYPE_TRANSFORM2D],
-				),
-			],
-			func(v):
-				return v,
-		)
-		.signature(
-			"Rotation + position",
-			[
-				part_float(
-					"rotation",
-					"Rotation in [b]radians[/b] — counter-clockwise positive. Use [b]deg_to_rad(degrees)[/b] to convert.",
-				),
-				part_of(
-					TYPE_VECTOR2,
-					"Vector2",
-					"position",
-					"Translation in world space.",
-					[TYPE_VECTOR2, TYPE_VECTOR2I],
-				),
-			],
-			func(rotation, position):
-				return Transform2D(rotation, position),
-		)
-		.signature(
-			"Rotation, scale, skew, position",
-			[
-				part_float(
-					"rotation",
-					"Rotation in [b]radians[/b] — counter-clockwise positive. Use [b]deg_to_rad(degrees)[/b] to convert.",
-				),
-				part_of(
-					TYPE_VECTOR2,
-					"Vector2",
-					"scale",
-					"Non-uniform scale — [b]Vector2(1, 1)[/b] is no scale.",
-					[TYPE_VECTOR2, TYPE_VECTOR2I],
-				),
-				part_float("skew", "Shear angle in [b]radians[/b] applied after rotation."),
-				part_of(
-					TYPE_VECTOR2,
-					"Vector2",
-					"position",
-					"Translation in world space.",
-					[TYPE_VECTOR2, TYPE_VECTOR2I],
-				),
-			],
-			func(rotation, scale, skew, position):
-				return Transform2D(rotation, scale, skew, position),
-		)
-		.signature(
-			"Three column vectors",
-			[
-				part_of(
-					TYPE_VECTOR2,
-					"Vector2",
-					"x",
-					"Right-axis column.",
-					[TYPE_VECTOR2, TYPE_VECTOR2I],
-				),
-				part_of(
-					TYPE_VECTOR2,
-					"Vector2",
-					"y",
-					"Down-axis column.",
-					[TYPE_VECTOR2, TYPE_VECTOR2I],
-				),
-				part_of(
-					TYPE_VECTOR2,
-					"Vector2",
-					"origin",
-					"Translation column.",
-					[TYPE_VECTOR2, TYPE_VECTOR2I],
-				),
-			],
-			func(x, y, origin):
-				return Transform2D(x, y, origin),
-		)
+	var def := math_type(
+		"Transform2D",
+		TYPE_TRANSFORM2D,
+		(
+			"A 2D transformation matrix with rotation, scale, skew, and translation.\n"
+			+ "[color=gray]Stores three Vector2 columns: [b]x[/b] (right), [b]y[/b] (down), [b]origin[/b] (position).[/color]"
+		),
+		func(v):
+			return [v.x, v.y, v.origin],
+		{
+			"IDENTITY": Transform2D.IDENTITY,
+			"FLIP_X": Transform2D.FLIP_X,
+			"FLIP_Y": Transform2D.FLIP_Y,
+		},
+	)
+	var rotation_desc := "Rotation in [b]radians[/b] — counter-clockwise positive. Use [b]deg_to_rad(degrees)[/b] to convert."
+	var position_desc := "Translation in world space."
+	zero_form(def, "Identity — no transformation")
+	constant_form(def)
+	same_form(
+		def,
+		"Existing Transform2D",
+		part_of(TYPE_TRANSFORM2D, "value", "Existing Transform2D", [TYPE_TRANSFORM2D]),
+	)
+	def.signature(
+		"Rotation + position",
+		[part_float("rotation", rotation_desc), part_of(TYPE_VECTOR2, "position", position_desc)],
+		func(rotation, position):
+			return Transform2D(rotation, position),
+	)
+	def.signature(
+		"Rotation, scale, skew, position",
+		[
+			part_float("rotation", rotation_desc),
+			part_of(TYPE_VECTOR2, "scale", "Non-uniform scale — [b]Vector2(1, 1)[/b] is no scale."),
+			part_float("skew", "Shear angle in [b]radians[/b] applied after rotation."),
+			part_of(TYPE_VECTOR2, "position", position_desc),
+		],
+		func(rotation, scale, skew, position):
+			return Transform2D(rotation, scale, skew, position),
+	)
+	return def.signature(
+		"Three column vectors",
+		[
+			part_of(TYPE_VECTOR2, "x", "Right-axis column."),
+			part_of(TYPE_VECTOR2, "y", "Down-axis column."),
+			part_of(TYPE_VECTOR2, "origin", "Translation column."),
+		],
+		func(x, y, origin):
+			return Transform2D(x, y, origin),
 	)

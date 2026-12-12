@@ -1,18 +1,17 @@
-# type_registry.gd
-#
 # Single authority for all types — built-in Godot types and any
 # custom types the game registers.
 #
 # Rules:
-#   • Append-only. No unregister. No replace.
 #   • Built-in types are seeded at _init() and permanently sealed.
-#   • Custom registration: first-write-wins. Duplicates are silently rejected.
+#   • Custom registration: first-write-wins. A duplicate name or alias is rejected with a warning.
+#   • Custom types (and their aliases) can be unregistered; built-ins cannot.
 #
 # The executor calls resolve(name, parts) → value.
 # The analyzer and autocomplete call get_def(name) → DCType and knows(name).
 #
 # Built-in type definitions live in ./inbuilt/.
-# Each file exposes a single static func create() -> DCType.
+# Each file exposes static func create() -> DCType, or create_all() -> Array[DCType] when one table
+# builds several (vectors, rects, packed arrays).
 # Add a new built-in by:
 #   1. Creating ./inbuilt/<type_name>.gd
 #   2. Adding a preload constant below
@@ -27,15 +26,9 @@ const _TypeInt = preload("./inbuilt/t_int.gd")
 const _TypeFloat = preload("./inbuilt/t_float.gd")
 const _TypeBool = preload("./inbuilt/t_bool.gd")
 
-const _TypeVector2 = preload("./inbuilt/t_vector2.gd")
-const _TypeVector2i = preload("./inbuilt/t_vector2i.gd")
-const _TypeVector3 = preload("./inbuilt/t_vector3.gd")
-const _TypeVector3i = preload("./inbuilt/t_vector3i.gd")
-const _TypeVector4 = preload("./inbuilt/t_vector4.gd")
-const _TypeVector4i = preload("./inbuilt/t_vector4i.gd")
+const _TypeVector = preload("./inbuilt/t_vector.gd")
 const _TypeColour = preload("./inbuilt/t_colour.gd")
-const _TypeRect2 = preload("./inbuilt/t_rect2.gd")
-const _TypeRect2i = preload("./inbuilt/t_rect2i.gd")
+const _TypeRect = preload("./inbuilt/t_rect.gd")
 const _TypeAABB = preload("./inbuilt/t_aabb.gd")
 const _TypeQuaternion = preload("./inbuilt/t_quaternion.gd")
 const _TypePlane = preload("./inbuilt/t_plane.gd")
@@ -190,15 +183,11 @@ func _seed_builtins() -> void:
 	_add_builtin(_TypeFloat.create())
 	_add_builtin(_TypeBool.create())
 
-	_add_builtin(_TypeVector2.create())
-	_add_builtin(_TypeVector2i.create())
-	_add_builtin(_TypeVector3.create())
-	_add_builtin(_TypeVector3i.create())
-	_add_builtin(_TypeVector4.create())
-	_add_builtin(_TypeVector4i.create())
+	for def in _TypeVector.create_all():
+		_add_builtin(def)
 	_add_builtin(_TypeColour.create())
-	_add_builtin(_TypeRect2.create())
-	_add_builtin(_TypeRect2i.create())
+	for def in _TypeRect.create_all():
+		_add_builtin(def)
 	_add_builtin(_TypeAABB.create())
 	_add_builtin(_TypeQuaternion.create())
 	_add_builtin(_TypePlane.create())

@@ -14,23 +14,26 @@ const TokenType := Token.Type
 const Role := Token.Role
 const Diagnostic := DCAnalysisResult.Diagnostic
 
-const C_DOT := 46
-const C_DQUOTE := 34
-const C_HASH := 35
-const C_DOLLAR := 36
-const C_LPAREN := 40
-const C_RPAREN := 41
-const C_COMMA := 44
-const C_COLON := 58
-const C_AMP := 38
-const C_SEMI := 59
-const C_QMARK := 63
-const C_LBRACKET := 91
-const C_BACKSLASH := 92
-const C_RBRACKET := 93
-const C_LBRACE := 123
-const C_PIPE := 124
-const C_RBRACE := 125
+const C_DQUOTE := KEY_QUOTEDBL
+const C_SQUOTE := KEY_APOSTROPHE
+const C_BACKTICK := KEY_QUOTELEFT
+const C_HASH := KEY_NUMBERSIGN
+const C_DOLLAR := KEY_DOLLAR
+const C_AMP := KEY_AMPERSAND
+const C_PIPE := KEY_BAR
+const C_LPAREN := KEY_PARENLEFT
+const C_RPAREN := KEY_PARENRIGHT
+const C_COMMA := KEY_COMMA
+const C_DOT := KEY_PERIOD
+const C_COLON := KEY_COLON
+const C_SEMI := KEY_SEMICOLON
+const C_QMARK := KEY_QUESTION
+const C_LBRACKET := KEY_BRACKETLEFT
+const C_RBRACKET := KEY_BRACKETRIGHT
+const C_BACKSLASH := KEY_BACKSLASH
+const C_LBRACE := KEY_BRACELEFT
+const C_RBRACE := KEY_BRACERIGHT
+const WS_CHARS := " \t\n\r"
 
 # Per-ASCII-code flags. Non-ASCII has none: it is always plain word / text content.
 const F_WS := 1
@@ -90,9 +93,9 @@ var _opens: Array[int] = [] # source offset of the construct that pushed each mo
 static func _build_cls() -> PackedByteArray:
 	var t := PackedByteArray()
 	t.resize(128)
-	for c in [32, 9, 10, 13]:
-		t[c] = F_WS | F_END
-	for c in [C_HASH, C_DQUOTE, 39, 96, C_DOLLAR, C_LPAREN, C_RPAREN, C_COMMA, C_SEMI]:
+	for ch in WS_CHARS:
+		t[ch.unicode_at(0)] = F_WS | F_END
+	for c in [C_HASH, C_DQUOTE, C_SQUOTE, C_BACKTICK, C_DOLLAR, C_LPAREN, C_RPAREN, C_COMMA, C_SEMI]:
 		t[c] |= F_END
 	for c in [C_COLON, C_RBRACKET, C_RBRACE, C_AMP, C_PIPE]:
 		t[c] |= F_MAYBE

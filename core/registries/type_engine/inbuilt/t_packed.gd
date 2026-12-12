@@ -1,4 +1,3 @@
-# t_packed.gd
 # Built-in Packed*Array type definitions (all ten share one shape, so they live in one file).
 # Accessed via TypeRegistry; no class_name.
 #
@@ -191,7 +190,15 @@ static func _of(
 				return p_ctor.call([]),
 		).variadic_signature(
 			"Elements",
-			[part_of(p_elem, p_elem_name, p_elem_name.to_lower(), "A %s element." % p_elem_name)],
+			[
+				part_of(
+					p_elem,
+					p_elem_name.to_lower(),
+					"A %s element." % p_elem_name,
+					null,
+					p_elem_name,
+				)
+			],
 			func(values: Array):
 				return p_ctor.call(values),
 		)

@@ -1,4 +1,3 @@
-# t_rid.gd
 # Built-in RID type definition.
 # Accessed via TypeRegistry; no class_name.
 #
@@ -27,7 +26,7 @@ static func create() -> DCType:
 		)
 		.signature(
 			"Copy of a RID",
-			[part_of(TYPE_RID, "RID", "rid", "An existing RID.", [TYPE_RID])],
+			[part_of(TYPE_RID, "rid", "An existing RID.", [TYPE_RID])],
 			func(r):
 				return r,
 		)

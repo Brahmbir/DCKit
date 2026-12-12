@@ -1,4 +1,3 @@
-# type_engine.gd
 # Turns a DCType definition into a working constructor. The signatures are the single source of
 # truth: the info-panel hints and the runtime handler are both generated from them.
 #
@@ -66,15 +65,20 @@ static func part_int(p_name: String, p_desc := "") -> DCType.Part:
 	return DCType.Part.integer(p_name, p_desc)
 
 
-## `p_accepts` overrides the hint's accepted-type list (default: the type's conversion family).
+## The hint names the Variant type (`p_label` overrides it) and accepts its conversion family
+## unless `p_accepts` says otherwise.
 static func part_of(
 	p_type: int,
-	p_type_name: String,
 	p_name: String,
 	p_desc := "",
 	p_accepts: Variant = null,
+	p_label := "",
 ) -> DCType.Part:
-	var p := DCType.Part.of(p_type_name, p_name, p_desc)
+	var p := DCType.Part.of(
+		p_label if not p_label.is_empty() else type_string(p_type),
+		p_name,
+		p_desc,
+	)
 	p.target_type = p_type
 	if p_accepts != null:
 		p.accepts(p_accepts)
@@ -105,6 +109,47 @@ static func part_custom(
 	if p_why.is_valid():
 		p.explain_with(p_why)
 	return p
+
+
+## The shared start of a math type: Variant type, how it is written back, its constants.
+static func math_type(
+	p_name: String,
+	p_type: int,
+	p_desc: String,
+	p_decompose: Callable,
+	p_consts := { },
+	p_aliases := PackedStringArray(),
+) -> DCType:
+	return DCType \
+			.new(p_name, p_desc, p_aliases) \
+			.returns(p_type) \
+			.canonical(p_decompose) \
+			.constants_from(p_consts)
+
+
+## `Type()` — the type's default value (zero vector, identity matrix, empty rect…).
+static func zero_form(def: DCType, p_desc: String) -> DCType:
+	var type := def.return_type
+	return def.signature(
+		p_desc,
+		[],
+		func():
+			return type_convert(null, type),
+	)
+
+
+## `Type(NAME)` — one of the type's constants.
+static func constant_form(def: DCType) -> DCType:
+	return def.signature("Named constant", [part_const()], same)
+
+
+## A form whose single part already is the value (or converts to it).
+static func same_form(def: DCType, p_desc: String, p_part: DCType.Part) -> DCType:
+	return def.signature(p_desc, [p_part], same)
+
+
+static func same(v: Variant) -> Variant:
+	return v
 #endregion
 
 
