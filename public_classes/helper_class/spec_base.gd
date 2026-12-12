@@ -3,7 +3,7 @@
 extends RefCounted
 ## A spec is a plain Dictionary describing one value. Every key is optional:
 ##   what it is      type  items  fields  choices
-##   what to offer   suggest  desc
+##   what to offer   suggest
 ##   what to enforce unique  min  max  validate
 ## Anywhere a spec is expected you may pass a shorthand instead:
 ##   Array / Callable → { suggest }     TYPE_* constant → { type }     Dictionary → the spec itself
@@ -14,18 +14,7 @@ extends RefCounted
 ##
 ## Authors use Param (DCDefinition.Param); this class is its engine.
 
-const KEYS := [
-	"type",
-	"items",
-	"fields",
-	"choices",
-	"suggest",
-	"desc",
-	"unique",
-	"min",
-	"max",
-	"validate",
-]
+const KEYS := ["type", "items", "fields", "choices", "suggest", "unique", "min", "max", "validate"]
 
 const FLOAT_CONSTS := { "INF": INF, "NAN": NAN }
 
@@ -316,8 +305,6 @@ static func _clean(d: Dictionary) -> Dictionary:
 					out[key] = Array(v)
 				else:
 					push_error("Spec: 'suggest' must be an Array, a Dictionary or a Callable.")
-			"desc":
-				out[key] = str(v)
 			"unique":
 				out[key] = bool(v)
 			"min", "max":

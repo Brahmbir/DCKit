@@ -300,7 +300,10 @@ func _spec_items(
 	return _typed_items(spec.get("type"), loc)
 
 
-## `suggest` is an Array of strings, a Dictionary { value: description }, or a Callable returning either:
+## `suggest` is an Array of values, a Dictionary { label: insert_variant }, or a Callable returning either.
+## An Array's values are both label and insert_variant. A String is inserted as a string (quoted when a bare
+## word would split or change meaning); null, bool, int, float, inf, nan and registered types (Vector3 ...)
+## are inserted as source text:
 ##   func()                  candidates, computed once while the cursor stays in the slot and ranked here
 ##   func(kind, position)    same, told which slot (kind: "arg" | "item" | "value" | "key")
 ##   returns a Callable      live: func(prefix, suffix), called on every change, its order is final
@@ -321,23 +324,23 @@ func _suggested(source, loc, kind, position, slot, exclude, ident = source) -> A
 	var cached = _cache[key][1]
 
 	var names: Array
-	var details: Dictionary
+	var variants: Dictionary
 	if cached is Callable: # a live callback: every change, its result is shown as it is
-		details = _normalize(_call(cached, [loc.prefix, loc.suffix]))
-		names = details.keys()
+		variants = _normalize(_call(cached, [loc.prefix, loc.suffix]))
+		names = variants.keys()
 	else:
-		details = cached
-		names = _rank(details, loc.prefix)
+		variants = cached
+		names = _rank(variants, loc.prefix)
 	var out: Array = []
 	for label in names:
-		if exclude.has(label):
+		if exclude.has(label) or exclude.has(variants[label]):
 			continue
 		out.append(
 			CompletionItem.new(
 				label,
 				CompletionItem.Kind.VALUE,
-				details[label],
-				_value_insert(label, loc),
+				"",
+				_variant_insert(variants[label], loc),
 			)
 		)
 	return out
@@ -355,26 +358,38 @@ func _warn_once(msg: String) -> void:
 	push_warning(msg)
 
 
+# { label: insert_variant }. An Array's values are their own label; an unsupported value is skipped.
 func _normalize(raw) -> Dictionary:
 	var out := { }
-	if raw is Dictionary: # { value: description }
+	if raw is Dictionary:
 		for k in raw:
-			out[str(k)] = raw[k] if raw[k] is String else ""
-	elif raw is Array or raw is PackedStringArray: # values, or { value, desc } items
+			_add_candidate(out, k, raw[k])
+	elif raw is Array or raw is PackedStringArray:
 		for v in raw:
-			if v is Dictionary:
-				if v.has("value"):
-					out[str(v["value"])] = str(v.get("desc", ""))
-				else:
-					push_warning("A suggestion item needs a 'value' key.")
-			else:
-				out[str(v)] = ""
+			_add_candidate(out, v, v)
 	else:
 		_warn_once(
 			"suggest callback returned %s; expected an Array or Dictionary (it must not await)."
 			% type_string(typeof(raw))
 		)
 	return out
+
+
+func _add_candidate(out: Dictionary, label_of: Variant, variant: Variant) -> void:
+	var label: String = (
+		label_of
+		if label_of is String
+		else (str(label_of)
+			if label_of is StringName
+			else _source_of(label_of))
+	)
+	if (
+		label.is_empty()
+		or not (variant is String or variant is StringName or _source_of(variant) != "")
+	):
+		_warn_once("A suggestion of type %s is not supported." % type_string(typeof(variant)))
+		return
+	out[label] = variant
 
 
 # Prefix first (exact case, then any case), then substring, then subsequence. Provider order is the tie-break.
@@ -471,8 +486,6 @@ func _key_items(fields: Dictionary, scope, loc: Dictionary, cur: int) -> Array:
 		var t = f.get("type")
 		if t is int and t != TYPE_NIL:
 			parts.append(type_string(t))
-		if f.has("desc"):
-			parts.append(f["desc"])
 		(cands if is_req else optional)[name] = " · ".join(parts)
 	cands.merge(optional) # required keys first
 	var in_text: bool = loc.mode == Mode.STRING or loc.mode == Mode.TEMPLATE
@@ -606,6 +619,32 @@ func _is_bare(text: String, in_dict: bool, consts_ok := false) -> bool:
 		):
 			return false
 	return true
+
+
+# A String is a string value; anything else is source text, never quoted (inside a string it is escaped).
+func _variant_insert(v: Variant, loc: Dictionary) -> String:
+	if v is String or v is StringName:
+		return _value_insert(String(v), loc)
+	var src := _source_of(v)
+	return _value_insert(src, loc) if loc.mode == Mode.STRING or loc.mode == Mode.TEMPLATE else src
+
+
+# The command-language spelling of a value, "" when there is none.
+func _source_of(v: Variant) -> String:
+	match typeof(v):
+		TYPE_NIL:
+			return "null"
+		TYPE_BOOL, TYPE_INT:
+			return str(v)
+		TYPE_FLOAT:
+			if is_nan(v):
+				return "nan"
+			if is_inf(v):
+				return "inf" if v > 0 else ""
+			return var_to_str(v)
+		TYPE_STRING, TYPE_STRING_NAME:
+			return ""
+	return var_to_str(v) if _type_reg.knows(type_string(typeof(v))) else ""
 
 
 func _unique(items: Array) -> Array:
