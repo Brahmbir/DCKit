@@ -54,6 +54,10 @@ static func create() -> DCType:
 		DCType
 		.new("Color", "An RGBA color. Supports named colors, hex codes, float (0.0–1.0), and 8-bit (0–255) components.\n[color=gray]Auto-detection: values > 1.0 → treated as 8-bit.[/color]")
 		.returns(TYPE_COLOR)
+		.canonical(
+			func(v):
+				return [v.r, v.g, v.b, v.a],
+		)
 		.signature(
 			"Opaque black — Color(0, 0, 0, 1)",
 			[],

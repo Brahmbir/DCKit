@@ -21,6 +21,10 @@ static func create() -> DCType:
 		DCType
 		.new("Rect2i", "A 2D axis-aligned rectangle defined by a [b]position[/b] and [b]size[/b] Vector2i.\n[color=gray]Negative size is valid — call [b].abs()[/b] to normalise.[/color]")
 		.returns(TYPE_RECT2I)
+		.canonical(
+			func(v):
+				return [v.position.x, v.position.y, v.size.x, v.size.y],
+		)
 		.signature(
 			"Zero rectangle — Rect2i(Vector2i.ZERO, Vector2i.ZERO)",
 			[],

@@ -37,6 +37,10 @@ static func create() -> DCType:
 		DCType
 		.new("Quaternion", "A unit quaternion representing a 3D rotation.\n[color=gray]Components must form a unit quaternion: [b]x² + y² + z² + w² = 1[/b].[/color]")
 		.returns(TYPE_QUATERNION)
+		.canonical(
+			func(v):
+				return [v.x, v.y, v.z, v.w],
+		)
 		.constant("IDENTITY", Quaternion.IDENTITY)
 		.signature(
 			"Identity — no rotation",

@@ -214,9 +214,9 @@ func _check_type(node: Nodes.TypeNode, out: Array) -> void:
 	var accepted: Array = []
 	for sig in def.signatures:
 		var n: int = sig.parts.size()
-		if n == count:
+		if n == count or (sig.variadic and count >= n):
 			for i in count:
-				_check_spec(node.parts[i], sig.parts[i].spec, out)
+				_check_spec(node.parts[i], sig.parts[mini(i, n - 1)].spec, out)
 			return
 		if not accepted.has(n):
 			accepted.append(n)
@@ -254,8 +254,15 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 			)
 		)
 		return
+	var list_items = null # the elements when the value is written as a list
 	if n is Nodes.ArrayNode:
-		var count: int = n.items.size()
+		list_items = n.items
+	elif n is Nodes.TypeNode:
+		list_items = _check_type_arg(n, spec, out)
+		if list_items == null:
+			return
+	if list_items != null:
+		var count: int = list_items.size()
 		if spec.has("min") and count < spec["min"]:
 			out.append(
 				_diag(
@@ -275,7 +282,7 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 				)
 			)
 		var seen := { }
-		for item in n.items:
+		for item in list_items:
 			if spec.get("unique", false) and item is Nodes.StringNode:
 				var key := [item.quoted, item.value]
 				if seen.has(key):
@@ -410,6 +417,84 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 				) \
 						.with_hint("inf and nan are floats; integers cannot hold them."),
 			)
+
+
+# A type call such as Vector2(1, 2) given where a spec expects a value. Reports a type that cannot
+# fit the slot. Returns the parts when they are the elements of a list the spec describes (Array and
+# the packed arrays), so they are checked like an array literal; null when there is nothing more to check.
+func _check_type_arg(n: Nodes.TypeNode, spec: Dictionary, out: Array):
+	if _type_reg == null or not _type_reg.knows(n.type_name):
+		return null # an unknown type is reported by _check_type
+	var def = _type_reg.get_def(n.type_name)
+	var want: int = spec.get("type", TYPE_NIL)
+	if want != TYPE_NIL and not _type_fits(def.return_type, want):
+		out.append(
+			_diag(
+				"Expected %s, but %s(...) gives %s."
+				% [type_string(want), def.name, type_string(def.return_type)],
+				n.start_pos,
+				maxi(n.end_pos - n.start_pos, 1),
+				Diagnostic.Severity.ERROR,
+			)
+		)
+		return null
+	if (
+		spec.has("items")
+		and (def.return_type == TYPE_ARRAY or Spec.PACKED_ITEMS.has(def.return_type))
+	):
+		if def.name != "TypedArray":
+			return n.parts
+		# TypedArray(type, elements...): the first part names the element type, the rest are elements.
+		var held: int = spec["items"].get("type", TYPE_NIL)
+		if not n.parts.is_empty() and n.parts[0] is Nodes.StringNode and held != TYPE_NIL:
+			var given: int = Spec.type_from_text(n.parts[0].value)
+			if given > TYPE_NIL and not _type_fits(given, held):
+				out.append(
+					_diag(
+						"Expected an array of %s, but this holds %s."
+						% [type_string(held), type_string(given)],
+						n.parts[0].start_pos,
+						maxi(n.parts[0].end_pos - n.parts[0].start_pos, 1),
+						Diagnostic.Severity.ERROR,
+					)
+				)
+		return n.parts.slice(1)
+	if (
+		spec.has("fields") and def.name == "KeyValue"
+		and n.parts.size() == 2 and n.parts[0] is Nodes.StringNode
+	):
+		var key: Nodes.StringNode = n.parts[0]
+		var field = Spec.field_of(spec["fields"], key.value)
+		if field != null:
+			_check_spec(n.parts[1], field, out)
+		elif not spec["fields"].is_empty() and not key.bad:
+			out.append(
+				_diag(
+					"Unknown key '%s'." % key.value,
+					key.start_pos,
+					maxi(key.end_pos - key.start_pos, 1),
+					Diagnostic.Severity.ERROR,
+				)
+			)
+	elif spec.has("fields") and (def.name == "Dictionary" or def.name == "TypedDictionary"):
+		var first := 2 if def.name == "TypedDictionary" else 0 # TypedDictionary(key_type, value_type, ...)
+		for i in range(first, n.parts.size()): # each remaining part is a dictionary merged into the result
+			_check_spec(n.parts[i], spec, out)
+	return null
+
+
+# Whether a value of type `have` can stand where `want` is expected (the runtime converts these).
+static func _type_fits(have: int, want: int) -> bool:
+	if have == want or want == TYPE_STRING or want == TYPE_STRING_NAME or have == TYPE_NIL:
+		return true
+	match want:
+		TYPE_INT, TYPE_FLOAT:
+			return have == TYPE_INT or have == TYPE_FLOAT
+		TYPE_NODE_PATH:
+			return have == TYPE_STRING or have == TYPE_STRING_NAME
+		TYPE_ARRAY:
+			return Spec.PACKED_ITEMS.has(have)
+	return Spec.PACKED_ITEMS.has(want) and have == TYPE_ARRAY
 #endregion
 
 
@@ -467,10 +552,12 @@ func _command_scope(cmd: Nodes.CommandNode, c: int) -> Scope:
 	return s
 
 
-func _type_scope(node: Nodes.TypeNode, c: int) -> Scope:
+func _type_scope(node: Nodes.TypeNode, c: int, host: Scope = null, host_path: Array = []) -> Scope:
 	var s := Scope.new()
 	s.kind = Scope.Kind.TYPE
 	s.node = node
+	s.host = host
+	s.host_path = host_path
 	s.type_name = node.type_name
 	s.part_index = _slot(node.parts, c)
 	_bind_type(s)
@@ -535,7 +622,7 @@ func _enter(node, c: int, owner: Scope, path: Array) -> Scope:
 		return _command_scope(node, c) if c > node.start_pos and _before_end(node, c) else null
 	if node is Nodes.TypeNode:
 		var after_paren: bool = c > node.type_pos + node.type_name.length()
-		return _type_scope(node, c) if after_paren and _before_end(node, c) else null
+		return _type_scope(node, c, owner, path) if after_paren and _before_end(node, c) else null
 	if node is Nodes.ArrayNode:
 		return _array_scope(node, c, owner, path) if c > node.start_pos and _before_end(node, c) else null
 	if node is Nodes.DictNode:

@@ -106,9 +106,13 @@ func get_completions() -> Dictionary:
 				if not in_text and _slot_spec(scope).is_empty():
 					items.append_array(_type_items(loc.prefix))
 		ScopeKind.TYPE:
-			items = _part_items(scope, loc)
-			if not in_text and _slot_spec(scope).is_empty():
-				items.append_array(_type_items(loc.prefix))
+			var hosted = _hosted_part_items(scope, loc)
+			if hosted != null:
+				items = hosted
+			else:
+				items = _part_items(scope, loc)
+				if not in_text and _slot_spec(scope).is_empty():
+					items.append_array(_type_items(loc.prefix))
 		ScopeKind.ARRAY_ITEM, ScopeKind.DICT_KEY, ScopeKind.DICT_VALUE:
 			items = _collection_items(scope, loc, cur)
 	return {
@@ -250,6 +254,50 @@ func _param_items(scope, loc: Dictionary) -> Array:
 		scope.arg_index,
 		"p:%s:%d" % [def.name, idx],
 	)
+
+
+# Array(...) / Packed*Array(...) / KeyValue(...) written where a parameter (or item) spec describes
+# the elements: the parts are suggested like the items of an array literal in the same place.
+# Returns null when the type call is not in such a slot, so the type's own parts apply.
+func _hosted_part_items(scope, loc: Dictionary):
+	var host: Dictionary = scope.host_spec()
+	var def = scope.get_active()
+	if host.is_empty() or def == null:
+		return null
+	var rt: int = def.return_type
+	var parts: Array = scope.node.parts if scope.node != null else []
+	if host.has("items") and (rt == TYPE_ARRAY or Spec.PACKED_ITEMS.has(rt)):
+		var item: Dictionary = host["items"]
+		if host.has("suggest") and not item.has("suggest"):
+			item = Spec.merge(item, { "suggest": host["suggest"] }) # a suggestion on an array is per item
+		var first := 1 if def.name == "TypedArray" else 0 # TypedArray(type, elements...)
+		if scope.part_index < first:
+			return null # the type name: the part's own suggestions apply
+		var exclude: Array = []
+		if host.get("unique", false):
+			for i in range(first, parts.size()):
+				if i != scope.part_index and parts[i] is Nodes.StringNode:
+					exclude.append(parts[i].value)
+		var slot := "h:%s:%s" % [scope.type_name, scope.host_path]
+		return _value_items(item, loc, "item", scope.part_index - first, slot, exclude)
+	if host.has("fields") and def.name == "KeyValue":
+		var fields: Dictionary = host["fields"]
+		if scope.part_index == 0:
+			var names := { }
+			for k in fields:
+				if k != "*":
+					names[k.trim_suffix("!").trim_suffix("?")] = fields[k].get("desc", "")
+			return _suggested(names, loc, "key", 0, "hk:%s" % [scope.host_path], [], fields)
+		var key: String = parts[0].value if parts[0] is Nodes.StringNode else ""
+		return _value_items(
+			_field_spec(host, key),
+			loc,
+			"value",
+			key,
+			"hv:%s:%s" % [scope.host_path, key],
+			[],
+		)
+	return null
 
 
 func _part_items(scope, loc: Dictionary) -> Array:
@@ -656,9 +704,11 @@ func _source_of(v: Variant) -> String:
 			if is_inf(v):
 				return "inf" if v > 0 else "-inf"
 			return var_to_str(v)
-		TYPE_STRING, TYPE_STRING_NAME, TYPE_ARRAY, TYPE_DICTIONARY:
+		TYPE_STRING, TYPE_STRING_NAME:
 			return ""
-	return var_to_str(v) if _type_reg.knows(type_string(typeof(v))) else ""
+	# Everything else is written by the type registry as the constructor that builds it
+	# (Vector2(1.0, 0.0), Array(1, 2), Dictionary(KeyValue(a, 1)) ...); "" when it has no written form.
+	return _type_reg.format(v) if _type_reg != null else ""
 
 
 func _unique(items: Array) -> Array:

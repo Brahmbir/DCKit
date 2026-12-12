@@ -23,6 +23,10 @@ static func create() -> DCType:
 		DCType
 		.new("Transform3D", "A 3D transformation matrix with rotation, scale, and translation.\n[color=gray]Stores a [b]Basis[/b] (3×3) and a [b]Vector3 origin[/b].[/color]")
 		.returns(TYPE_TRANSFORM3D)
+		.canonical(
+			func(v):
+				return [v.basis.x, v.basis.y, v.basis.z, v.origin],
+		)
 		.constant("IDENTITY", Transform3D.IDENTITY)
 		.constant("FLIP_X", Transform3D.FLIP_X)
 		.constant("FLIP_Y", Transform3D.FLIP_Y)

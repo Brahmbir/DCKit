@@ -41,6 +41,11 @@ func _init(
 	_aliases = p_aliases
 
 
+# How a value of this type is written back as source text (see canonical()).
+var canonical_fn: Callable
+var canonical_when: Callable
+
+
 #region Fluent builders (until the type is registered)
 ## The Variant type this type produces, e.g. TYPE_VECTOR2. Required.
 func returns(p_type: int) -> DCType:
@@ -61,6 +66,19 @@ func constants_from(p_values: Dictionary) -> DCType:
 	if _check_open("constants_from"):
 		for key in p_values:
 			constants[str(key).to_upper()] = p_values[key]
+	return self
+
+
+## How to write a value of this type back as source, e.g. Vector2(1, 0).
+## `p_decompose(value)` returns the parts to write, in the order of one of the signatures, or null
+## when the value cannot be written. Numbers, bools and strings are written as they are, other values
+## through their own type, and DCType.Call.of(name, parts) names a type explicitly.
+## When several types return the same Variant type (Array / TypedArray), `p_when(value) -> bool`
+## picks the one that fits.
+func canonical(p_decompose: Callable, p_when := Callable()) -> DCType:
+	if _check_open("canonical"):
+		canonical_fn = p_decompose
+		canonical_when = p_when
 	return self
 
 
@@ -227,6 +245,19 @@ class Signature extends RefCounted:
 #   Part.new("x", "<float>", "World-space X component")
 #   Part.new("name", "<const>", "Named constant").suggest(fn).validate(fn)
 #   Part.new("pos", "<Vector2>").accepts([TYPE_VECTOR2, TYPE_STRING])
+
+## A call to write as source: used inside canonical() results to name a type explicitly.
+class Call extends RefCounted:
+	var type_name: String
+	var parts: Array
+
+
+	static func of(p_type_name: String, p_parts: Array = []) -> Call:
+		var c := Call.new()
+		c.type_name = p_type_name
+		c.parts = p_parts
+		return c
+
 
 class Part extends RefCounted:
 	var name: String # Slot label shown in the info panel   e.g. "x"

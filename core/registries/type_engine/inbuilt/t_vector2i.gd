@@ -15,6 +15,10 @@ static func create() -> DCType:
 		DCType
 		.new("Vector2i", "A 2D vector with [b]x[/b] and [b]y[/b] int components.", ["vec2i"])
 		.returns(TYPE_VECTOR2I)
+		.canonical(
+			func(v):
+				return [v.x, v.y],
+		)
 		.constant("ZERO", Vector2i.ZERO)
 		.constant("ONE", Vector2i.ONE)
 		.constant("LEFT", Vector2i.LEFT)

@@ -18,6 +18,20 @@ const KEYS := ["type", "items", "fields", "choices", "suggest", "unique", "min",
 
 const FLOAT_CONSTS := { "INF": INF, "NAN": NAN }
 
+## What each packed array holds. A packed type implies this as its `items` spec (see of()).
+const PACKED_ITEMS := {
+	TYPE_PACKED_BYTE_ARRAY: { "type": TYPE_INT, "min": 0, "max": 255 },
+	TYPE_PACKED_INT32_ARRAY: { "type": TYPE_INT, "min": -2147483648, "max": 2147483647 },
+	TYPE_PACKED_INT64_ARRAY: { "type": TYPE_INT },
+	TYPE_PACKED_FLOAT32_ARRAY: { "type": TYPE_FLOAT },
+	TYPE_PACKED_FLOAT64_ARRAY: { "type": TYPE_FLOAT },
+	TYPE_PACKED_STRING_ARRAY: { "type": TYPE_STRING },
+	TYPE_PACKED_VECTOR2_ARRAY: { "type": TYPE_VECTOR2 },
+	TYPE_PACKED_VECTOR3_ARRAY: { "type": TYPE_VECTOR3 },
+	TYPE_PACKED_VECTOR4_ARRAY: { "type": TYPE_VECTOR4 },
+	TYPE_PACKED_COLOR_ARRAY: { "type": TYPE_COLOR },
+}
+
 
 ## A value of `type` refined by a property hint:
 ##   PROPERTY_HINT_ENUM "A,B:5,C"           → choices            PROPERTY_HINT_ENUM_SUGGESTION "a,b" → suggest
@@ -33,6 +47,8 @@ static func of(
 	var out := { }
 	if type != TYPE_NIL:
 		out["type"] = type
+	if PACKED_ITEMS.has(type):
+		out["items"] = PACKED_ITEMS[type].duplicate()
 	match hint:
 		PROPERTY_HINT_ENUM:
 			var c := parse_enum(hint_string, type == TYPE_STRING)
@@ -53,6 +69,39 @@ static func of(
 				if not value.is_empty():
 					out["fields"] = { "*": value }
 	return out
+
+
+## Short names accepted for a type besides Godot's own (type_string), lower case. Variant = untyped.
+const TYPE_NAME_ALIASES := { "str": TYPE_STRING, "variant": TYPE_NIL, "any": TYPE_NIL }
+
+
+## The type a name stands for ("int", "Vector2", "variant"...), ignoring case; -1 when unknown.
+## TYPE_NIL means "any value".
+static func type_from_text(text: String) -> int:
+	var key := text.strip_edges().to_lower()
+	if TYPE_NAME_ALIASES.has(key):
+		return TYPE_NAME_ALIASES[key]
+	for t in range(TYPE_BOOL, TYPE_MAX):
+		if type_string(t).to_lower() == key:
+			return t
+	return -1
+
+
+## Every name type_from_text accepts in its preferred spelling (for suggestions).
+static func type_names() -> Array:
+	var out: Array = ["Variant"]
+	for t in range(TYPE_BOOL, TYPE_MAX):
+		out.append(type_string(t))
+	return out
+
+
+## The elements of an Array or any packed array as a plain Array; null for anything else.
+static func as_array(v: Variant) -> Variant:
+	if v is Array:
+		return v
+	if PACKED_ITEMS.has(typeof(v)):
+		return Array(v)
+	return null
 
 
 static func choices_of(source: Variant) -> Dictionary:
@@ -164,7 +213,7 @@ static func normalize(raw: Variant) -> Dictionary:
 	if raw is PackedStringArray:
 		return { "suggest": Array(raw) }
 	if raw is int:
-		return { "type": raw }
+		return of(raw)
 	if raw is Object and raw.get("spec") is Dictionary:
 		return copy(raw.get("spec")) # never alias another Param's live spec
 	if raw is Dictionary:

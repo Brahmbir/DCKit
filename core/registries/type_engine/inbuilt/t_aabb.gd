@@ -16,6 +16,10 @@ static func create() -> DCType:
 		DCType
 		.new("AABB", "An axis-aligned bounding box defined by a [b]position[/b] and [b]size[/b].\n[color=gray]Negative size is allowed. Use [b].abs()[/b] to normalize.[/color]")
 		.returns(TYPE_AABB)
+		.canonical(
+			func(v):
+				return [v.position.x, v.position.y, v.position.z, v.size.x, v.size.y, v.size.z],
+		)
 		.signature(
 			"Zero AABB — AABB(Vector3.ZERO, Vector3.ZERO)",
 			[],

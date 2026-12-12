@@ -21,6 +21,10 @@ static func create() -> DCType:
 		DCType
 		.new("Basis", "A 3×3 rotation and scale matrix.\n[color=gray]Stores three column vectors: [b]x[/b] (right), [b]y[/b] (up), [b]z[/b] (back).[/color]")
 		.returns(TYPE_BASIS)
+		.canonical(
+			func(v):
+				return [v.x, v.y, v.z],
+		)
 		.constant("IDENTITY", Basis.IDENTITY)
 		.constant("FLIP_X", Basis.FLIP_X)
 		.constant("FLIP_Y", Basis.FLIP_Y)

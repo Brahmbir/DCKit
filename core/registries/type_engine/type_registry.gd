@@ -44,6 +44,17 @@ const _TypeTransform2D = preload("./inbuilt/t_transform2d.gd")
 const _TypeTransform3D = preload("./inbuilt/t_transform3d.gd")
 const _TypeProjection = preload("./inbuilt/t_projection.gd")
 
+const _TypeStringName = preload("./inbuilt/t_string_name.gd")
+const _TypeNodePath = preload("./inbuilt/t_node_path.gd")
+const _TypePacked = preload("./inbuilt/t_packed.gd")
+const _TypeRID = preload("./inbuilt/t_rid.gd")
+const _TypeArray = preload("./inbuilt/t_array.gd")
+const _TypeDictionary = preload("./inbuilt/t_dictionary.gd")
+const _TypeKeyValue = preload("./inbuilt/t_key_value.gd")
+const _TypeTypedArray = preload("./inbuilt/t_typed_array.gd")
+const _TypeTypedDictionary = preload("./inbuilt/t_typed_dictionary.gd")
+const _TypeObject = preload("./inbuilt/t_object.gd")
+
 # State
 var _defs: Dictionary = { } # lowercase type name → DCType
 var _aliases: Dictionary = { } # lowercase alias → lowercase type name
@@ -80,9 +91,87 @@ func unregister(name: String) -> bool:
 	for alias in _aliases.keys():
 		if _aliases[alias] == key:
 			_aliases.erase(alias)
+	_forget_writer(_defs[key])
 	_defs[key].unseal()
 	_defs.erase(key)
 	return true
+
+
+#region Writing values back as source
+# Types that can write a value back, by the Variant type they return.
+var _writers := { } # int → Array[DCType]
+
+
+## `value` as source text a command line can read back (Vector2(1, 0), Color(1, 0, 0, 1) ...),
+## or "" when it has no written form (null, a Callable, a RID...). Numbers are always numeric.
+func format(value: Variant) -> String:
+	var text = _write(value, 0)
+	return text if text != null else ""
+
+
+# → String, or null when the value cannot be written.
+func _write(v: Variant, depth: int) -> Variant:
+	if depth > 24:
+		return null
+	if v is DCType.Call:
+		return _write_call(v.type_name, v.parts, depth)
+	match typeof(v):
+		TYPE_BOOL:
+			return "true" if v else "false"
+		TYPE_INT:
+			return str(v)
+		TYPE_FLOAT:
+			return _number(v)
+		TYPE_STRING:
+			return _text(v)
+		TYPE_NIL:
+			return null
+	var def: DCType = null
+	for candidate: DCType in _writers.get(typeof(v), []):
+		if not candidate.canonical_when.is_valid() or candidate.canonical_when.call(v):
+			def = candidate
+			break
+	if def == null:
+		return null
+	var parts = def.canonical_fn.call(v)
+	return _write_call(def.name, parts, depth) if parts is Array else null
+
+
+func _write_call(type_name: String, parts: Array, depth: int) -> Variant:
+	var texts: PackedStringArray = []
+	for p in parts:
+		var t = _write(p, depth + 1)
+		if t == null:
+			return null
+		texts.append(t)
+	return "%s(%s)" % [type_name, ", ".join(texts)]
+
+
+# The shortest text that reads back as the same number. Vector and Color parts are 32-bit floats
+# held in a 64-bit value, so 0.1 must not become 0.10000000149012.
+static func _number(f: float) -> String:
+	if is_nan(f):
+		return "nan"
+	if is_inf(f):
+		return "inf" if f > 0.0 else "-inf"
+	var text := str(f)
+	if Vector2(f, 0.0).x == f: # a value 32 bits can hold exactly
+		for decimals in 10:
+			var short := String.num(f, decimals)
+			if Vector2(short.to_float(), 0.0).x == f:
+				text = short
+				break
+	if not text.contains(".") and not text.contains("e"):
+		text += ".0" # keep it a float
+	return text
+
+
+# Bare when a bare word reads back unchanged, otherwise quoted.
+static func _text(s: String) -> String:
+	if s.is_valid_ascii_identifier() and not s.to_lower() in ["true", "false", "null", "inf", "nan"]:
+		return s
+	return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+#endregion
 
 
 func get_names() -> PackedStringArray:
@@ -145,6 +234,18 @@ func _seed_builtins() -> void:
 	_add_builtin(_TypeTransform2D.create())
 	_add_builtin(_TypeTransform3D.create())
 	_add_builtin(_TypeProjection.create())
+
+	_add_builtin(_TypeStringName.create())
+	_add_builtin(_TypeNodePath.create())
+	for def in _TypePacked.create_all():
+		_add_builtin(def)
+	_add_builtin(_TypeRID.create())
+	_add_builtin(_TypeArray.create())
+	_add_builtin(_TypeDictionary.create())
+	_add_builtin(_TypeKeyValue.create())
+	_add_builtin(_TypeTypedArray.create())
+	_add_builtin(_TypeTypedDictionary.create())
+	_add_builtin(_TypeObject.create())
 
 
 func _add_builtin(def: DCType) -> void:
@@ -220,4 +321,13 @@ func _store(def: DCType) -> bool:
 	if not def.handler.is_valid():
 		def.handler = _Engine.make_handler(def, get_def)
 	def.seal()
+	if def.canonical_fn.is_valid():
+		if not _writers.has(def.return_type):
+			_writers[def.return_type] = []
+		_writers[def.return_type].append(def)
 	return true
+
+
+func _forget_writer(def: DCType) -> void:
+	if _writers.has(def.return_type):
+		_writers[def.return_type].erase(def)

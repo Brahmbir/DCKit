@@ -155,15 +155,28 @@ static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResu
 			return DCResult.ok(v if v is String else var_to_str(v))
 		TYPE_STRING_NAME:
 			return DCResult.ok(StringName(v if v is String else var_to_str(v)))
+		TYPE_NODE_PATH:
+			if raw is NodePath:
+				return DCResult.ok(raw)
+			if raw is String or raw is StringName:
+				return DCResult.ok(NodePath(raw))
 		TYPE_ARRAY:
-			if raw is Array:
-				return _coerce_array(raw, sig)
+			var list = Spec.as_array(raw) # a packed array is read as its elements
+			if list != null:
+				return _coerce_array(list, sig)
 		TYPE_DICTIONARY:
 			if raw is Dictionary:
 				return _coerce_dictionary(raw, sig, key_sig)
 		_:
 			if typeof(raw) == type:
 				return DCResult.ok(raw)
+			if Spec.PACKED_ITEMS.has(type) and raw is Array:
+				# An Array becomes a packed array once every element fits the element type.
+				var item: Dictionary = sig.get("items", Spec.PACKED_ITEMS[type])
+				var c := _coerce_array(raw, { "items": { "type": item.get("type", TYPE_NIL) } })
+				if not c.success:
+					return c
+				return DCResult.ok(type_convert(c.value, type))
 	return DCResult.fail("expected %s, got %s." % [type_string(type), type_string(typeof(raw))])
 
 

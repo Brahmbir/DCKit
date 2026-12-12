@@ -146,6 +146,10 @@ class Scope:
 	# DICT_VALUE: key of the entry being edited. DICT_*: keys already present elsewhere in the dictionary.
 	var key: String = ""
 	var used_keys: Array = []
+	# TYPE: the scope whose argument slot holds this type call, and the path from that slot to it
+	# (null when the call is not inside a slot, e.g. at the top level of a script).
+	var host: Scope = null
+	var host_path: Array = []
 	# The AST node this scope is about (CommandNode / TypeNode / ArrayNode / DictNode), or null.
 	var node = null
 	# → DCDefinition |  DCType | null (collections: the owner's)
@@ -169,6 +173,19 @@ class Scope:
 			if o.part_index < sig.parts.size() and not sig.parts[o.part_index].spec.is_empty():
 				return sig.parts[o.part_index].spec
 		return { }
+
+
+	## The spec of the slot a TYPE call sits in, e.g. the parameter that receives Array(...). {} when none.
+	func host_spec() -> Dictionary:
+		if host == null:
+			return { }
+		var def = host.get_active()
+		if (
+			host.kind == Kind.TYPE and def != null
+			and (def.name == "Dictionary" or def.name == "TypedDictionary")
+		):
+			return host.host_spec() # Dictionary(...) merges its parts, so they fill the same slot
+		return Spec.at(host.slot_spec(), host_path)
 
 
 	## The spec of the collection under the cursor.

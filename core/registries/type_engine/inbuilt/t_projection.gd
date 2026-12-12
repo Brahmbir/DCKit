@@ -21,6 +21,10 @@ static func create() -> DCType:
 		DCType
 		.new("Projection", "A 4×4 projection matrix — used for camera perspective and orthogonal projections.\n[color=gray]Stores four column vectors: [b]x[/b], [b]y[/b], [b]z[/b], [b]w[/b].[/color]")
 		.returns(TYPE_PROJECTION)
+		.canonical(
+			func(v):
+				return [v.x, v.y, v.z, v.w],
+		)
 		.constant("IDENTITY", Projection.IDENTITY)
 		.constant("ZERO", Projection.ZERO)
 		.signature(

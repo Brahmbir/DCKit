@@ -21,6 +21,10 @@ static func create() -> DCType:
 		DCType
 		.new("Transform2D", "A 2D transformation matrix with rotation, scale, skew, and translation.\n[color=gray]Stores three Vector2 columns: [b]x[/b] (right), [b]y[/b] (down), [b]origin[/b] (position).[/color]")
 		.returns(TYPE_TRANSFORM2D)
+		.canonical(
+			func(v):
+				return [v.x, v.y, v.origin],
+		)
 		.constant("IDENTITY", Transform2D.IDENTITY)
 		.constant("FLIP_X", Transform2D.FLIP_X)
 		.constant("FLIP_Y", Transform2D.FLIP_Y)

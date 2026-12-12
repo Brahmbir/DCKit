@@ -16,6 +16,10 @@ static func create() -> DCType:
 			"vec3"
 		])
 		.returns(TYPE_VECTOR3)
+		.canonical(
+			func(v):
+				return [v.x, v.y, v.z],
+		)
 		.constant("ZERO", Vector3.ZERO)
 		.constant("ONE", Vector3.ONE)
 		.constant("INF", Vector3.INF)

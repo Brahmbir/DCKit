@@ -8,6 +8,9 @@ static func check(value: Variant, spec: Dictionary) -> String:
 	if spec.is_empty():
 		return ""
 	var v = _typed(value, spec)
+	var as_list = as_array(v) # packed arrays are checked like Arrays
+	if as_list != null:
+		v = as_list
 	if spec.has("choices") and not _in_choices(v, spec["choices"]):
 		return "expected one of: %s." % ", ".join(PackedStringArray(spec["choices"].keys()))
 	if spec.has("items") and not v is Array:

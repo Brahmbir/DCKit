@@ -33,6 +33,10 @@ static func create() -> DCType:
 		DCType
 		.new("Plane", "An infinite plane defined by a [b]normal[/b] and a distance [b]d[/b].\n[color=gray]Points on the plane satisfy: [b]normal · P = d[/b]. Normal is automatically normalised.[/color]")
 		.returns(TYPE_PLANE)
+		.canonical(
+			func(v):
+				return [v.normal.x, v.normal.y, v.normal.z, v.d],
+		)
 		.constant("PLANE_XY", Plane(Vector3(0, 0, 1), 0))
 		.constant("PLANE_XZ", Plane(Vector3(0, 1, 0), 0))
 		.constant("PLANE_YZ", Plane(Vector3(1, 0, 0), 0))
