@@ -7,6 +7,7 @@ const Diagnostic := DCAnalysisResult.Diagnostic
 const Scope := DCAnalysisResult.Scope
 
 const Spec := _DCKitNS.Registries.Spec
+const Registry := preload("../registries/registry_base.gd")
 
 const MAX_DIAGNOSTICS := 100
 const FAR := 1 << 30
@@ -15,8 +16,8 @@ const FAR := 1 << 30
 var max_depth: int = _DCKitSetting.get_max_argument_depth()
 
 # Provided at init — all optional; omit to skip that category of semantic check.
-var _cmd_reg = null # CommandRegistry     — .has(name), .get_definition(name), .get_all()
-var _type_reg = null # TypeRegistry — .knows(name), .get_def(name), .get_all()
+var _cmd_reg = null # CommandRegistry — .has(name), .get_definition(name), .get_names()
+var _type_reg = null # TypeRegistry — .knows(name), .get_def(name), .get_names()
 var _var_store = null # variable store      — .has(name), .get_keys()
 
 
@@ -125,7 +126,7 @@ func _check_variable(node: Nodes.VariableNode, out: Array) -> void:
 		span,
 		Diagnostic.Severity.WARNING,
 	)
-	var near := _closest(node.name, _var_store.get_keys())
+	var near := Registry.closest(node.name, _var_store.get_keys())
 	if not near.is_empty():
 		d.with_hint("Did you mean '$%s'?" % near)
 		if not node.braced:
@@ -151,13 +152,7 @@ func _check_command(node: Nodes.CommandNode, out: Array) -> void:
 			span,
 			Diagnostic.Severity.ERROR,
 		)
-		var near := _closest(
-			node.name,
-			_cmd_reg.get_all().map(
-				func(x):
-					return x.name,
-			),
-		)
+		var near: String = _cmd_reg.get_closest(node.name)
 		if not near.is_empty():
 			d.with_hint("Did you mean '%s'?" % near) \
 					.with_fix("Change to '%s'" % near, node.name_pos, node.name_pos + span, near)
@@ -195,13 +190,7 @@ func _check_type(node: Nodes.TypeNode, out: Array) -> void:
 			span,
 			Diagnostic.Severity.ERROR,
 		)
-		var near := _closest(
-			node.type_name,
-			_type_reg.get_all().map(
-				func(x):
-					return x.name,
-			),
-		)
+		var near: String = _type_reg.get_closest(node.type_name)
 		if not near.is_empty():
 			d.with_hint("Did you mean '%s'?" % near) \
 					.with_fix("Change to '%s'" % near, node.type_pos, node.type_pos + span, near)
@@ -317,7 +306,7 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 						func(k):
 							return k.trim_suffix("!").trim_suffix("?"),
 					)
-					var near := _closest(key, names)
+					var near := Registry.closest(key, names)
 					var d := _diag(
 						"Unknown key '%s'." % key,
 						e.key.start_pos,
@@ -368,7 +357,7 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 					span,
 					Diagnostic.Severity.ERROR,
 				)
-				var near := _closest(n.value, names)
+				var near := Registry.closest(n.value, names)
 				if not near.is_empty():
 					d.with_hint("Did you mean '%s'?" % near).with_fix(
 						"Change to '%s'" % near,
@@ -499,36 +488,6 @@ static func _type_fits(have: int, want: int) -> bool:
 
 
 # Nearest candidate by edit distance, or "" when nothing is close enough.
-func _closest(word: String, candidates: Array) -> String:
-	var best := ""
-	var best_d := maxi(2, word.length() / 3) + 1
-	for c in candidates:
-		var s := str(c)
-		if s == word or absi(s.length() - word.length()) >= best_d:
-			continue
-		var d := _distance(word, s)
-		if d < best_d:
-			best_d = d
-			best = s
-	return best
-
-
-func _distance(a: String, b: String) -> int:
-	var prev := PackedInt32Array()
-	prev.resize(b.length() + 1)
-	for j in prev.size():
-		prev[j] = j
-	for i in a.length():
-		var cur := PackedInt32Array()
-		cur.resize(b.length() + 1)
-		cur[0] = i + 1
-		for j in b.length():
-			var cost := 0 if a.unicode_at(i) == b.unicode_at(j) else 1
-			cur[j + 1] = mini(mini(cur[j] + 1, prev[j + 1] + 1), prev[j] + cost)
-		prev = cur
-	return prev[b.length()]
-
-
 func _diag(msg: String, pos: int, len: int, sev: int) -> Diagnostic:
 	return Diagnostic.new(msg, pos, len, sev, Diagnostic.Source.SEMANTIC)
 #endregion

@@ -18,7 +18,7 @@
 #   2. Adding a preload constant below
 #   3. Calling _add_builtin(<Const>.create()) inside _seed_builtins()
 #
-extends RefCounted
+extends "../registry_base.gd"
 
 # Built-in type files
 const _Engine = preload("./type_engine.gd")
@@ -55,10 +55,6 @@ const _TypeTypedArray = preload("./inbuilt/t_typed_array.gd")
 const _TypeTypedDictionary = preload("./inbuilt/t_typed_dictionary.gd")
 const _TypeObject = preload("./inbuilt/t_object.gd")
 
-# State
-var _defs: Dictionary = { } # lowercase type name → DCType
-var _aliases: Dictionary = { } # lowercase alias → lowercase type name
-
 
 func _init() -> void:
 	_seed_builtins()
@@ -71,29 +67,24 @@ func _init() -> void:
 #   • name collides with a built-in type
 #   • name was already registered by a previous custom call
 #   • definition fails DCType.validate() or an alias is invalid
-func register(def: DCType) -> bool:
+func register(def: DCType, owner: String = "") -> bool:
 	if def.is_sealed():
 		push_warning("TypeRegistry: '%s' is already registered." % def.name)
 		return false
 	def.is_builtin = false
-	return _store(def)
+	return _admit(def, owner)
 
 
 ## Removes a custom type and its aliases. Built-ins cannot be removed.
 func unregister(name: String) -> bool:
-	var key := name.to_lower()
+	var key := _key(name)
 	if not _defs.has(key):
 		push_warning("TypeRegistry: no type named '%s' (aliases cannot be unregistered)." % name)
 		return false
 	if _defs[key].is_builtin:
 		push_warning("TypeRegistry: '%s' is built in and cannot be removed." % name)
 		return false
-	for alias in _aliases.keys():
-		if _aliases[alias] == key:
-			_aliases.erase(alias)
-	_forget_writer(_defs[key])
-	_defs[key].unseal()
-	_defs.erase(key)
+	_remove(key)
 	return true
 
 
@@ -174,31 +165,12 @@ static func _text(s: String) -> String:
 #endregion
 
 
-func get_names() -> PackedStringArray:
-	return PackedStringArray(
-		get_all().map(
-			func(d):
-				return d.name,
-		)
-	)
-
-
 func knows(name: String) -> bool:
-	return _canonical(name) != ""
+	return has(name)
 
 
 func get_def(name: String) -> DCType:
-	var key := _canonical(name)
-	return _defs[key] if key != "" else null
-
-
-func get_all() -> Array:
-	var out := _defs.values()
-	out.sort_custom(
-		func(a, b):
-			return a.name < b.name,
-	)
-	return out
+	return get_definition(name)
 
 
 # Executor entry point
@@ -250,73 +222,59 @@ func _seed_builtins() -> void:
 
 func _add_builtin(def: DCType) -> void:
 	def.is_builtin = true
-	_store(def)
+	_admit(def)
 
 
-# Type name first, then alias. Returns the lowercase type key, "" when unknown.
-func _canonical(name: String) -> String:
-	var key := name.to_lower()
-	if _defs.has(key):
-		return key
-	return _aliases.get(key, "")
+func _key(name: String) -> String:
+	return name.to_lower()
 
 
-# Describes whatever already owns this key, "" when it is free.
-func _owner_of(key: String) -> String:
-	if _defs.has(key):
-		var d: DCType = _defs[key]
-		return "%s type '%s'" % ["built-in" if d.is_builtin else "custom", d.name]
-	if _aliases.has(key):
-		return "alias '%s' of '%s'" % [key, _defs[_aliases[key]].name]
-	return ""
-
-
-func _alias_error(alias: String) -> String:
-	if alias.is_empty():
+func _name_error(name: String, is_alias: bool) -> String:
+	if not is_alias:
+		return "" # DCType.validate() rules on type names
+	if name.is_empty():
 		return "alias is empty."
-	if "." in alias:
+	if "." in name:
 		return "alias cannot contain a dot (the parser rejects dotted type names)."
-	if not alias.is_valid_identifier():
+	if not name.is_valid_ascii_identifier():
 		return "alias must match [A-Za-z_][A-Za-z0-9_]*."
 	return ""
 
 
-func _store(def: DCType) -> bool:
+func _describe(def) -> String:
+	return "%s type '%s'" % ["built-in" if def.is_builtin else "custom", def.name]
+
+
+func _removed(def) -> void:
+	if _writers.has(def.return_type):
+		_writers[def.return_type].erase(def)
+	def.unseal()
+
+
+# Everything is checked before anything is stored: one bad alias rejects the whole type.
+func _admit(def: DCType, owner: String = "") -> bool:
 	var problem := def.validate()
-	if problem != "":
+	if problem.is_empty():
+		problem = _check_new(def.name)
+	if not problem.is_empty():
 		push_warning("TypeRegistry: type '%s' not registered — %s" % [def.name, problem])
 		return false
-	var key := def.name.to_lower()
-	var taken := _owner_of(key)
-	if taken != "":
-		push_warning(
-			"TypeRegistry: type '%s' clashes with %s (names are case-insensitive) — ignored."
-			% [def.name, taken]
-		)
-		return false
-	# Everything is checked before anything is stored: one bad alias rejects the whole type.
+	var key := _key(def.name)
 	var seen := { }
 	for a in def.aliases:
-		var akey := a.to_lower()
-		var err := _alias_error(a)
-		if err == "" and akey == key:
-			err = "is just the type name in another case."
-		elif err == "" and seen.has(akey):
+		var err := _alias_error(key, a)
+		if err.is_empty() and seen.has(_key(a)):
 			err = "is listed twice."
-		elif err == "":
-			var owner := _owner_of(akey)
-			if owner != "":
-				err = "clashes with %s." % owner
-		if err != "":
+		if not err.is_empty():
 			push_warning(
 				"TypeRegistry: type '%s' not registered — alias '%s' %s" % [def.name, a, err]
 			)
 			return false
-		seen[akey] = true
+		seen[_key(a)] = true
 
-	_defs[key] = def
+	_insert(def, owner)
 	for akey in seen:
-		_aliases[akey] = key
+		_link_alias(key, akey)
 	_Engine.finalize(def, get_def)
 	if not def.handler.is_valid():
 		def.handler = _Engine.make_handler(def, get_def)
@@ -326,8 +284,3 @@ func _store(def: DCType) -> bool:
 			_writers[def.return_type] = []
 		_writers[def.return_type].append(def)
 	return true
-
-
-func _forget_writer(def: DCType) -> void:
-	if _writers.has(def.return_type):
-		_writers[def.return_type].erase(def)
