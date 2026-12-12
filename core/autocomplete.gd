@@ -17,7 +17,7 @@ const Nodes := _DCKitNS.Analyzer.Nodes
 const TT := _DCKitNS.Analyzer.Token.Type
 const ScopeKind := DCAnalysisResult.Scope.Kind
 
-const _CONSTS := ["null", "inf", "nan"]
+const _CONSTS := ["null", "inf", "-inf", "nan"]
 
 const MAX_ITEMS := 100
 const CACHE_LIMIT := 64
@@ -300,10 +300,11 @@ func _spec_items(
 	return _typed_items(spec.get("type"), loc)
 
 
-## `suggest` is an Array of values, a Dictionary { label: insert_variant }, or a Callable returning either.
-## An Array's values are both label and insert_variant. A String is inserted as a string (quoted when a bare
-## word would split or change meaning); null, bool, int, float, inf, nan and registered types (Vector3 ...)
-## are inserted as source text:
+## `suggest` is an Array of values (label = insert_variant), a Dictionary { label: insert_variant }, or a
+## Callable returning either. A Dictionary value may be an entry { insert_variant, quotes } instead;
+## `quotes` true / false forces or forbids quoting a String.
+## A String is inserted as a string (quoted when a bare word would split or change meaning);
+## null, bool, int, float, inf, nan and registered types (Vector3 ...) are inserted as source text:
 ##   func()                  candidates, computed once while the cursor stays in the slot and ranked here
 ##   func(kind, position)    same, told which slot (kind: "arg" | "item" | "value" | "key")
 ##   returns a Callable      live: func(prefix, suffix), called on every change, its order is final
@@ -333,14 +334,15 @@ func _suggested(source, loc, kind, position, slot, exclude, ident = source) -> A
 		names = _rank(variants, loc.prefix)
 	var out: Array = []
 	for label in names:
-		if exclude.has(label) or exclude.has(variants[label]):
+		var entry: Array = variants[label] # [insert_variant, quotes]
+		if exclude.has(label) or exclude.has(entry[0]):
 			continue
 		out.append(
 			CompletionItem.new(
 				label,
 				CompletionItem.Kind.VALUE,
 				"",
-				_variant_insert(variants[label], loc),
+				_variant_insert(entry[0], loc, entry[1]),
 			)
 		)
 	return out
@@ -358,12 +360,17 @@ func _warn_once(msg: String) -> void:
 	push_warning(msg)
 
 
-# { label: insert_variant }. An Array's values are their own label; an unsupported value is skipped.
+# { label: [insert_variant, quotes] }; quotes is null (decide from the text), true or false.
+# An unsupported value is skipped.
 func _normalize(raw) -> Dictionary:
 	var out := { }
 	if raw is Dictionary:
 		for k in raw:
-			_add_candidate(out, k, raw[k])
+			var v = raw[k]
+			if v is Dictionary: # { insert_variant, quotes }, either may be left out
+				_add_candidate(out, k, v.get("insert_variant", k), v.get("quotes"))
+			else:
+				_add_candidate(out, k, v)
 	elif raw is Array or raw is PackedStringArray:
 		for v in raw:
 			_add_candidate(out, v, v)
@@ -375,7 +382,12 @@ func _normalize(raw) -> Dictionary:
 	return out
 
 
-func _add_candidate(out: Dictionary, label_of: Variant, variant: Variant) -> void:
+func _add_candidate(
+	out: Dictionary,
+	label_of: Variant,
+	variant: Variant,
+	quotes: Variant = null,
+) -> void:
 	var label: String = (
 		label_of
 		if label_of is String
@@ -389,7 +401,7 @@ func _add_candidate(out: Dictionary, label_of: Variant, variant: Variant) -> voi
 	):
 		_warn_once("A suggestion of type %s is not supported." % type_string(typeof(variant)))
 		return
-	out[label] = variant
+	out[label] = [variant, quotes if quotes is bool else null]
 
 
 # Prefix first (exact case, then any case), then substring, then subsequence. Provider order is the tie-break.
@@ -514,7 +526,7 @@ func _colon_follows(cur: int) -> bool:
 	return j < _input.length() and _input[j] == ":"
 
 
-# What a type alone implies: true / false for bool, inf / nan for float, null for untyped slots,
+# What a type alone implies: true / false for bool, inf / -inf / nan for float, null for untyped slots,
 # the constructor for a constructor type.
 func _typed_items(type, loc: Dictionary) -> Array:
 	if not type is int:
@@ -529,7 +541,7 @@ func _typed_items(type, loc: Dictionary) -> Array:
 	var in_text: bool = loc.mode == Mode.STRING or loc.mode == Mode.TEMPLATE
 	if type == TYPE_FLOAT:
 		var consts: Array = []
-		for label in _rank({ "inf": "", "nan": "" }, loc.prefix):
+		for label in _rank({ "inf": "", "-inf": "", "nan": "" }, loc.prefix):
 			consts.append(
 				CompletionItem.new(
 					label,
@@ -593,17 +605,19 @@ func _field_spec(spec: Dictionary, key: String) -> Dictionary:
 #region INSERT TEXT
 # What gets spliced in for a value: quoted when a bare word would split or change meaning,
 # escaped when the cursor is already inside a string.
-func _value_insert(text: String, loc: Dictionary, consts_ok := false) -> String:
+func _value_insert(
+	text: String,
+	loc: Dictionary,
+	consts_ok := false,
+	quotes: Variant = null,
+) -> String:
 	match loc.mode:
 		Mode.STRING:
 			return text.replace("\\", "\\\\").replace("'", "\\'")
 		Mode.TEMPLATE:
 			return text.replace("\\", "\\\\").replace("\"", "\\\"").replace("${", "\\${")
-	return (
-		text
-		if _is_bare(text, loc.in_dict, consts_ok)
-		else "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
-	)
+	var quote: bool = quotes if quotes is bool else not _is_bare(text, loc.in_dict, consts_ok)
+	return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'" if quote else text
 
 
 func _is_bare(text: String, in_dict: bool, consts_ok := false) -> bool:
@@ -622,9 +636,9 @@ func _is_bare(text: String, in_dict: bool, consts_ok := false) -> bool:
 
 
 # A String is a string value; anything else is source text, never quoted (inside a string it is escaped).
-func _variant_insert(v: Variant, loc: Dictionary) -> String:
+func _variant_insert(v: Variant, loc: Dictionary, quotes: Variant = null) -> String:
 	if v is String or v is StringName:
-		return _value_insert(String(v), loc)
+		return _value_insert(String(v), loc, false, quotes)
 	var src := _source_of(v)
 	return _value_insert(src, loc) if loc.mode == Mode.STRING or loc.mode == Mode.TEMPLATE else src
 
@@ -640,9 +654,9 @@ func _source_of(v: Variant) -> String:
 			if is_nan(v):
 				return "nan"
 			if is_inf(v):
-				return "inf" if v > 0 else ""
+				return "inf" if v > 0 else "-inf"
 			return var_to_str(v)
-		TYPE_STRING, TYPE_STRING_NAME:
+		TYPE_STRING, TYPE_STRING_NAME, TYPE_ARRAY, TYPE_DICTIONARY:
 			return ""
 	return var_to_str(v) if _type_reg.knows(type_string(typeof(v))) else ""
 
@@ -673,7 +687,7 @@ class CompletionItem:
 
 	var label: String # shown in the list
 	var kind: int
-	var detail: String = "" # description, shown in the completion list
+	var detail: String = "" # tooltip text; not shown for now (draw-layer bug)
 	var insert: String # spliced in place of input[start:cursor]
 	var caret := -1 # offset inside `insert` for the caret afterwards; -1 = after it
 

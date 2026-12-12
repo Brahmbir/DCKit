@@ -402,7 +402,8 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 		if spec.get("type", TYPE_NIL) == TYPE_INT: # an integer cannot hold inf or nan
 			out.append(
 				_diag(
-					"Expected int, got %s." % ("nan" if is_nan(n.value) else "inf"),
+					"Expected int, got %s."
+					% ("nan" if is_nan(n.value) else ("inf" if n.value > 0 else "-inf")),
 					n.start_pos,
 					span,
 					Diagnostic.Severity.ERROR,

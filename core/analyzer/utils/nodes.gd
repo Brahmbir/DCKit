@@ -27,7 +27,7 @@ class NullNode extends AstNode:
 		end_pos = p_end
 
 
-## The bare keywords `inf` and `nan` (lowercase): real float values. Quoted 'inf' stays a
+## The bare keywords `inf`, `-inf` and `nan` (lowercase): real float values. Quoted 'inf' stays a
 ## StringNode, and a bare INF / NAN is plain text (a constructor constant name).
 class FloatConstNode extends AstNode:
 	var value: float

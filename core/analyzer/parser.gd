@@ -182,12 +182,21 @@ func _parse_value() -> AstNode:
 			elif t.value == "null":
 				var tok := _next()
 				node = NullNode.new(tok.start, tok.end)
-			elif t.value == "inf" or t.value == "nan":
-				var tok := _next()
-				node = FloatConstNode.new(INF if tok.value == "inf" else NAN, tok.start, tok.end)
 			else:
 				node = _literal()
-		TT.NUMBER, TT.STRING:
+		TT.NUMBER:
+			var word: String = t.value.lstrip("+-") # inf and nan are numbers too
+			if word == "inf" or word == "nan":
+				var tok := _next()
+				var f: float = (
+					NAN
+					if word == "nan"
+					else (-INF if tok.value.begins_with("-") else INF)
+				)
+				node = FloatConstNode.new(f, tok.start, tok.end)
+			else:
+				node = _literal()
+		TT.STRING:
 			node = _literal()
 		TT.QUOTE_OPEN:
 			node = _parse_template()

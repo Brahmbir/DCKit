@@ -116,7 +116,9 @@ static func _build_roles() -> PackedInt32Array:
 
 static func _build_number() -> RegEx:
 	var r := RegEx.new()
-	r.compile("^[+-]?(?:0[xX][0-9a-fA-F]+|0[bB][01]+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?)$")
+	r.compile(
+		"^[+-]?(?:inf|nan|0[xX][0-9a-fA-F]+|0[bB][01]+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?)$"
+	)
 	return r
 
 
@@ -212,7 +214,7 @@ func _lex_word() -> void:
 	var raw := _s.substr(start, _i - start)
 	_push(TokenType.NUMBER if _is_number(raw) else TokenType.WORD, start, _i, raw)
 	if Token.CONSTANTS.has(raw):
-		tokens.back().role = Role.NUMBER # true / false / null / inf / nan are painted like numbers
+		tokens.back().role = Role.NUMBER # true / false / null / inf / -inf / nan are painted like numbers
 
 
 func _stops(c: int) -> bool:
@@ -229,7 +231,7 @@ func _stops(c: int) -> bool:
 
 func _is_number(raw: String) -> bool:
 	var c := raw.unicode_at(0)
-	if not ((c >= 48 and c <= 57) or c == 43 or c == 45 or c == 46):
+	if not ((c >= 48 and c <= 57) or c == 43 or c == 45 or c == 46 or c == 105 or c == 110): # 105 'i', 110 'n'
 		return false
 	return _number.search(raw) != null
 
