@@ -78,9 +78,9 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 
 
 static func _lookup(v: Variant, choices: Dictionary) -> Variant:
-	if choices.is_empty() or not (v is String):
+	if choices.is_empty() or not (v is String or v is int or v is float or v is bool):
 		return v
-	var s: String = v.strip_edges()
+	var s: String = str(v).strip_edges() # a bare 1 or true still names the key "1" / "true"
 	for k in choices:
 		if String(k).nocasecmp_to(s) == 0:
 			var val = choices[k]

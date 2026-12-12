@@ -52,7 +52,7 @@ const Profiler := preload("./profiler.gd")
 const Detail := _DCKitNS.Executor.StateTracker.Detail
 const Spec := _DCKitNS.Registries.Spec
 
-# Bare literals in [] and {} become int / float / bool / null (quoted text stays a String).
+# Bare literals, in [] and {} and as command arguments, become int / float / bool (quoted text stays a String).
 const INFER_COLLECTION_LITERALS := true
 
 # Errors shown when a run is rejected by analysis; the rest are summarised.
@@ -360,7 +360,7 @@ func _resolve_node(node, exec: _DCKitNS.Executor.Execution, root_ctx: DCContext)
 	if node is _DCKitNS.Analyzer.Parser.FloatConstNode:
 		return DCResult.ok(node.value)
 	if node is _DCKitNS.Analyzer.Parser.StringNode:
-		return DCResult.from_literal(node.value)
+		return _literal_result(node)
 	if node is _DCKitNS.Analyzer.Parser.VariableNode:
 		return await _resolve_variable(node, exec, root_ctx)
 	if node is _DCKitNS.Analyzer.Parser.TemplateNode:
@@ -546,8 +546,18 @@ func _resolve_dict(
 	return DCResult.ok(out)
 
 
-# Bare literals inside [] and {} get their natural type, like JSON: 1 → int, 2.5 → float,
-# true / false / null, 0x1F, 0b101. Quoted text always stays a String. Command arguments are unaffected.
+# A command argument gets its natural type too: 5 → int, true → bool. Any other word stays text.
+func _literal_result(node: _DCKitNS.Analyzer.Parser.StringNode) -> DCResult:
+	var v: Variant = _collection_literal(node)
+	if v is String:
+		return DCResult.from_literal(v)
+	var r := DCResult.ok(v)
+	r.literal = true
+	return r
+
+
+# Bare literals get their natural type, like JSON: 1 → int, 2.5 → float, true / false,
+# 0x1F, 0b101. Quoted text always stays a String.
 func _collection_literal(node: _DCKitNS.Analyzer.Parser.StringNode) -> Variant:
 	var s := node.value
 	if node.quoted or not INFER_COLLECTION_LITERALS:

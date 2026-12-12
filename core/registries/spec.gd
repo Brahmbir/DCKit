@@ -113,8 +113,8 @@ static func _typed(v: Variant, spec: Dictionary) -> Variant:
 
 
 static func _in_choices(v: Variant, choices: Dictionary) -> bool:
-	if v is String:
+	if v is String or v is int or v is float or v is bool:
 		for k in choices:
-			if str(k).nocasecmp_to(v) == 0:
+			if str(k).nocasecmp_to(str(v)) == 0:
 				return true
 	return choices.values().has(v)
