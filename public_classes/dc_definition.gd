@@ -180,6 +180,9 @@ class Param extends RefCounted:
 
 
 	## An enum: a GDScript enum or { name: value } Dictionary, an Array of names, or "A,B:5,C".
+	## WARNING: choices are fixed when the param is registered or merged. They do not refresh, so
+	## re-merge the param if the names change (e.g. per level). The user must type a listed name or value:
+	## other values, such as a literal Vector3, are rejected by Spec.check.
 	func enum_of(source: Variant) -> Param:
 		choices = Spec.choices_of(source)
 		return self
