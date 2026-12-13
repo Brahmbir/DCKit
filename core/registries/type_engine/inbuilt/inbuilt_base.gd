@@ -7,7 +7,7 @@ static func val_label(result: DCResult) -> String:
 		return _DCKitNS.Keywords.NULL
 	var value_str := var_to_str(result.value)
 
-	if result.literal:
+	if result.is_literal():
 		return "%s (literal)" % value_str
 
 	return value_str

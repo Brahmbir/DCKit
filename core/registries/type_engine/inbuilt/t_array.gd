@@ -50,7 +50,7 @@ static func create() -> DCType:
 static func any_extract(val: DCResult) -> Variant:
 	if not val.success:
 		return null
-	if not (val.literal and val.value is String):
+	if not (val.is_literal() and val.value is String):
 		return val.value
 	var s: String = val.value.strip_edges()
 	if s.is_valid_int():
@@ -98,7 +98,7 @@ static func type_part(p_name: String, p_desc: String) -> DCType.Part:
 static func raw_extract(val: DCResult) -> Variant:
 	if not val.success:
 		return null
-	return [val.literal and val.value is String, val.value]
+	return [val.is_literal() and val.value is String, val.value]
 
 
 static func raw_part(p_name: String, p_desc: String) -> DCType.Part:

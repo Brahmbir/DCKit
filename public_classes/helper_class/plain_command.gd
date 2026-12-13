@@ -124,7 +124,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 		if ret is DCResult:
 			return ret
 		if returns_nothing and ret == null:
-			return DCResult.done("Success") # an untyped method looks like -> void, so a returned value wins
+			return DCResult.say("Success") # an untyped method looks like -> void, so a returned value wins
 		return DCResult.ok(ret, "Success" if ret == null else "")
 
 	var def := DCDefinition.new(p_name, handler, p_description, params)

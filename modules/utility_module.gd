@@ -50,7 +50,7 @@ func _echo_cmd() -> DCDefinition:
 				if not result.success:
 					return result
 
-				parts.append(result.text())
+				parts.append(result.value_text())
 
 			return DCResult.ok(" ".join(parts)),
 		"Prints text to the console.",
@@ -71,7 +71,7 @@ func _wait_cmd() -> DCDefinition:
 			if not result.success:
 				return result
 
-			var duration_text := result.text()
+			var duration_text := result.value_text()
 
 			var seconds := _parse_duration(duration_text)
 
@@ -86,7 +86,7 @@ func _wait_cmd() -> DCDefinition:
 			if not await ctx.wait_for(timer.timeout):
 				return DCResult.fail("Wait aborted.")
 
-			return DCResult.done("Waited %s." % duration_text),
+			return DCResult.say("Waited %s." % duration_text),
 		"Pauses execution for a duration.",
 		[DCDefinition.Param.new("duration").describe("Examples: 500ms, 2s, 1m")],
 	).as_utility()
@@ -107,7 +107,9 @@ func _abort_cmd() -> DCDefinition:
 
 			return DCResult.fail(
 				"Execution aborted.%s"
-				% [" reason: %s" % result.text() if not result.text().is_empty() else ""]
+				% [
+					" reason: %s" % result.value_text() if not result.value_text().is_empty() else ""
+				]
 			),
 		"Aborts the current command or script.",
 		[DCDefinition.Param.new("reason").describe("Optional reason.")],
@@ -130,7 +132,7 @@ func _time_cmd() -> DCDefinition:
 			if not result.success:
 				return DCResult.fail(_join_lines(result.full_message(), timing))
 
-			return DCResult.ok(elapsed_ms, _join_lines(result.log_text(), timing)),
+			return DCResult.ok(elapsed_ms, _join_lines(result.display_text(), timing)),
 		"Measures how long a nested command takes.",
 		[DCDefinition.Param.new("command").describe("Command to execute.")],
 		true,

@@ -42,7 +42,7 @@ func _sys_info_cmd() -> DCDefinition:
 				]
 			)
 
-			return DCResult.done("\n".join(output)),
+			return DCResult.say("\n".join(output)),
 		"Displays Godot engine, operating system, build and renderer information.",
 		[],
 		true,
@@ -63,7 +63,7 @@ func _perf_cmd() -> DCDefinition:
 				if not result.success:
 					return result
 
-				return _get_perf_monitor(result.text())
+				return _get_perf_monitor(result.value_text())
 
 			var output := PackedStringArray()
 
@@ -82,7 +82,7 @@ func _perf_cmd() -> DCDefinition:
 				% Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 			)
 
-			return DCResult.done("\n".join(output)),
+			return DCResult.say("\n".join(output)),
 		"Displays performance monitor values. Optionally specify one monitor.",
 		[
 			DCDefinition
@@ -163,7 +163,7 @@ func _tree_cmd() -> DCDefinition:
 				if not path_result.success:
 					return path_result
 
-				var path := path_result.text()
+				var path := path_result.value_text()
 
 				if not path.is_empty() and path != ".":
 					target = target.get_node_or_null(NodePath(path))
@@ -193,7 +193,7 @@ func _tree_cmd() -> DCDefinition:
 			if lines.size() >= MAX_TREE_LINES:
 				lines.append("... Output truncated.")
 
-			return DCResult.done("\n".join(lines)),
+			return DCResult.say("\n".join(lines)),
 		"Dumps the scene tree. Optionally specify a node path and maximum depth.",
 		[
 			DCDefinition

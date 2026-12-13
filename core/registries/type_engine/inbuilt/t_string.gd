@@ -72,7 +72,7 @@ static func create() -> DCType:
 
 
 static func extract(val: DCResult) -> String:
-	return val.text()
+	return val.value_text()
 
 
 # Part hint factory

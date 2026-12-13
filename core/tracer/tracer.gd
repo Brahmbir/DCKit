@@ -56,7 +56,7 @@ func log_system(message: String, details: String = "") -> void:
 
 
 func log_result(result: DCResult, details: String = "") -> void:
-	_add("RESULT", "OK" if result.success else "FAIL", result.log_text(), details)
+	_add("RESULT", "OK" if result.success else "FAIL", result.display_text(), details)
 
 
 func info(msg: String, details: String = "") -> void:

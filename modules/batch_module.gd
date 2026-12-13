@@ -67,7 +67,7 @@ func run(path: String, ctx: DCContext) -> DCResult:
 
 	file.close()
 
-	var last_result := DCResult.done()
+	var last_result := DCResult.say()
 
 	for entry: ScriptLine in lines:
 		if ctx.is_aborted():
@@ -76,7 +76,7 @@ func run(path: String, ctx: DCContext) -> DCResult:
 		# run_nested shares this command's call stack and abort scope, so nested
 		# commands show up as "bat > <cmd>" in the log and respect ctx.abort().
 		var results: Array = await ctx.run_nested(entry.command)
-		last_result = results.back() if not results.is_empty() else DCResult.done()
+		last_result = results.back() if not results.is_empty() else DCResult.say()
 
 		if not last_result.success:
 			return DCResult.fail(
@@ -85,7 +85,7 @@ func run(path: String, ctx: DCContext) -> DCResult:
 			)
 
 	return (
-		DCResult.done("Script '%s' completed successfully." % path)
+		DCResult.say("Script '%s' completed successfully." % path)
 		if last_result.success
 		else last_result
 	)
@@ -100,7 +100,7 @@ func _bat() -> DCDefinition:
 			var r0 := await ctx.arg(0)
 			if not r0.success:
 				return r0
-			return await run(r0.text(), ctx),
+			return await run(r0.value_text(), ctx),
 		"Executes a [b]bat.txt[/b] script file line by line.\n\n"
 		+ "Lines beginning with [code]#[/code] are comments. "
 		+ "Nested [b]bat[/b] calls are fully supported.",

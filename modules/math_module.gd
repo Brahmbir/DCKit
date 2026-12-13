@@ -263,7 +263,7 @@ func _resolve_values(ctx: DCContext, min_count: int, max_count: int) -> _Resolve
 		elif operand is String and operand.is_valid_float():
 			out.numbers.append(operand.to_float())
 		else:
-			out.failure = DCResult.fail("'%s' is not a number." % result.text())
+			out.failure = DCResult.fail("'%s' is not a number." % result.value_text())
 			return out
 
 	out.success = true

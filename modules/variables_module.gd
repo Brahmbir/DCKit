@@ -46,7 +46,7 @@ func _set_var() -> DCDefinition:
 			if not r1.success:
 				return r1
 
-			var key: String = r0.text()
+			var key: String = r0.value_text()
 			var r := _vars.set_value(key, r1.value) # r1.value is the real Vector2/Color/etc.
 			if not r.ok:
 				return DCResult.fail(r.message)
@@ -73,13 +73,13 @@ func _setd_var() -> DCDefinition:
 			if not r0.success:
 				return r0
 
-			var key: String = r0.text()
+			var key: String = r0.value_text()
 			# Arg 1 is deliberately NOT resolved: it is stored as-is and
 			# run again every time the variable is read.
 			var r := _vars.set_deferred_var(key, ctx.arg_ast_node(1))
 			if not r.ok:
 				return DCResult.fail(r.message)
-			return DCResult.done("'%s' set as deferred." % key),
+			return DCResult.say("'%s' set as deferred." % key),
 		"Stores an expression [b]unresolved[/b]. It runs again every time the variable is read.",
 		[
 			DCDefinition
@@ -103,7 +103,7 @@ func _get_var() -> DCDefinition:
 			var r0 := await ctx.arg(0)
 			if not r0.success:
 				return r0
-			var key: String = r0.text()
+			var key: String = r0.value_text()
 			if not _vars.is_valid_key(key):
 				return DCResult.fail("Invalid variable name '%s'." % key)
 			# Same path as ${key?:default}: the one resolver, nothing duplicated.
@@ -129,7 +129,7 @@ func _exists_var() -> DCDefinition:
 			var r0 := await ctx.arg(0)
 			if not r0.success:
 				return r0
-			var key: String = r0.text()
+			var key: String = r0.value_text()
 			if not _vars.is_valid_key(key):
 				return DCResult.fail("Invalid variable name '%s'." % key)
 			return DCResult.ok(_vars.has(key)),
@@ -147,7 +147,7 @@ func _list_var() -> DCDefinition:
 				var r0 := await ctx.arg(0)
 				if not r0.success:
 					return r0
-				var prefix: String = r0.text()
+				var prefix: String = r0.value_text()
 				keys = keys.filter(
 					func(k: String) -> bool:
 						return k.begins_with(prefix),
@@ -174,12 +174,12 @@ func _delete_var() -> DCDefinition:
 			var r0 := await ctx.arg(0)
 			if not r0.success:
 				return r0
-			var key: String = r0.text()
+			var key: String = r0.value_text()
 			if not _vars.is_valid_key(key):
 				return DCResult.fail("Invalid variable name '%s'." % key)
 			if not _vars.delete(key):
 				return DCResult.fail("Variable '%s' does not exist." % key)
-			return DCResult.done(),
+			return DCResult.say(),
 		"Deletes a variable, static or deferred. Fails if it does not exist.",
 		[DCDefinition.Param.new("name").suggest(_vars.get_keys)],
 	)
@@ -194,11 +194,11 @@ func _try_delete_var() -> DCDefinition:
 			var r0 := await ctx.arg(0)
 			if not r0.success:
 				return r0
-			var key: String = r0.text()
+			var key: String = r0.value_text()
 			if not _vars.is_valid_key(key):
 				return DCResult.fail("Invalid variable name '%s'." % key)
 			_vars.delete(key)
-			return DCResult.done(),
+			return DCResult.say(),
 		"Deletes a variable if it exists. Succeeds silently when absent.",
 		[DCDefinition.Param.new("name").suggest(_vars.get_keys)],
 	)

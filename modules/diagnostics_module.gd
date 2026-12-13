@@ -60,7 +60,7 @@ func _profile() -> DCDefinition:
 				if not result.success:
 					failure = result.full_message()
 					break # stop at the first failure, keep the partial report
-				var text := result.text()
+				var text := result.value_text()
 				if not text.is_empty():
 					outputs.append(text)
 
@@ -93,7 +93,7 @@ func _help() -> DCDefinition:
 			var arg := await ctx.arg(0)
 			if not arg.success:
 				return arg
-			var name := arg.text()
+			var name := arg.value_text()
 			var def := _registry.get_definition(name)
 			if def == null:
 				return DCResult.fail("Unknown command '%s'. Try 'list_cmd %s'." % [name, name])
@@ -118,7 +118,7 @@ func _list_cmd() -> DCDefinition:
 				var arg := await ctx.arg(0)
 				if not arg.success:
 					return arg
-				query = arg.text()
+				query = arg.value_text()
 
 			var defs := _registry.get_matching(query)
 			if defs.is_empty():

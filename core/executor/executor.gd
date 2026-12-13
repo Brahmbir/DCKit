@@ -194,7 +194,7 @@ func _run_execution(exec: _DCKitNS.Executor.Execution) -> DCResult:
 
 	exec.commands = analysis.ast
 	if exec.commands.is_empty():
-		return DCResult.done()
+		return DCResult.say()
 
 	# Announce each step only when there are multiple commands in the chain.
 	# Single-command runs (including run_nested) are announced by their caller.
@@ -384,13 +384,13 @@ func _resolve_node(node, exec: _DCKitNS.Executor.Execution, root_ctx: DCContext)
 		)
 		if not inner.success:
 			return inner
-		if not inner.has_value:
-			return DCResult.done() # keep "no value" when the result is rebuilt
+		if not inner.has_value():
+			return DCResult.say() # keep "no value" when the result is rebuilt
 		return DCResult.ok(inner.value)
 
 	if node is _DCKitNS.Analyzer.Parser.ErrorNode:
 		return DCResult.fail("Cannot evaluate an invalid expression.")
-	return DCResult.from_literal("")
+	return DCResult._from_literal("")
 
 
 # $name  ${name}   → missing = FAIL
@@ -426,7 +426,7 @@ func _fallback_or_empty(
 ) -> DCResult:
 	if node.fallback != null:
 		return await _resolve_node(node.fallback, exec, root_ctx)
-	return DCResult.from_literal("")
+	return DCResult._from_literal("")
 
 
 func _is_empty(v: Variant) -> bool:
@@ -461,7 +461,7 @@ func _resolve_stored(
 # String stays a literal (as before); anything else keeps its real type.
 func _wrap_value(value) -> DCResult:
 	if value is String:
-		return DCResult.from_literal(value)
+		return DCResult._from_literal(value)
 	return DCResult.ok(value)
 
 
@@ -485,7 +485,7 @@ func _resolve_type(
 	return DCResult.ok(type_result)
 
 
-# "text ${var}" — segments are rendered with DCResult.text(), the form the console prints.
+# "text ${var}" — segments are rendered with DCResult.value_text(), the form the console prints.
 func _resolve_template(
 	node: _DCKitNS.Analyzer.Parser.TemplateNode,
 	exec: _DCKitNS.Executor.Execution,
@@ -499,10 +499,10 @@ func _resolve_template(
 		var r: DCResult = await _resolve_variable(seg, exec, root_ctx)
 		if not r.success:
 			return DCResult.fail("In string: %s" % r.full_message())
-		if not r.has_value:
+		if not r.has_value():
 			return DCResult.fail("In string: %s" % _no_value_text(seg))
-		out += r.text()
-	return DCResult.from_literal(out)
+		out += r.value_text()
+	return DCResult._from_literal(out)
 
 
 # [a, b, c] → Array. Items resolve depth-first; the first failure short-circuits.
@@ -520,7 +520,7 @@ func _resolve_array(
 		var r: DCResult = await _resolve_node(item, exec, root_ctx)
 		if not r.success:
 			return DCResult.fail("Array item %d: %s" % [i, r.full_message()])
-		if not r.has_value:
+		if not r.has_value():
 			return DCResult.fail("Array item %d: %s" % [i, _no_value_text(item)])
 		out.append(r.value)
 	return DCResult.ok(out)
@@ -541,7 +541,7 @@ func _resolve_dict(
 		var r: DCResult = await _resolve_node(e.value, exec, root_ctx)
 		if not r.success:
 			return DCResult.fail("Dictionary key '%s': %s" % [key, r.full_message()])
-		if not r.has_value:
+		if not r.has_value():
 			return DCResult.fail("Dictionary key '%s': %s" % [key, _no_value_text(e.value)])
 		out[key] = r.value
 	return DCResult.ok(out)
@@ -551,9 +551,9 @@ func _resolve_dict(
 func _literal_result(node: _DCKitNS.Analyzer.Parser.StringNode) -> DCResult:
 	var v: Variant = _collection_literal(node)
 	if v is String:
-		return DCResult.from_literal(v)
+		return DCResult._from_literal(v)
 	var r := DCResult.ok(v)
-	r.literal = true
+	r._literal = true
 	return r
 
 
@@ -585,7 +585,7 @@ func _enforce(r: DCResult, def: DCDefinition, index: int) -> DCResult:
 	if index >= def.params.size() and not def.params.back().is_rest:
 		return r
 	var p = def.params[mini(index, def.params.size() - 1)]
-	if not r.has_value:
+	if not r.has_value():
 		if p.enforces_value():
 			return DCResult.fail(
 				"argument %d (%s): the command returned no value." % [index, p.name]

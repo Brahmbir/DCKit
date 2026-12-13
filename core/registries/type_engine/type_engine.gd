@@ -234,7 +234,7 @@ static func _extract(
 			return converted
 		"constant":
 			# A constant name must be typed by the user, not produced by another node.
-			if val.literal:
+			if val.is_literal():
 				return consts.get(str(val.value).to_upper().strip_edges())
 	return null
 

@@ -248,7 +248,7 @@ func _initialize() -> void:
 
 func _ok(line: String, contains := "") -> bool:
 	var r: DCResult = await _kit.run(line)
-	return r.success and (contains == "" or contains in r.text())
+	return r.success and (contains == "" or contains in r.value_text())
 
 
 func _expect(label: String, cond: bool) -> void:

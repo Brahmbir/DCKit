@@ -331,7 +331,7 @@ func get_var(key: String, default: Variant = null) -> Variant:
 		_report_read_failure(key, r.full_message())
 		return default
 	_read_warned.erase(key)
-	if not r.has_value:
+	if not r.has_value():
 		return default
 	return r.value
 

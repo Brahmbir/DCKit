@@ -222,7 +222,7 @@ func _resolve_strings(ctx: DCContext, min_count: int, max_count: int) -> _Resolv
 		if not result.success:
 			out.message = result.full_message()
 			return out
-		out.items.append(result.text())
+		out.items.append(result.value_text())
 
 	out.success = true
 	return out

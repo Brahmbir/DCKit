@@ -1,78 +1,82 @@
-## What a command hands back.
+## What a command hands back: success or failure, data, and text for the console.
 ##
-## [b]value[/b] is the data: what scripts, variables and nested commands receive
-## ([code]$x = some_command[/code]). It can be any Variant, including large strings, arrays and
-## dictionaries.
-## [br][b]message[/b] is the display text: what the console prints on success when it is not empty.
-## It is written by the command author and may use BBCode.
+## [b]Making one[/b]
+## [codeblock]
+## DCResult.ok(42)               # success with data (the console prints it)
+## DCResult.ok(42, "Answer: 42") # data for scripts, different text for the console
+## DCResult.say("Saved.")        # success, text only, nothing to hand back
+## DCResult.fail("No such file") # failure, error text only
+## [/codeblock]
+## [b]value[/b] is for scripts and variables ([code]$x = some_command[/code]); [b]message[/b] is for people
+## and may use BBCode. The console prints the message if there is one, otherwise the value, never both.
+## A command that returns a large value and wants a quiet log leaves the message empty or short.
 ##
-## The console prints [code]message[/code] if there is one, otherwise the text form of
-## [code]value[/code]. It never prints both. A command that wants its data visible puts it in the
-## message too (formatted however suits it); a command that returns a large value and wants a quiet
-## log leaves the message short or empty.
-##
-## Log file: valid style tags in a message are stripped; links, images and tables are kept in a
-## plain text form; unknown bracket text such as [code][net][/code] is left as typed. A command
-## echo is always written exactly as typed.
-##
-## Failures use [code]message[/code] only (see [method fail]).
+## Log files strip valid style tags from messages, keep links, images and tables as plain text, and leave
+## unknown bracket text such as [code][net][/code] as typed. A command echo is written exactly as typed.
 class_name DCResult
 extends RefCounted
 
-const Keywords := preload("./helper_class/keywords.gd")
+const _NULL_TEXT := preload("./helper_class/keywords.gd").NULL
 
-## Console text for a real null (done() has no value and prints nothing).
-const NULL_TEXT := Keywords.NULL
-
+## True when the command succeeded.
 var success: bool
-
-## The data handed to scripts and variables. Not printed when [member message] is set.
+## The data handed to scripts and variables. Null on failure and after [method say].
 var value: Variant
-
-## Display text for the console and log. Overrides printing [member value]. May contain BBCode.
+## Display text for the console and log. On failure, the error text.
 var message: String
 
-var literal: bool
-
-## False only for results made with done(): the command succeeded and has nothing to hand back.
-var has_value := true
+var _has_value := true
+var _literal := false
 var _source := ""
 
 
-## Success with no value (a message-only command). ok(null) stays a real null value.
-static func done(msg := "") -> DCResult:
-	var r := _make(true, null, msg)
-	r.has_value = false
+#region Making results
+## Success with data and optional display text. [code]ok(null)[/code] is a real null value.
+static func ok(p_value: Variant = null, p_message := "") -> DCResult:
+	return _make(true, p_value, p_message)
+
+
+## Success with text only: nothing to hand back, and [method has_value] is false.
+static func say(p_message: String) -> DCResult:
+	var r := _make(true, null, p_message)
+	r._has_value = false
 	return r
 
 
-static func ok(v: Variant = null, msg := "") -> DCResult:
-	return _make(true, v, msg)
+## Failure. Scripts see no value, only the error text.
+static func fail(p_message := "") -> DCResult:
+	return _make(false, null, p_message)
 
 
-static func fail(msg := "") -> DCResult:
-	return _make(false, null, msg)
-
-
-static func from_literal(s: String) -> DCResult:
+# Executor only: a bare word the parser kept as a string.
+static func _from_literal(s: String) -> DCResult:
 	var r := _make(true, s, "")
-	r.literal = true
+	r._literal = true
 	return r
 
 
-static func _make(p_success: bool, v: Variant, msg: String) -> DCResult:
+static func _make(p_success: bool, p_value: Variant, p_message: String) -> DCResult:
 	var r := DCResult.new()
 	r.success = p_success
-	r.value = v
-	r.message = msg
+	r.value = p_value
+	r.message = p_message
 	return r
+#endregion
 
 
-func _to_string() -> String:
-	return "OK | %s" % var_to_str(value) if success else "FAIL | %s" % message
+#region Reading results
+## False only for results made with [method say].
+func has_value() -> bool:
+	return _has_value
 
 
-func text() -> String:
+## True for a bare word kept as a string by the parser.
+func is_literal() -> bool:
+	return _literal
+
+
+## The value as a string: "" for null, a string as itself, anything else as var_to_str().
+func value_text() -> String:
 	if value == null:
 		return ""
 	if value is String:
@@ -80,7 +84,9 @@ func text() -> String:
 	return var_to_str(value)
 
 
-func truthy() -> bool:
+## Whether the result counts as true in conditions. A failure, null, 0, 0.0 and the strings "", "false"
+## and "0" are false; everything else, including empty arrays and dictionaries, is true.
+func is_truthy() -> bool:
 	if not success:
 		return false
 	match typeof(value):
@@ -95,24 +101,33 @@ func truthy() -> bool:
 	return true
 
 
-## Failure text including the command that produced it. Use this when embedding or displaying.
+## The message, prefixed on failure with the command that produced it. Use this to embed or display errors.
 func full_message() -> String:
 	if success or _source.is_empty():
 		return message
 	return "%s: %s" % [_source, message]
 
 
-func log_text() -> String:
+## What the console and log show: the error on failure, else the message, else the value
+## (BBCode-escaped; a real null prints as the null keyword).
+func display_text() -> String:
 	if not success:
 		return full_message()
 	if not message.is_empty():
 		return message
-	if has_value and value == null:
-		return NULL_TEXT
-	return text().replace("[", "[lb]")
+	if _has_value and value == null:
+		return _NULL_TEXT
+	return value_text().replace("[", "[lb]")
+#endregion
 
 
-## Executor only. First stamp wins, so a failure bubbling up through outer commands keeps its origin.
+func _to_string() -> String:
+	if success:
+		return "OK | %s | %s" % [var_to_str(value), message]
+	return "FAIL | %s" % full_message()
+
+
+# Executor only. First stamp wins, so a failure bubbling up through outer commands keeps its origin.
 func _stamp(p_source: String) -> void:
 	if not success and _source.is_empty():
 		_source = p_source

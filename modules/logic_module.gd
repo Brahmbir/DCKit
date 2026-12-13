@@ -53,12 +53,12 @@ func _if_cmd() -> DCDefinition:
 				return DCResult.fail("Requires 2 or 3 arguments:  if (condition) (then) [else]")
 
 			var condition := await ctx.arg(0)
-			if condition.truthy():
+			if condition.is_truthy():
 				return await ctx.arg(1)
 
 			if ctx.arg_count() == 3:
 				return await ctx.arg(2)
-			return _ok(condition.truthy()),
+			return _ok(condition.is_truthy()),
 		"Evaluates a condition and runs one of two branches.\n"
 		+ "A result is [b]truthy[/b] when it succeeds and its value is not "
 		+ "[code]\"\"[/code], [code]\"false\"[/code], or [code]\"0\"[/code].",
@@ -82,7 +82,7 @@ func _not_cmd() -> DCDefinition:
 				return DCResult.fail("Requires exactly one argument.")
 
 			var result := await ctx.arg(0)
-			return _ok(not result.truthy()),
+			return _ok(not result.is_truthy()),
 		"Returns [b]true[/b] if its argument is falsy, [b]false[/b] if truthy.",
 		[DCDefinition.Param.new("value").expect_value().describe("Any command or literal value.")],
 	)
@@ -95,10 +95,10 @@ func _and_cmd() -> DCDefinition:
 			if ctx.arg_count() == 0:
 				return DCResult.fail("Requires at least one argument.")
 
-			var last := DCResult.done("Success")
+			var last := DCResult.say("Success")
 			for i in ctx.arg_count():
 				last = await ctx.arg(i)
-				if not last.truthy():
+				if not last.is_truthy():
 					return last
 
 			return last,
@@ -122,10 +122,10 @@ func _or_cmd() -> DCDefinition:
 			if ctx.arg_count() == 0:
 				return DCResult.fail("Requires at least one argument.")
 
-			var last := DCResult.done("Success")
+			var last := DCResult.say("Success")
 			for i in ctx.arg_count():
 				last = await ctx.arg(i)
-				if last.truthy():
+				if last.is_truthy():
 					return last
 
 			return last,
@@ -162,7 +162,7 @@ func _try_cmd() -> DCDefinition:
 			if ctx.arg_count() == 2:
 				return await ctx.arg(1)
 
-			return DCResult.done("Success"),
+			return DCResult.say("Success"),
 		"Runs a command; on failure runs an optional fallback instead of "
 		+ "propagating the error. Returns null when the command fails "
 		+ "and no fallback is given.",
@@ -190,20 +190,20 @@ func _repeat_cmd() -> DCDefinition:
 			if not count_result.success:
 				return count_result
 
-			var count_string := count_result.text()
+			var count_string := count_result.value_text()
 			if not count_string.is_valid_float():
 				return DCResult.fail("N must be a number, got '%s'." % count_string)
 
 			var count := int(float(count_string))
 			if count <= 0:
-				return DCResult.done("Success")
+				return DCResult.say("Success")
 
 			if count > MAX_REPEAT_COUNT:
 				return DCResult.fail(
 					"Count %d exceeds the limit of %d." % [count, MAX_REPEAT_COUNT]
 				)
 
-			var last := DCResult.done("Success")
+			var last := DCResult.say("Success")
 			for _iteration in count:
 				if not await ctx.checkpoint():
 					return DCResult.fail("Repeat aborted.")
@@ -239,12 +239,12 @@ func _while_cmd() -> DCDefinition:
 					"Requires at least 2 arguments: while (condition) (command)..."
 				)
 
-			var last := DCResult.done("Success")
+			var last := DCResult.say("Success")
 			for _iteration in MAX_WHILE_ITERS:
 				if not await ctx.checkpoint():
 					return DCResult.fail("While aborted.")
 				var condition := await ctx.arg(0, false)
-				if not condition.truthy():
+				if not condition.is_truthy():
 					break
 				for arg_index in range(1, ctx.arg_count()):
 					last = await ctx.arg(arg_index, false)
@@ -371,14 +371,14 @@ func _cmp_in_cmd() -> DCDefinition:
 			if not value_result.success:
 				return value_result
 
-			var value := value_result.text()
+			var value := value_result.value_text()
 
 			for index in range(1, ctx.arg_count()):
 				var candidate := await ctx.arg(index)
 				if not candidate.success:
 					return candidate
 
-				if value == candidate.text():
+				if value == candidate.value_text():
 					return DCResult.ok(true)
 
 			return DCResult.ok(false),
@@ -411,8 +411,8 @@ func _cmp_contains_cmd() -> DCDefinition:
 			if not substring_result.success:
 				return substring_result
 
-			var text_value := text_result.text()
-			var substring := substring_result.text()
+			var text_value := text_result.value_text()
+			var substring := substring_result.value_text()
 
 			return DCResult.ok(text_value.contains(substring)),
 		"Returns [b]true[/b] when the first string contains the second string.",
@@ -435,7 +435,7 @@ func _cmp_empty_cmd() -> DCDefinition:
 			if not result.success:
 				return result
 
-			return DCResult.ok(result.text().is_empty()),
+			return DCResult.ok(result.value_text().is_empty()),
 		"Returns [b]true[/b] when the value is an empty string. Whitespace is not considered empty.",
 		[DCDefinition.Param.new("value").expect_value()],
 	)
@@ -500,12 +500,12 @@ func _resolve_numeric_pair(ctx: DCContext) -> _ValuePair:
 
 	var a: Variant = _to_number(left.value)
 	if a == null:
-		pair.message = "'%s' is not a number." % left.text()
+		pair.message = "'%s' is not a number." % left.value_text()
 		return pair
 
 	var b: Variant = _to_number(right.value)
 	if b == null:
-		pair.message = "'%s' is not a number." % right.text()
+		pair.message = "'%s' is not a number." % right.value_text()
 		return pair
 
 	pair.success = true
