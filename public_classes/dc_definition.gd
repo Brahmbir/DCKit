@@ -4,7 +4,7 @@
 ## [b]Arg resolution[/b]
 ##
 ## All commands are lazy by default. The executor never pre-resolves arguments.
-## Every handler pulls arguments on demand via ctx.arg(n) or ctx.get_all_args().
+## Every handler pulls arguments on demand via ctx.arg(n) or ctx.all_args().
 ## This means control flow commands (if, try, loop) work the same way as any
 ## other command — there is no special declaration needed.
 class_name DCDefinition

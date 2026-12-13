@@ -8,7 +8,7 @@
 #
 # Call-stack tracing
 #   Every _execute() push/pops a _CallStack shared across the whole
-#   execution tree. run_raw() inherits the caller's stack, so the breadcrumb
+#   execution tree. run_nested() inherits the caller's stack, so the breadcrumb
 #   string (CallStack.breadcrumb) always shows the full ancestry:
 #   "player.warp>var.get>...". It is passed to the logger as `details` and
 #   exposed to handlers as ctx.breadcrumb.
@@ -24,12 +24,12 @@
 #                        command string runs. Capped by MAX_ARGUMENT_DEPTH.
 #
 #     execution depth — commands run via the chain loop in _run_execution,
-#                        including everything triggered by ctx.run_raw().
+#                        including everything triggered by ctx.run_nested().
 #                        Depends on handler implementation, not on the
 #                        command string. Capped by MAX_EXECUTION_DEPTH.
 #
 #   The two never share a budget — deeply nested arguments won't fail
-#   because some inner handler happens to use run_raw, and vice versa.
+#   because some inner handler happens to use run_nested, and vice versa.
 #   Both limits guard only against runaway recursion; total work done per
 #   run() is intentionally uncapped — that's the handler author's call.
 #
@@ -37,7 +37,7 @@
 #   log_command  — fires once in run(), before execution, with the raw user
 #                  string. Details are always empty at this point.
 #   log_system   — fires only for chain steps (one per command in a multi-
-#                  command chain) and for every ctx.run_raw() call. Carries
+#                  command chain) and for every ctx.run_nested() call. Carries
 #                  a human-readable message. Nowhere else.
 #   log_result   — fires in _execute() after the handler returns (one per
 #                  command frame). Also fires for early failures in run()
@@ -89,7 +89,7 @@ var _active_ctx: DCContext = null
 # Abort roots of script-initiated reads that are still in flight.
 var _script_roots: Array[DCContext] = []
 
-var _root_exec: _DCKitNS.Executor.Execution = null # the user's run only; nested run_raw never replaces it
+var _root_exec: _DCKitNS.Executor.Execution = null # the user's run only; nested run_nested never replaces it
 
 var _abort_requested := false
 
@@ -184,7 +184,7 @@ func _publish() -> void:
 
 
 # PIPELINE
-# Shared by run() and ctx.run_raw(). Does NOT touch _running.
+# Shared by run() and ctx.run_nested(). Does NOT touch _running.
 func _run_execution(exec: _DCKitNS.Executor.Execution) -> DCResult:
 	var analysis: DCAnalysisResult = _analyzer.analyze(exec.raw)
 	if not analysis.ok():
@@ -197,7 +197,7 @@ func _run_execution(exec: _DCKitNS.Executor.Execution) -> DCResult:
 		return DCResult.done()
 
 	# Announce each step only when there are multiple commands in the chain.
-	# Single-command runs (including run_raw) are announced by their caller.
+	# Single-command runs (including run_nested) are announced by their caller.
 	var is_chain := exec.commands.size() > 1
 	var total := exec.commands.size()
 	exec.chain_total = total
@@ -239,7 +239,7 @@ func _run_execution(exec: _DCKitNS.Executor.Execution) -> DCResult:
 # All log calls happen while the command is on the stack so ancestry is intact.
 #
 # kind — _CallStack.FrameKind.EXECUTION for chain items (root run() and
-#        anything ctx.run_raw() triggers), or .ARGUMENT for commands
+#        anything ctx.run_nested() triggers), or .ARGUMENT for commands
 #        resolved as arguments / constructor parts / variable fallbacks.
 func _execute(
 	node: _DCKitNS.Analyzer.Parser.CommandNode,
@@ -283,12 +283,12 @@ func _execute(
 		exec.call_stack.breadcrumb(),
 	)
 
-	# run_raw inherits the live call stack so nesting stays visible in log ancestry.
-	# log_system fires here — this is the only place run_raw is announced.
+	# run_nested inherits the live call stack so nesting stays visible in log ancestry.
+	# log_system fires here — this is the only place run_nested is announced.
 	var effective_root: DCContext = cmd_ctx if is_root else exec.abort_root
 	cmd_ctx._bind_raw_runner(
 		func(s: String) -> DCResult:
-			_log_system("run_raw: %s" % s, cmd_ctx.breadcrumb)
+			_log_system("run_nested: %s" % s, cmd_ctx.breadcrumb)
 			var nested := _DCKitNS.Executor.Execution.new(
 				s,
 				exec.origin,

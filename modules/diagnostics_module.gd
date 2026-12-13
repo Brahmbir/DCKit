@@ -42,7 +42,7 @@ func _profile() -> DCDefinition:
 	return DCDefinition.new(
 		"profile",
 		func(ctx: DCContext) -> DCResult:
-			var count := ctx.args_length()
+			var count := ctx.arg_count()
 			if count == 0:
 				return DCResult.fail("Requires at least one nested command.")
 
@@ -86,7 +86,7 @@ func _help() -> DCDefinition:
 	return DCDefinition.new(
 		"help",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() == 0:
+			if ctx.arg_count() == 0:
 				return DCResult.ok(
 					"Use 'list_cmd [query]' to browse commands and 'help <command>' for details."
 				)
@@ -114,7 +114,7 @@ func _list_cmd() -> DCDefinition:
 		"list_cmd",
 		func(ctx: DCContext) -> DCResult:
 			var query := ""
-			if ctx.args_length() > 0:
+			if ctx.arg_count() > 0:
 				var arg := await ctx.arg(0)
 				if not arg.success:
 					return arg

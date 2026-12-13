@@ -1,3 +1,20 @@
+## The handle a command handler receives for one invocation: arguments, nested runs, variables and abort.
+##
+## Every command gets its own context. A command started from another one (see [method run_nested]) gets a child
+## context that shares the root's abort state, so stopping the root stops everything under it.
+##
+## [b]Reading arguments[/b]: [method arg_count] (sync), [method arg] and [method all_args] (resolve, need [code]await[/code]),
+## [method arg_ast_node] (the unresolved node).
+##
+## [b]Long-running handlers[/b]: call [method checkpoint] inside loops and use [method wait_for] instead of a bare
+## [code]await[/code]. Both return [code]true[/code] to carry on and [code]false[/code] once the command was aborted:
+## [codeblock]
+## for i in count:
+##     if not await ctx.checkpoint():
+##         return DCResult.fail("aborted")
+## if not await ctx.wait_for(timer.timeout):
+##     return DCResult.fail("aborted")
+## [/codeblock]
 class_name DCContext
 extends RefCounted
 
@@ -5,6 +22,7 @@ extends RefCounted
 ## Emitted exactly once, when abort() is first called on the root context.
 signal aborted
 
+## The command's call path for log output, e.g. "player.warp > math.add". Set by the executor.
 var breadcrumb: String = ""
 
 # Internal state
@@ -24,15 +42,14 @@ var _resolver: Callable
 
 # The raw-string runner callable injected by the executor (bound right after
 # construction via bind_raw_runner). Lets this command run other command
-# strings nested under its own abort scope. See run_raw() below.
+# strings nested under its own abort scope. See run_nested() below.
 var _raw_runner: Callable
 
 var _aborted: bool = false
 var _root_ctx: DCContext = null
 var _var_resolver: Callable
 
-## Cooperative checkpoint for long loops. Yields one frame, then returns
-## false if the context was aborted before or during that frame.
+# Time of the last frame yielded by checkpoint(), in ms.
 var _last_yield := 0
 
 
@@ -55,20 +72,16 @@ func _init(
 
 
 # Arg API
-## Returns the number of arguments this command was called with.
-## Sync — no await needed.
-func args_length() -> int:
+## The number of arguments this command was called with. Sync, no await needed.
+func arg_count() -> int:
 	return _raw_args.size()
 
 
-## Resolves and returns argument at index [param n].
-## Returns a cached result on subsequent calls — the underlying node runs once.
+## Resolves the argument at index [param n] and returns a [DCResult].
+## The result is cached (unless [param should_cache] is false), so the underlying node runs once.
 ##
-## Returns [DCResult]:
-## success = true  → value
-## success = false → message contains the error; value is null
-##
-## Out-of-bounds → immediate fail result, no error is pushed.
+## Never null. On success [code]value[/code] holds the argument; on failure [code]message[/code] holds the
+## error and [code]value[/code] is null. An out-of-range [param n] is a failed result, not a script error.
 func arg(n: int, should_cache: bool = true) -> DCResult:
 	if n < 0 or n >= _raw_args.size():
 		return DCResult.fail(
@@ -87,13 +100,10 @@ func arg(n: int, should_cache: bool = true) -> DCResult:
 	return result
 
 
-## Resolves all arguments and returns one DCResult per argument.
-## Each entry is independently succeeded or failed.
-## The handler decides what to do with failures — no fail-fast here.
-##
-## Returns [code]Array[DCResult][/code] — same length as args_length().
-## Returns an empty array when the command has no arguments.
-func get_all_args() -> Array:
+## Resolves every argument and returns one [DCResult] per argument, in order ([code]Array[DCResult][/code],
+## same length as [method arg_count], empty when there are none). Each entry succeeds or fails on its own;
+## the handler decides what to do with failures.
+func all_args() -> Array:
 	var out: Array = []
 	for i in _raw_args.size():
 		var result: DCResult = await arg(i)
@@ -101,22 +111,21 @@ func get_all_args() -> Array:
 	return out
 
 
-## Returns the unresolved argument at index [param n] exactly as the parser
-## produced it, or null when out of bounds. For commands that must keep an
-## argument unevaluated (var.setd). Pass it back to the executor's
-## resolver later; don't inspect it.
-func arg_node(n: int) -> Variant:
+## The unresolved argument at index [param n], exactly as the parser produced it, or null when out of range.
+## For commands that must keep an argument unevaluated (var.setd). Treat it as opaque: pass it to
+## [method resolve_var] as the fallback, or store it, but don't inspect it.
+func arg_ast_node(n: int) -> Variant:
 	if n < 0 or n >= _raw_args.size():
 		return null
 	return _raw_args[n]
 
 
-## Runs a raw command string through the executor's full pipeline
-## (analyze → execute), nested under this command. See class doc for
-## usage and return shape.
-func run_raw(raw: String) -> Array:
+## Runs a full command line (analyze, then execute) nested under this command, sharing its call stack and
+## abort scope. Returns one [DCResult] per command in the line (never empty); a failed or unavailable run
+## is a failed result.
+func run_nested(raw: String) -> Array:
 	if not _raw_runner.is_valid():
-		return [DCResult.fail("run_raw is not available in this context.")]
+		return [DCResult.fail("run_nested is not available in this context.")]
 	var result = await _raw_runner.call(raw)
 	if result is DCResult:
 		return [result]
@@ -125,7 +134,7 @@ func run_raw(raw: String) -> Array:
 
 ## Resolves a variable exactly like $name does: live values run, a failing
 ## deferred expression is reported. With [param fallback] (an unresolved node,
-## e.g. ctx.arg_node(1)) a missing variable resolves the fallback instead of failing,
+## e.g. ctx.arg_ast_node(1)) a missing variable resolves the fallback instead of failing,
 ## the same as ${key:fallback}.
 func resolve_var(key: String, fallback: Variant = null) -> DCResult:
 	if not _var_resolver.is_valid():
@@ -134,16 +143,15 @@ func resolve_var(key: String, fallback: Variant = null) -> DCResult:
 
 
 # Abort
-## Returns whether this command has been aborted.
-## Delegates upward — if root is aborted, so are all children.
+## Whether this command has been aborted. A child context is aborted whenever its root is.
 func is_aborted() -> bool:
 	if _root_ctx != null:
 		return _root_ctx.is_aborted()
 	return _aborted
 
 
-## Called by DevConsole when the user presses Stop.
-## Idempotent — safe to call multiple times, emits exactly once.
+## Stops this command and everything running under it. Called by the console when the user presses Stop.
+## Safe to call repeatedly; [signal aborted] is emitted once.
 func abort() -> void:
 	if _root_ctx != null:
 		_root_ctx.abort()
@@ -154,7 +162,10 @@ func abort() -> void:
 	aborted.emit()
 
 
-func step() -> bool:
+## Cooperative checkpoint for long loops. Yields a frame at most every ~8 ms so the UI stays responsive.
+## Returns [code]true[/code] to carry on, [code]false[/code] if the command was aborted (stop and return).
+## Use with [code]await[/code]: [code]if not await ctx.checkpoint(): return[/code].
+func checkpoint() -> bool:
 	if is_aborted():
 		return false
 	var now := Time.get_ticks_msec()
@@ -165,16 +176,19 @@ func step() -> bool:
 	return not is_aborted()
 
 
-func await_or_abort(exec_signal: Signal) -> bool:
+## Waits for [param exec_signal], or until the command is aborted, whichever comes first.
+## Returns [code]true[/code] if the signal fired (carry on), [code]false[/code] if the abort came first
+## (stop and return). Returns [code]false[/code] at once if already aborted.
+func wait_for(exec_signal: Signal) -> bool:
 	var abort_source := _root_ctx if _root_ctx != null else self
 
 	if abort_source.is_aborted():
-		return true
+		return false
 
 	var race := _SignalRace.new()
 	var winner: int = await race.wait(exec_signal, abort_source.aborted)
 
-	return winner == 1
+	return winner == 0
 
 
 # Raw-string execution

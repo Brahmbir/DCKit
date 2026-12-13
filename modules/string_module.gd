@@ -211,7 +211,7 @@ func _binary_string_bool_command(
 
 func _resolve_strings(ctx: DCContext, min_count: int, max_count: int) -> _ResolvedStrings:
 	var out := _ResolvedStrings.new()
-	var count := ctx.args_length()
+	var count := ctx.arg_count()
 	if count < min_count or (max_count >= 0 and count > max_count):
 		var expected := str(min_count) if min_count == max_count else ("at least %d" % min_count)
 		out.message = "Requires %s argument(s)." % [expected]

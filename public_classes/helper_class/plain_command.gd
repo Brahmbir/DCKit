@@ -100,7 +100,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 				"params of '%s' were modified (expected %d, found %d)."
 				% [def.name, count, def.params.size()]
 			)
-		var given := ctx.args_length()
+		var given := ctx.arg_count()
 		if given < required or given > count:
 			var expected := str(count) if required == count else "%d-%d" % [required, count]
 			return DCResult.fail("expected %s argument(s), got %d." % [expected, given])

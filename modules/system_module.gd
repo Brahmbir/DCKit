@@ -55,10 +55,10 @@ func _perf_cmd() -> DCDefinition:
 	return DCDefinition.new(
 		"perf",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() > 1:
+			if ctx.arg_count() > 1:
 				return DCResult.fail("perf accepts at most one monitor name.")
 
-			if ctx.args_length() == 1:
+			if ctx.arg_count() == 1:
 				var result := await ctx.arg(0)
 				if not result.success:
 					return result
@@ -145,7 +145,7 @@ func _tree_cmd() -> DCDefinition:
 	return DCDefinition.new(
 		"tree",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() > 2:
+			if ctx.arg_count() > 2:
 				return DCResult.fail("tree accepts at most two arguments: [path] [depth].")
 
 			var tree := Engine.get_main_loop() as SceneTree
@@ -158,7 +158,7 @@ func _tree_cmd() -> DCDefinition:
 				return DCResult.fail("No active main scene.")
 			var depth := DEFAULT_TREE_DEPTH
 
-			if ctx.args_length() >= 1:
+			if ctx.arg_count() >= 1:
 				var path_result := await ctx.arg(0)
 				if not path_result.success:
 					return path_result
@@ -171,7 +171,7 @@ func _tree_cmd() -> DCDefinition:
 					if target == null:
 						return DCResult.fail("Node not found: '%s'." % path)
 
-			if ctx.args_length() == 2:
+			if ctx.arg_count() == 2:
 				var depth_result := await ctx.arg(1)
 				if not depth_result.success:
 					return depth_result

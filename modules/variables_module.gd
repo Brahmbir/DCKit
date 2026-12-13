@@ -2,7 +2,7 @@
 ## The store stays a core service; only the commands live here.
 ##
 ## Depends on two DCContext additions that are not written yet:
-##   ctx.arg_node(n)      — the unresolved argument (for var.setd)
+##   ctx.arg_ast_node(n)      — the unresolved argument (for var.setd)
 ##   await ctx.resolve_var(name) — same resolver as $name (for var.get)
 extends DCModule
 
@@ -37,7 +37,7 @@ func _set_var() -> DCDefinition:
 	return DCDefinition.new(
 		"var.set",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() < 2:
+			if ctx.arg_count() < 2:
 				return DCResult.fail("Requires two arguments: <name> <value>")
 			var r0 := await ctx.arg(0)
 			if not r0.success:
@@ -67,7 +67,7 @@ func _setd_var() -> DCDefinition:
 	return DCDefinition.new(
 		"var.setd",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() != 2:
+			if ctx.arg_count() != 2:
 				return DCResult.fail("Requires two arguments: <name> <expression>")
 			var r0 := await ctx.arg(0)
 			if not r0.success:
@@ -76,7 +76,7 @@ func _setd_var() -> DCDefinition:
 			var key: String = r0.text()
 			# Arg 1 is deliberately NOT resolved: it is stored as-is and
 			# run again every time the variable is read.
-			var r := _vars.set_deferred_var(key, ctx.arg_node(1))
+			var r := _vars.set_deferred_var(key, ctx.arg_ast_node(1))
 			if not r.ok:
 				return DCResult.fail(r.message)
 			return DCResult.done("'%s' set as deferred." % key),
@@ -98,7 +98,7 @@ func _get_var() -> DCDefinition:
 	return DCDefinition.new(
 		"var.get",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() < 2:
+			if ctx.arg_count() < 2:
 				return DCResult.fail("Requires two arguments: <name> <default>")
 			var r0 := await ctx.arg(0)
 			if not r0.success:
@@ -107,7 +107,7 @@ func _get_var() -> DCDefinition:
 			if not _vars.is_valid_key(key):
 				return DCResult.fail("Invalid variable name '%s'." % key)
 			# Same path as ${key?:default}: the one resolver, nothing duplicated.
-			return await ctx.resolve_var(key, ctx.arg_node(1)),
+			return await ctx.resolve_var(key, ctx.arg_ast_node(1)),
 		"Reads a variable like [code]$name[/code] does: live values are run and the current "
 		+ "value is returned. Returns the default when the variable does not exist.",
 		[
@@ -124,7 +124,7 @@ func _exists_var() -> DCDefinition:
 	return DCDefinition.new(
 		"var.exists",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() < 1:
+			if ctx.arg_count() < 1:
 				return DCResult.fail("Requires one argument: <name>")
 			var r0 := await ctx.arg(0)
 			if not r0.success:
@@ -143,7 +143,7 @@ func _list_var() -> DCDefinition:
 		"var.list",
 		func(ctx: DCContext) -> DCResult:
 			var keys: Array = _vars.get_keys()
-			if ctx.args_length() >= 1:
+			if ctx.arg_count() >= 1:
 				var r0 := await ctx.arg(0)
 				if not r0.success:
 					return r0
@@ -169,7 +169,7 @@ func _delete_var() -> DCDefinition:
 	return DCDefinition.new(
 		"var.delete",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() < 1:
+			if ctx.arg_count() < 1:
 				return DCResult.fail("Requires one argument: <name>")
 			var r0 := await ctx.arg(0)
 			if not r0.success:
@@ -189,7 +189,7 @@ func _try_delete_var() -> DCDefinition:
 	return DCDefinition.new(
 		"var.try_delete",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() < 1:
+			if ctx.arg_count() < 1:
 				return DCResult.fail("Requires one argument: <name>")
 			var r0 := await ctx.arg(0)
 			if not r0.success:

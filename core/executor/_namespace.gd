@@ -31,7 +31,7 @@ class ExecutorState:
 # CALL STACK
 # Tracks the live command call hierarchy for one execution tree, plus two
 # independent depth counters used for the safety caps in _execute().
-# Shared (not copied) across nested run_raw calls so ancestry is always
+# Shared (not copied) across nested run_nested calls so ancestry is always
 # visible and depth accumulates correctly across the whole tree.
 #
 #   root run()          frames: []                exec=0 arg=0
@@ -39,7 +39,7 @@ class ExecutorState:
 #     → (var.get speed) frames: [player.warp,     exec=1 arg=1
 #                                 var.get]
 #     ← var.get done    frames: [player.warp]     exec=1 arg=0
-#     → run_raw(...)    frames: [player.warp,     exec=2 arg=0
+#     → run_nested(...)    frames: [player.warp,     exec=2 arg=0
 #                                 other.cmd]
 #     ← done            frames: [player.warp]     exec=1 arg=0
 #   ← player.warp done  frames: []                exec=0 arg=0
@@ -106,7 +106,7 @@ class CallStack:
 
 # EXECUTION
 # One pipeline run: parsed chain + accumulated results + shared call stack.
-# Created by run() (fresh stack) and by ctx.run_raw() (inherited stack).
+# Created by run() (fresh stack) and by ctx.run_nested() (inherited stack).
 class Execution:
 	var raw: String
 	var origin: String

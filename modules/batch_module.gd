@@ -1,6 +1,6 @@
 ## Optional module: the `bat` command (script runner).
 ## Reads a script file line by line and feeds each line to the Executor
-## via ctx.run_raw(), so script lines share the calling command's call
+## via ctx.run_nested(), so script lines share the calling command's call
 ##
 ##   bat <path>  — execute a script file
 ##
@@ -40,7 +40,7 @@ func register_file_alias(name: String, file_path: String) -> void:
 # Runs a script file.
 # exec_ctx — the ExecutionContext for script-frame nesting / recursion depth.
 # ctx      — the DCContext from the calling handler. Lines are dispatched via
-#            ctx.run_raw(), so they share this command's call stack (log
+#            ctx.run_nested(), so they share this command's call stack (log
 #            ancestry) and abort scope (ctx.is_aborted()).
 func run(path: String, ctx: DCContext) -> DCResult:
 	path = _resolve_script_path(path)
@@ -73,9 +73,9 @@ func run(path: String, ctx: DCContext) -> DCResult:
 		if ctx.is_aborted():
 			return DCResult.fail("Script '%s' aborted at line %d." % [path, entry.line_number])
 
-		# run_raw shares this command's call stack and abort scope, so nested
+		# run_nested shares this command's call stack and abort scope, so nested
 		# commands show up as "bat > <cmd>" in the log and respect ctx.abort().
-		var results: Array = await ctx.run_raw(entry.command)
+		var results: Array = await ctx.run_nested(entry.command)
 		last_result = results.back() if not results.is_empty() else DCResult.done()
 
 		if not last_result.success:
@@ -95,7 +95,7 @@ func _bat() -> DCDefinition:
 	return DCDefinition.new(
 		"bat",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() < 1:
+			if ctx.arg_count() < 1:
 				return DCResult.fail("Requires a file path.")
 			var r0 := await ctx.arg(0)
 			if not r0.success:

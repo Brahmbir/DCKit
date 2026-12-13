@@ -244,7 +244,7 @@ func _resolve_pair(ctx: DCContext) -> _ResolvedNumbers:
 
 func _resolve_values(ctx: DCContext, min_count: int, max_count: int) -> _ResolvedNumbers:
 	var out := _ResolvedNumbers.new()
-	var count := ctx.args_length()
+	var count := ctx.arg_count()
 
 	if count < min_count or (max_count >= 0 and count > max_count):
 		var expected := str(min_count) if min_count == max_count else "at least %d" % min_count

@@ -40,12 +40,12 @@ func _echo_cmd() -> DCDefinition:
 	return DCDefinition.new(
 		"echo",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() == 0:
+			if ctx.arg_count() == 0:
 				return DCResult.ok("")
 
 			var parts: PackedStringArray = []
 
-			for i in ctx.args_length():
+			for i in ctx.arg_count():
 				var result := await ctx.arg(i)
 				if not result.success:
 					return result
@@ -64,7 +64,7 @@ func _wait_cmd() -> DCDefinition:
 			.new(
 		"wait",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() != 1:
+			if ctx.arg_count() != 1:
 				return DCResult.fail("Requires one argument.")
 
 			var result := await ctx.arg(0)
@@ -83,9 +83,7 @@ func _wait_cmd() -> DCDefinition:
 
 			var timer: SceneTreeTimer = Engine.get_main_loop().create_timer(seconds)
 
-			var was_aborted := await ctx.await_or_abort(timer.timeout)
-
-			if was_aborted:
+			if not await ctx.wait_for(timer.timeout):
 				return DCResult.fail("Wait aborted.")
 
 			return DCResult.done("Waited %s." % duration_text),
@@ -98,7 +96,7 @@ func _abort_cmd() -> DCDefinition:
 	return DCDefinition.new(
 		"abort",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() == 0:
+			if ctx.arg_count() == 0:
 				ctx.abort()
 				return DCResult.fail("Execution aborted.")
 
@@ -120,7 +118,7 @@ func _time_cmd() -> DCDefinition:
 	return DCDefinition.new(
 		"time",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() != 1:
+			if ctx.arg_count() != 1:
 				return DCResult.fail("Requires one nested command.")
 
 			var start := Time.get_ticks_usec()
@@ -149,7 +147,7 @@ func _type_of_cmd() -> DCDefinition:
 	return DCDefinition.new(
 		"type_of",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() != 1:
+			if ctx.arg_count() != 1:
 				return DCResult.fail("Requires one value.")
 
 			var result := await ctx.arg(0)

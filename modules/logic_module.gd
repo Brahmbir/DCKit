@@ -49,14 +49,14 @@ func _if_cmd() -> DCDefinition:
 			.new(
 		"if",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() < 2 or ctx.args_length() > 3:
+			if ctx.arg_count() < 2 or ctx.arg_count() > 3:
 				return DCResult.fail("Requires 2 or 3 arguments:  if (condition) (then) [else]")
 
 			var condition := await ctx.arg(0)
 			if condition.truthy():
 				return await ctx.arg(1)
 
-			if ctx.args_length() == 3:
+			if ctx.arg_count() == 3:
 				return await ctx.arg(2)
 			return _ok(condition.truthy()),
 		"Evaluates a condition and runs one of two branches.\n"
@@ -78,7 +78,7 @@ func _not_cmd() -> DCDefinition:
 	return DCDefinition.new(
 		"not",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() != 1:
+			if ctx.arg_count() != 1:
 				return DCResult.fail("Requires exactly one argument.")
 
 			var result := await ctx.arg(0)
@@ -92,11 +92,11 @@ func _and_cmd() -> DCDefinition:
 	return DCDefinition.new(
 		"and",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() == 0:
+			if ctx.arg_count() == 0:
 				return DCResult.fail("Requires at least one argument.")
 
 			var last := DCResult.done("Success")
-			for i in ctx.args_length():
+			for i in ctx.arg_count():
 				last = await ctx.arg(i)
 				if not last.truthy():
 					return last
@@ -119,11 +119,11 @@ func _or_cmd() -> DCDefinition:
 	return DCDefinition.new(
 		"or",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() == 0:
+			if ctx.arg_count() == 0:
 				return DCResult.fail("Requires at least one argument.")
 
 			var last := DCResult.done("Success")
-			for i in ctx.args_length():
+			for i in ctx.arg_count():
 				last = await ctx.arg(i)
 				if last.truthy():
 					return last
@@ -149,7 +149,7 @@ func _try_cmd() -> DCDefinition:
 			.new(
 		"try",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() == 0 or ctx.args_length() > 2:
+			if ctx.arg_count() == 0 or ctx.arg_count() > 2:
 				return DCResult.fail("Requires 1 or 2 arguments:  try (command) [fallback]")
 
 			var result := await ctx.arg(0)
@@ -159,7 +159,7 @@ func _try_cmd() -> DCDefinition:
 			if ctx.is_aborted():
 				return result
 
-			if ctx.args_length() == 2:
+			if ctx.arg_count() == 2:
 				return await ctx.arg(1)
 
 			return DCResult.done("Success"),
@@ -183,7 +183,7 @@ func _repeat_cmd() -> DCDefinition:
 			.new(
 		"repeat",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() < 2:
+			if ctx.arg_count() < 2:
 				return DCResult.fail("Requires at least 2 arguments: repeat N (command)...")
 
 			var count_result := await ctx.arg(0)
@@ -205,9 +205,9 @@ func _repeat_cmd() -> DCDefinition:
 
 			var last := DCResult.done("Success")
 			for _iteration in count:
-				if not await ctx.step():
+				if not await ctx.checkpoint():
 					return DCResult.fail("Repeat aborted.")
-				for arg_index in range(1, ctx.args_length()):
+				for arg_index in range(1, ctx.arg_count()):
 					last = await ctx.arg(arg_index, false)
 					if not last.success:
 						return last
@@ -234,19 +234,19 @@ func _while_cmd() -> DCDefinition:
 			.new(
 		"while",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() < 2:
+			if ctx.arg_count() < 2:
 				return DCResult.fail(
 					"Requires at least 2 arguments: while (condition) (command)..."
 				)
 
 			var last := DCResult.done("Success")
 			for _iteration in MAX_WHILE_ITERS:
-				if not await ctx.step():
+				if not await ctx.checkpoint():
 					return DCResult.fail("While aborted.")
 				var condition := await ctx.arg(0, false)
 				if not condition.truthy():
 					break
-				for arg_index in range(1, ctx.args_length()):
+				for arg_index in range(1, ctx.arg_count()):
 					last = await ctx.arg(arg_index, false)
 					if not last.success:
 						return last
@@ -364,7 +364,7 @@ func _cmp_in_cmd() -> DCDefinition:
 	return DCDefinition.new(
 		"cmp.in",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.args_length() < 2:
+			if ctx.arg_count() < 2:
 				return DCResult.fail("Requires at least 2 arguments: <value> <candidate>...")
 
 			var value_result := await ctx.arg(0)
@@ -373,7 +373,7 @@ func _cmp_in_cmd() -> DCDefinition:
 
 			var value := value_result.text()
 
-			for index in range(1, ctx.args_length()):
+			for index in range(1, ctx.arg_count()):
 				var candidate := await ctx.arg(index)
 				if not candidate.success:
 					return candidate
@@ -533,7 +533,7 @@ func _to_number(v: Variant) -> Variant:
 
 ## Null when OK. Too few args fails; extra args only warn and are never resolved.
 func _arity_error(ctx: DCContext, expected: int) -> DCResult:
-	var got := ctx.args_length()
+	var got := ctx.arg_count()
 	if got < expected:
 		return DCResult.fail("Expected %d, but received %d." % [expected, got])
 	if got > expected:
