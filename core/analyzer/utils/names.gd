@@ -1,3 +1,5 @@
+## Name rules shared by the parser and the command registry. Every check returns [] when the name is
+## valid, else [char_index, message], so a caller can underline the exact character.
 extends RefCounted
 
 const Lexer := _DCKitNS.Analyzer.Lexer
@@ -30,6 +32,8 @@ static func command_name_error(name: String) -> Array:
 
 ## [] when valid, else [char_index, message].
 static func type_name_error(name: String) -> Array:
+	if name.is_empty():
+		return [0, "A type name cannot be empty."]
 	var dot := name.find(".")
 	if dot >= 0:
 		return [dot, "Constructor type '%s' cannot be a dotted name." % name]

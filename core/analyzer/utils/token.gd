@@ -1,5 +1,7 @@
+## One lexed token: its kind, its source span, its decoded text and how the highlighter paints it.
 extends RefCounted
 
+## Kinds of token the lexer produces.
 enum Type {
 	WORD,
 	NUMBER,
@@ -65,7 +67,7 @@ func _init(p_type: int, p_start: int, p_end: int, p_value := "", p_glued := fals
 func _to_string() -> String:
 	return "%s%s[%d,%d)%s" % [
 		"~" if glued else "",
-		Type.keys()[type],
+		str(Type.find_key(type)),
 		start,
 		end,
 		(" '%s'" % value) if not value.is_empty() else "",

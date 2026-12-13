@@ -1,3 +1,5 @@
+## The syntax tree the parser builds and the analyzer and executor walk. Every node keeps its exact
+## source span, and a missing piece of the source becomes an ErrorNode so the tree stays whole.
 extends RefCounted
 
 ## How a command is joined to the one before it in a chain.
@@ -39,6 +41,7 @@ class FloatConstNode extends AstNode:
 		end_pos = p_end
 
 
+## One command and its arguments. `link` says how it follows the previous command.
 class CommandNode extends AstNode:
 	var link: int = Link.ALWAYS
 	var name: String
@@ -58,6 +61,7 @@ class CommandNode extends AstNode:
 		return args
 
 
+## A literal text value; `quoted` is true when it was written in quotes.
 class StringNode extends AstNode:
 	var value: String
 	var quoted: bool
@@ -83,10 +87,11 @@ class TemplateNode extends AstNode:
 		return segments
 
 
+## `$name` or `${name}`. `modifier` is "", "?" (silent) or ":" (followed by `fallback`).
 class VariableNode extends AstNode:
 	var name: String
 	var is_silent: bool # '?' or ':fallback' — a missing variable is not an error
-	var fallback = null # AstNode | null
+	var fallback: AstNode = null # AstNode | null (only after ':')
 	var modifier := "" # "", "?" or ":"
 	var braced := false
 
@@ -102,6 +107,7 @@ class VariableNode extends AstNode:
 		return [] if fallback == null else [fallback]
 
 
+## A constructor call such as `Vector2(1, 2)`; `parts` are its arguments.
 class TypeNode extends AstNode:
 	var type_name: String
 	var type_pos: int
@@ -118,6 +124,7 @@ class TypeNode extends AstNode:
 		return parts
 
 
+## `[a, b, c]`
 class ArrayNode extends AstNode:
 	var items: Array = []
 
@@ -130,6 +137,7 @@ class ArrayNode extends AstNode:
 		return items
 
 
+## One `key: value` pair of a DictNode; `colon_pos` stays -1 while the colon is missing.
 class DictEntry extends AstNode:
 	var key: AstNode
 	var value: AstNode
@@ -141,9 +149,14 @@ class DictEntry extends AstNode:
 
 
 	func children() -> Array:
-		return [key, value]
+		var out: Array = []
+		for c in [key, value]:
+			if c != null:
+				out.append(c)
+		return out
 
 
+## `{key: value, ...}`
 class DictNode extends AstNode:
 	var entries: Array = [] # DictEntry
 
