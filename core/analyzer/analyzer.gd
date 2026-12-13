@@ -9,7 +9,8 @@ const Scope := DCAnalysisResult.Scope
 const Spec := _DCKitNS.Registries.Spec
 const Registry := preload("../registries/registry_base.gd")
 
-const MAX_DIAGNOSTICS := 100
+const MAX_DIAGNOSTICS := DCAnalysisResult.MAX_DIAGNOSTICS
+const Keywords := _DCKitNS.Keywords
 const FAR := 1 << 30
 
 # Maximum nested argument / fallback depth allowed for one command tree.
@@ -391,15 +392,14 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 					span,
 					Diagnostic.Severity.ERROR,
 				) \
-						.with_hint("Write \"null\" in quotes to pass the text.") \
-						.with_fix("Quote it", n.start_pos, n.end_pos, "\"null\""),
+						.with_hint("Write \"%s\" in quotes to pass the text." % Keywords.NULL) \
+						.with_fix("Quote it", n.start_pos, n.end_pos, "\"%s\"" % Keywords.NULL),
 			)
 	elif n is Nodes.FloatConstNode:
 		if spec.get("type", TYPE_NIL) == TYPE_INT: # an integer cannot hold inf or nan
 			out.append(
 				_diag(
-					"Expected int, got %s."
-					% ("nan" if is_nan(n.value) else ("inf" if n.value > 0 else "-inf")),
+					"Expected int, got %s." % Keywords.float_word(n.value),
 					n.start_pos,
 					span,
 					Diagnostic.Severity.ERROR,

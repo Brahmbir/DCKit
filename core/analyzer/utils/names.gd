@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Lexer := _DCKitNS.Analyzer.Lexer
 const COMMAND_HINT := "Command names use letters, digits and '_', with '.' between segments (e.g. player.heal)."
 
 
@@ -10,13 +11,13 @@ static func command_name_error(name: String) -> Array:
 	var segment_start := true
 	for i in name.length():
 		var c := name.unicode_at(i)
-		if c == 46:
+		if c == Lexer.C_DOT:
 			if segment_start:
 				return [i, "A command name cannot have an empty segment (leading or double '.')."]
 			segment_start = true
 		elif segment_start:
 			if not _is_start(c):
-				if c >= 48 and c <= 57:
+				if Lexer.is_digit(c):
 					return [i, "A command name segment cannot start with a digit."]
 				return [i, "Invalid character '%s' in command name '%s'." % [name[i], name]]
 			segment_start = false
@@ -35,15 +36,15 @@ static func type_name_error(name: String) -> Array:
 	for i in name.length():
 		var c := name.unicode_at(i)
 		if not (_is_start(c) or (i > 0 and _is_char(c))):
-			if i == 0 and c >= 48 and c <= 57:
+			if i == 0 and Lexer.is_digit(c):
 				return [i, "A type name cannot start with a digit."]
 			return [i, "Invalid character '%s' in type name '%s'." % [name[i], name]]
 	return []
 
 
 static func _is_start(c: int) -> bool:
-	return (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
+	return Lexer.is_ident_start(c)
 
 
 static func _is_char(c: int) -> bool:
-	return _is_start(c) or (c >= 48 and c <= 57)
+	return Lexer.is_ident_char(c)

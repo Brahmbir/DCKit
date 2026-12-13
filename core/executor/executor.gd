@@ -51,6 +51,7 @@ signal state_changed
 const Profiler := preload("./profiler.gd")
 const Detail := _DCKitNS.Executor.StateTracker.Detail
 const Spec := _DCKitNS.Registries.Spec
+const Keywords := _DCKitNS.Keywords
 
 # Bare literals, in [] and {} and as command arguments, become int / float / bool (quoted text stays a String).
 const INFER_COLLECTION_LITERALS := true
@@ -573,12 +574,8 @@ func _collection_literal(node: _DCKitNS.Analyzer.Parser.StringNode) -> Variant:
 		and s.substr(2).replace("0", "").replace("1", "").is_empty()
 	):
 		return s.bin_to_int()
-	match s.strip_edges():
-		"true":
-			return true
-		"false":
-			return false
-	return s
+	var truth: Variant = Keywords.bool_of(s.strip_edges())
+	return s if truth == null else truth
 
 
 # The parameter's spec rules (choices, unique, min, max, required keys, validate) on a resolved argument.

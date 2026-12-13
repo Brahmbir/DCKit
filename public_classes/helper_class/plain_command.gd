@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Spec := preload("./spec_base.gd")
+const Keywords := preload("./keywords.gd")
 
 
 static func build(p_name: String, fn: Callable, p_description: String) -> DCDefinition:
@@ -146,11 +147,12 @@ static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResu
 			if raw is int:
 				return DCResult.ok(raw != 0)
 			if raw is String:
-				match raw.strip_edges().to_lower():
-					"true", "1":
-						return DCResult.ok(true)
-					"false", "0":
-						return DCResult.ok(false)
+				var word: String = raw.strip_edges().to_lower()
+				if word == "1" or word == "0":
+					return DCResult.ok(word == "1")
+				var truth: Variant = Keywords.bool_of(word)
+				if truth != null:
+					return DCResult.ok(truth)
 		TYPE_STRING:
 			return DCResult.ok(v if v is String else var_to_str(v))
 		TYPE_STRING_NAME:

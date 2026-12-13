@@ -9,6 +9,8 @@ const Registries = preload("./core/registries/_namespace.gd")
 
 const UI = preload("./ui/_namespace.gd")
 
+const Keywords = preload("./public_classes/helper_class/keywords.gd")
+
 const _BBCODE_TAGS: PackedStringArray = [
 	"table",
 	"cell",

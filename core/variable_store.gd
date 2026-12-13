@@ -58,16 +58,7 @@ func delete(key: String) -> bool:
 
 #region Internals
 func is_valid_key(key: String) -> bool:
-	if key.is_empty():
-		return false
-	var c0 := key.unicode_at(0)
-	if not ((c0 >= 65 and c0 <= 90) or (c0 >= 97 and c0 <= 122) or c0 == 95):
-		return false
-	for i in key.length():
-		var c := key.unicode_at(i)
-		if not ((c >= 65 and c <= 90) or (c >= 97 and c <= 122) or (c >= 48 and c <= 57) or c == 95):
-			return false
-	return true
+	return key.is_valid_ascii_identifier()
 
 
 func _fail(msg: String) -> Dictionary:

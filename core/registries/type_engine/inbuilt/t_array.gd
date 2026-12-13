@@ -14,6 +14,7 @@
 # write Array(Str(1)) to keep a string. Nested arrays stay nested (no flattening).
 extends "../type_engine.gd"
 
+const Keywords := _DCKitNS.Keywords
 const Spec = _DCKitNS.Registries.Spec
 
 
@@ -56,12 +57,8 @@ static func any_extract(val: DCResult) -> Variant:
 		return s.to_int()
 	if s.is_valid_float():
 		return s.to_float()
-	match s.to_lower():
-		"true":
-			return true
-		"false":
-			return false
-	return val.value
+	var truth: Variant = Keywords.bool_of(s.to_lower())
+	return val.value if truth == null else truth
 
 
 # Splits "1.5" / "true" / "hello" into its natural type, as any_extract does for literals.
@@ -71,12 +68,8 @@ static func infer(text: String) -> Variant:
 		return s.to_int()
 	if s.is_valid_float():
 		return s.to_float()
-	match s.to_lower():
-		"true":
-			return true
-		"false":
-			return false
-	return text
+	var truth: Variant = Keywords.bool_of(s.to_lower())
+	return text if truth == null else truth
 
 
 # A type descriptor written as a name: int, float, String, Vector2, Variant ...
@@ -137,8 +130,9 @@ static func fit(item: Array, type: int) -> Array:
 				if v.is_valid_float():
 					return [true, v.to_float()]
 			TYPE_BOOL:
-				if v.to_lower() == "true" or v.to_lower() == "false":
-					return [true, v.to_lower() == "true"]
+				var truth: Variant = Keywords.bool_of(v.to_lower())
+				if truth != null:
+					return [true, truth]
 	match type:
 		TYPE_FLOAT:
 			if v is int:

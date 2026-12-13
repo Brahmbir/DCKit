@@ -21,6 +21,7 @@ extends "../registry_base.gd"
 
 # Built-in type files
 const _Engine = preload("./type_engine.gd")
+const Keywords := _DCKitNS.Keywords
 const _TypeStr = preload("./inbuilt/t_string.gd")
 const _TypeInt = preload("./inbuilt/t_int.gd")
 const _TypeFloat = preload("./inbuilt/t_float.gd")
@@ -101,7 +102,7 @@ func _write(v: Variant, depth: int) -> Variant:
 		return _write_call(v.type_name, v.parts, depth)
 	match typeof(v):
 		TYPE_BOOL:
-			return "true" if v else "false"
+			return Keywords.TRUE if v else Keywords.FALSE
 		TYPE_INT:
 			return str(v)
 		TYPE_FLOAT:
@@ -134,10 +135,9 @@ func _write_call(type_name: String, parts: Array, depth: int) -> Variant:
 # The shortest text that reads back as the same number. Vector and Color parts are 32-bit floats
 # held in a 64-bit value, so 0.1 must not become 0.10000000149012.
 static func _number(f: float) -> String:
-	if is_nan(f):
-		return "nan"
-	if is_inf(f):
-		return "inf" if f > 0.0 else "-inf"
+	var word := Keywords.float_word(f)
+	if not word.is_empty():
+		return word
 	var text := str(f)
 	if Vector2(f, 0.0).x == f: # a value 32 bits can hold exactly
 		for decimals in 10:
@@ -152,7 +152,7 @@ static func _number(f: float) -> String:
 
 # Bare when a bare word reads back unchanged, otherwise quoted.
 static func _text(s: String) -> String:
-	if s.is_valid_ascii_identifier() and not s.to_lower() in ["true", "false", "null", "inf", "nan"]:
+	if s.is_valid_ascii_identifier() and not Keywords.ALL.has(s.to_lower()):
 		return s
 	return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
 #endregion

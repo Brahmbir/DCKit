@@ -17,7 +17,27 @@ const Nodes := _DCKitNS.Analyzer.Nodes
 const TT := _DCKitNS.Analyzer.Token.Type
 const ScopeKind := DCAnalysisResult.Scope.Kind
 
-const _CONSTS := ["null", "inf", "-inf", "nan"]
+const Keywords := _DCKitNS.Keywords
+const _CONSTS := [Keywords.NULL, Keywords.INF_WORD, Keywords.NEG_INF, Keywords.NAN_WORD]
+const _BOOL_ITEMS := { Keywords.TRUE: "", Keywords.FALSE: "" }
+const _FLOAT_ITEMS := { Keywords.INF_WORD: "", Keywords.NEG_INF: "", Keywords.NAN_WORD: "" }
+const _NULL_ITEMS := { Keywords.NULL: "" }
+# Characters that end a bare word or open a collection: text holding one must be quoted.
+const _UNSAFE_CHARS := [
+	KEY_QUOTEDBL,
+	KEY_NUMBERSIGN,
+	KEY_DOLLAR,
+	KEY_APOSTROPHE,
+	KEY_PARENLEFT,
+	KEY_PARENRIGHT,
+	KEY_COMMA,
+	KEY_SEMICOLON,
+	KEY_BRACKETLEFT,
+	KEY_BRACKETRIGHT,
+	KEY_QUOTELEFT,
+	KEY_BRACELEFT,
+	KEY_BRACERIGHT,
+]
 
 const MAX_ITEMS := 100
 const CACHE_LIMIT := 64
@@ -581,7 +601,7 @@ func _typed_items(type, loc: Dictionary) -> Array:
 		return []
 	if type == TYPE_BOOL:
 		var out: Array = []
-		for label in _rank({ "true": "", "false": "" }, loc.prefix):
+		for label in _rank(_BOOL_ITEMS, loc.prefix):
 			out.append(
 				CompletionItem.new(label, CompletionItem.Kind.VALUE, "", _value_insert(label, loc))
 			)
@@ -589,7 +609,7 @@ func _typed_items(type, loc: Dictionary) -> Array:
 	var in_text: bool = loc.mode == Mode.STRING or loc.mode == Mode.TEMPLATE
 	if type == TYPE_FLOAT:
 		var consts: Array = []
-		for label in _rank({ "inf": "", "-inf": "", "nan": "" }, loc.prefix):
+		for label in _rank(_FLOAT_ITEMS, loc.prefix):
 			consts.append(
 				CompletionItem.new(
 					label,
@@ -608,7 +628,7 @@ func _typed_items(type, loc: Dictionary) -> Array:
 	# otherwise crowd every empty slot, and inside text it would be the plain string "null".
 	var nulls: Array = []
 	if (type == TYPE_NIL or type == TYPE_OBJECT) and not in_text and not loc.prefix.is_empty():
-		for label in _rank({ "null": "" }, loc.prefix):
+		for label in _rank(_NULL_ITEMS, loc.prefix):
 			nulls.append(CompletionItem.new(label, CompletionItem.Kind.VALUE, "", label))
 	if in_text or type == TYPE_NIL:
 		return nulls
@@ -675,10 +695,7 @@ func _is_bare(text: String, in_dict: bool, consts_ok := false) -> bool:
 		return false
 	for i in text.length():
 		var c := text.unicode_at(i)
-		if (
-			c <= 32 or c in [34, 35, 36, 39, 40, 41, 44, 59, 91, 93, 96, 123, 125]
-			or (in_dict and c == 58)
-		):
+		if (c <= KEY_SPACE or c in _UNSAFE_CHARS or (in_dict and c == KEY_COLON)):
 			return false
 	return true
 
@@ -695,15 +712,12 @@ func _variant_insert(v: Variant, loc: Dictionary, quotes: Variant = null) -> Str
 func _source_of(v: Variant) -> String:
 	match typeof(v):
 		TYPE_NIL:
-			return "null"
+			return Keywords.NULL
 		TYPE_BOOL, TYPE_INT:
 			return str(v)
 		TYPE_FLOAT:
-			if is_nan(v):
-				return "nan"
-			if is_inf(v):
-				return "inf" if v > 0 else "-inf"
-			return var_to_str(v)
+			var word := Keywords.float_word(v)
+			return word if not word.is_empty() else var_to_str(v)
 		TYPE_STRING, TYPE_STRING_NAME:
 			return ""
 	# Everything else is written by the type registry as the constructor that builds it

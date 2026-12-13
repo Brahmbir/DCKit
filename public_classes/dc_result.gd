@@ -19,8 +19,10 @@
 class_name DCResult
 extends RefCounted
 
+const Keywords := preload("./helper_class/keywords.gd")
+
 ## Console text for a real null (done() has no value and prints nothing).
-const NULL_TEXT := "null"
+const NULL_TEXT := Keywords.NULL
 
 var success: bool
 

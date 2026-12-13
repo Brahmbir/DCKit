@@ -46,8 +46,6 @@ enum Role {
 ## Characters after a backslash that the lexer consumes (keep in sync with Lexer._unescape).
 const ESCAPES := "ntr\\\"'`$"
 
-const CONSTANTS := ["true", "false", "null"]
-
 var type: int
 var start: int
 var end: int # exclusive, source offset

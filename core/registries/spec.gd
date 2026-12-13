@@ -1,6 +1,8 @@
 ## PRIVATE (stripped in release): excluded from builds where the console is disabled
 extends "../../public_classes/helper_class/spec_base.gd"
 
+const Keywords := _DCKitNS.Keywords
+
 
 ## Runtime check of a resolved value against a spec. Returns "" when fine, else the first problem.
 ## Order: choices, structure (size, unique, items / fields), then `validate`.
@@ -110,8 +112,8 @@ static func _typed(v: Variant, spec: Dictionary) -> Variant:
 			return v.to_float()
 		if (t == TYPE_INT or t == TYPE_FLOAT) and v.is_valid_hex_number(true):
 			return v.hex_to_int()
-		if t == TYPE_BOOL and (v == "true" or v == "false"):
-			return v == "true"
+		if t == TYPE_BOOL and Keywords.bool_of(v) != null:
+			return Keywords.bool_of(v)
 	return v
 
 

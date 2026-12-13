@@ -1,6 +1,9 @@
 class_name DCAnalysisResult
 extends RefCounted
 
+## The most diagnostics one analysis (or one lexer pass) keeps.
+const MAX_DIAGNOSTICS := 100
+
 const Spec := preload("./helper_class/spec_base.gd")
 
 var tokens: Array = []

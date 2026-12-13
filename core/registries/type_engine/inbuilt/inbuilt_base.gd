@@ -4,7 +4,7 @@ extends RefCounted
 
 static func val_label(result: DCResult) -> String:
 	if result.value == null:
-		return "null"
+		return _DCKitNS.Keywords.NULL
 	var value_str := var_to_str(result.value)
 
 	if result.literal:

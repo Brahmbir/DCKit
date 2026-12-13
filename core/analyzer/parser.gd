@@ -5,6 +5,7 @@ const Names := _DCKitNS.Analyzer.Names
 const Token := _DCKitNS.Analyzer.Token
 const TT := Token.Type
 const Role := Token.Role
+const Keywords := _DCKitNS.Keywords
 const Diagnostic := DCAnalysisResult.Diagnostic
 
 # Nodes stay reachable as Parser.<Name> for the executor / analyzer / autocomplete.
@@ -179,21 +180,16 @@ func _parse_value() -> AstNode:
 			var nx := _peek_next()
 			if nx.type == TT.LPAREN and nx.glued:
 				node = _parse_type()
-			elif t.value == "null":
+			elif t.value == Keywords.NULL:
 				var tok := _next()
 				node = NullNode.new(tok.start, tok.end)
 			else:
 				node = _literal()
 		TT.NUMBER:
-			var word: String = t.value.lstrip("+-") # inf and nan are numbers too
-			if word == "inf" or word == "nan":
+			var special: Variant = Keywords.float_of(t.value) # inf and nan are numbers too
+			if special != null:
 				var tok := _next()
-				var f: float = (
-					NAN
-					if word == "nan"
-					else (-INF if tok.value.begins_with("-") else INF)
-				)
-				node = FloatConstNode.new(f, tok.start, tok.end)
+				node = FloatConstNode.new(special, tok.start, tok.end)
 			else:
 				node = _literal()
 		TT.STRING:

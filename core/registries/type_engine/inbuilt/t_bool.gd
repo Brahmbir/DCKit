@@ -30,8 +30,9 @@
 #       return DCResult.fail("part 'flag': expected true/false, got %s." % ...)
 extends "../type_engine.gd"
 
-const _TRUTHY := ["true", "yes", "1", "on"]
-const _FALSY := ["false", "no", "0", "off"]
+const Keywords := _DCKitNS.Keywords
+const _TRUTHY := [Keywords.TRUE, "yes", "1", "on"]
+const _FALSY := [Keywords.FALSE, "no", "0", "off"]
 
 
 # Core extraction
@@ -60,7 +61,7 @@ static func part_hint(p_name: String, p_desc: String = "") -> DCType.Part:
 		.validate(_bool_validator())
 		.suggest(
 			func():
-				return ["true", "false"],
+				return Keywords.BOOLS,
 		)
 		.accepts([TYPE_BOOL, TYPE_INT, TYPE_STRING])
 	)

@@ -13,6 +13,7 @@ const Token := _DCKitNS.Analyzer.Token
 const TokenType := Token.Type
 const Role := Token.Role
 const Diagnostic := DCAnalysisResult.Diagnostic
+const Keywords := _DCKitNS.Keywords
 
 const C_DQUOTE := KEY_QUOTEDBL
 const C_SQUOTE := KEY_APOSTROPHE
@@ -34,6 +35,7 @@ const C_BACKSLASH := KEY_BACKSLASH
 const C_LBRACE := KEY_BRACELEFT
 const C_RBRACE := KEY_BRACERIGHT
 const WS_CHARS := " \t\n\r"
+const ASCII_LIMIT := 128 # codes at or above this are always plain word / text content
 
 # Per-ASCII-code flags. Non-ASCII has none: it is always plain word / text content.
 const F_WS := 1
@@ -41,6 +43,11 @@ const F_END := 2 # always terminates a bare word
 const F_IDS := 4 # variable-name start
 const F_IDC := 8 # variable-name continuation
 const F_MAYBE := 16 # terminates a bare word only in some modes (: ] })
+const F_DIGIT := 32
+const F_NUM := 64 # can start a number: digit + - . and the first letter of inf / nan
+
+# The escapes besides the quote and dollar ones, which stand for themselves (Token.ESCAPES).
+const _ESCAPED := { "n": "\n", "t": "\t", "r": "\r" }
 
 const _ROLE := {
 	TokenType.NUMBER: Role.NUMBER,
@@ -92,20 +99,23 @@ var _opens: Array[int] = [] # source offset of the construct that pushed each mo
 
 static func _build_cls() -> PackedByteArray:
 	var t := PackedByteArray()
-	t.resize(128)
+	t.resize(ASCII_LIMIT)
 	for ch in WS_CHARS:
 		t[ch.unicode_at(0)] = F_WS | F_END
 	for c in [C_HASH, C_DQUOTE, C_SQUOTE, C_BACKTICK, C_DOLLAR, C_LPAREN, C_RPAREN, C_COMMA, C_SEMI]:
 		t[c] |= F_END
 	for c in [C_COLON, C_RBRACKET, C_RBRACE, C_AMP, C_PIPE]:
 		t[c] |= F_MAYBE
-	for c in range(65, 91):
+	for c in range(KEY_A, KEY_Z + 1):
 		t[c] |= F_IDS | F_IDC
-	for c in range(97, 123):
-		t[c] |= F_IDS | F_IDC
-	t[95] |= F_IDS | F_IDC
-	for c in range(48, 58):
-		t[c] |= F_IDC
+		t[char(c).to_lower().unicode_at(0)] |= F_IDS | F_IDC
+	t[KEY_UNDERSCORE] |= F_IDS | F_IDC
+	for c in range(KEY_0, KEY_9 + 1):
+		t[c] |= F_IDC | F_DIGIT | F_NUM
+	for c in [KEY_PLUS, KEY_MINUS, C_DOT]:
+		t[c] |= F_NUM
+	for word in [Keywords.INF_WORD, Keywords.NAN_WORD]:
+		t[word.unicode_at(0)] |= F_NUM
 	return t
 
 
@@ -120,7 +130,8 @@ static func _build_roles() -> PackedInt32Array:
 static func _build_number() -> RegEx:
 	var r := RegEx.new()
 	r.compile(
-		"^[+-]?(?:inf|nan|0[xX][0-9a-fA-F]+|0[bB][01]+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?)$"
+		"^[+-]?(?:%s|%s|0[xX][0-9a-fA-F]+|0[bB][01]+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?)$"
+		% [Keywords.INF_WORD, Keywords.NAN_WORD]
 	)
 	return r
 
@@ -196,7 +207,7 @@ func _step_code() -> void:
 			_modes.push_back(Mode.TEMPLATE)
 			_opens.push_back(_i)
 			_i += 1
-		39, 96:
+		C_SQUOTE, C_BACKTICK:
 			_lex_string(c)
 		C_DOLLAR:
 			_lex_variable()
@@ -209,15 +220,15 @@ func _lex_word() -> void:
 	_i += 1 # callers guarantee the first char belongs to the word; this also guarantees progress
 	while _i < _n:
 		var c := _s.unicode_at(_i)
-		if c < 128:
+		if c < ASCII_LIMIT:
 			var f := _cls[c]
 			if (f & F_END) != 0 or ((f & F_MAYBE) != 0 and _stops(c)):
 				break
 		_i += 1
 	var raw := _s.substr(start, _i - start)
 	_push(TokenType.NUMBER if _is_number(raw) else TokenType.WORD, start, _i, raw)
-	if Token.CONSTANTS.has(raw):
-		tokens.back().role = Role.NUMBER # true / false / null / inf / -inf / nan are painted like numbers
+	if Keywords.WORDS.has(raw):
+		tokens.back().role = Role.NUMBER # true / false / null are painted like numbers (as inf / nan are)
 
 
 func _stops(c: int) -> bool:
@@ -233,8 +244,7 @@ func _stops(c: int) -> bool:
 
 
 func _is_number(raw: String) -> bool:
-	var c := raw.unicode_at(0)
-	if not ((c >= 48 and c <= 57) or c == 43 or c == 45 or c == 46 or c == 105 or c == 110): # 105 'i', 110 'n'
+	if not _has(raw.unicode_at(0), F_NUM):
 		return false
 	return _number.search(raw) != null
 
@@ -310,7 +320,7 @@ func _close(c: int) -> bool:
 
 
 func _unclosed(k: int, at: int, rel_len: int, rel_msg: String) -> void:
-	if diagnostics.size() >= 100:
+	if diagnostics.size() >= DCAnalysisResult.MAX_DIAGNOSTICS:
 		return
 	var open_at := _opens[k]
 	var closers := _closers_from(k)
@@ -350,7 +360,7 @@ func _lex_variable() -> void:
 func _lex_compact(start: int) -> void:
 	var c := _s.unicode_at(_i) if _i < _n else -1
 	if not _has(c, F_IDS):
-		if c >= 48 and c <= 57:
+		if _has(c, F_DIGIT):
 			var end := _i
 			while end < _n and _has(_s.unicode_at(end), F_IDC):
 				end += 1
@@ -507,23 +517,27 @@ func _skip_ws() -> void:
 		_i += 1
 
 
-func _has(c: int, flag: int) -> bool:
-	return c >= 0 and c < 128 and (_cls[c] & flag) != 0
+static func _has(c: int, flag: int) -> bool:
+	return c >= 0 and c < ASCII_LIMIT and (_cls[c] & flag) != 0
+
+
+static func is_ident_start(c: int) -> bool:
+	return _has(c, F_IDS)
+
+
+static func is_ident_char(c: int) -> bool:
+	return _has(c, F_IDC)
+
+
+static func is_digit(c: int) -> bool:
+	return _has(c, F_DIGIT)
 
 
 # Known escapes are consumed. Anything else keeps its backslash ("C:\\path" stays as typed).
 func _unescape(c: String) -> String:
-	match c:
-		"n":
-			return "\n"
-		"t":
-			return "\t"
-		"r":
-			return "\r"
-		"\\", "\"", "'", "`", "$":
-			return c
-		_:
-			return "\\" + c
+	if _ESCAPED.has(c):
+		return _ESCAPED[c]
+	return c if Token.ESCAPES.contains(c) else "\\" + c
 
 
 func _diag(msg: String, pos: int, len: int, sev := Diagnostic.Severity.ERROR) -> Diagnostic:
