@@ -232,7 +232,11 @@ class Param extends RefCounted:
 
 
 class ScalarParam extends Param:
-	func typed(type: int, hint: PropertyHint = PROPERTY_HINT_NONE, hint_string: String = ""):
+	func typed(
+		type: int,
+		hint: PropertyHint = PROPERTY_HINT_NONE,
+		hint_string: String = "",
+	) -> ScalarParam:
 		_spec = Spec.merge(_spec, Spec.of(type, hint, hint_string))
 		return self
 

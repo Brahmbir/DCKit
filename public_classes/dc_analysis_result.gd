@@ -159,7 +159,8 @@ class Scope:
 	var _active_ref: WeakRef = WeakRef.new()
 
 
-	func get_active():
+	## The definition or type under the cursor (a DCDefinition or DCType), or null when there is none.
+	func get_active() -> Object:
 		return _active_ref.get_ref()
 
 
