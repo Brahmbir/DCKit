@@ -194,7 +194,7 @@ func _run_execution(exec: _DCKitNS.Executor.Execution) -> DCResult:
 
 	exec.commands = analysis.ast
 	if exec.commands.is_empty():
-		return DCResult.say()
+		return DCResult.say("")
 
 	# Announce each step only when there are multiple commands in the chain.
 	# Single-command runs (including run_nested) are announced by their caller.
@@ -385,7 +385,7 @@ func _resolve_node(node, exec: _DCKitNS.Executor.Execution, root_ctx: DCContext)
 		if not inner.success:
 			return inner
 		if not inner.has_value():
-			return DCResult.say() # keep "no value" when the result is rebuilt
+			return DCResult.say("") # keep "no value" when the result is rebuilt
 		return DCResult.ok(inner.value)
 
 	if node is _DCKitNS.Analyzer.Parser.ErrorNode:

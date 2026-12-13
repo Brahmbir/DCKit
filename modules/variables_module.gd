@@ -179,7 +179,7 @@ func _delete_var() -> DCDefinition:
 				return DCResult.fail("Invalid variable name '%s'." % key)
 			if not _vars.delete(key):
 				return DCResult.fail("Variable '%s' does not exist." % key)
-			return DCResult.say(),
+			return DCResult.say(""),
 		"Deletes a variable, static or deferred. Fails if it does not exist.",
 		[DCDefinition.Param.new("name").suggest(_vars.get_keys)],
 	)
@@ -198,7 +198,7 @@ func _try_delete_var() -> DCDefinition:
 			if not _vars.is_valid_key(key):
 				return DCResult.fail("Invalid variable name '%s'." % key)
 			_vars.delete(key)
-			return DCResult.say(),
+			return DCResult.say(""),
 		"Deletes a variable if it exists. Succeeds silently when absent.",
 		[DCDefinition.Param.new("name").suggest(_vars.get_keys)],
 	)
