@@ -17,6 +17,8 @@ enum LogMode {
 }
 
 const PlainCommand = preload("./helper_class/plain_command.gd")
+const Utils = preload("../utils/utils.gd")
+
 
 ## One parameter slot on a command. Purely descriptive — validation is the handler's job, and can use to use to build validation.
 const Spec := preload("./helper_class/spec_base.gd")
@@ -36,17 +38,17 @@ var aliases: PackedStringArray:
 	get:
 		return _aliases
 	set(_value):
-		printerr("aliases are read-only")
+		Utils.error("DCDefinition.aliases", "read-only property, assignment ignored")
 var deprecated: bool:
 	get:
 		return _deprecated
 	set(_value):
-		printerr("deprecated is read-only")
+		Utils.error("DCDefinition.deprecated", "read-only property, assignment ignored")
 var deprecated_message: String:
 	get:
 		return _deprecated_message
 	set(_value):
-		printerr("deprecated_message is read-only")
+		Utils.error("DCDefinition.deprecated_message", "read-only property, assignment ignored")
 
 ## True for a command built from a plain function: its param count is the function's argument count and
 ## never changes, so params can be updated but not added, inserted or removed.
@@ -54,7 +56,7 @@ var is_fixed_arity: bool:
 	get:
 		return _fixed_arity
 	set(_value):
-		printerr("is_fixed_arity is read-only")
+		Utils.error("DCDefinition.is_fixed_arity", "read-only property, assignment ignored")
 
 ## While not log ok result only.
 var log_mode := LogMode.NORMAL
@@ -280,7 +282,10 @@ class ArrayParam extends Param:
 
 
 	func enum_of(_source: Variant) -> ArrayParam:
-		push_error("An array's enum belongs to its item: Param.array(Param.scalar().enum_of(...)).")
+		Utils.error(
+			"DCDefinition.ArrayParam.enum_of()",
+			"An array's enum belongs to its item: Param.array(Param.scalar().enum_of(...)).",
+		)
 		return self
 
 
@@ -321,7 +326,8 @@ class DictionaryParam extends Param:
 
 
 	func enum_of(_source: Variant) -> DictionaryParam:
-		push_error(
-			"A dictionary's enum belongs to a field: Param.dictionary({ key = Param.scalar().enum_of(...) })."
+		Utils.error(
+			"DCDefinition.DictionaryParam.enum_of()",
+			"A dictionary's enum belongs to a field: Param.dictionary({ key = Param.scalar().enum_of(...) }).",
 		)
 		return self

@@ -77,7 +77,7 @@ func _create_view(info: Sig.SignatureInfo) -> Control:
 		"constructor":
 			return _build_constructor(info as Sig.TypeInfo)
 		_:
-			push_warning("InfoPanel: no view for type '%s'" % info.type)
+			_DCKitNS.warn("InfoPanelComponent._create_view()", "no view for type '%s'" % info.type)
 			return null
 
 

@@ -1,6 +1,8 @@
 @tool
 extends EditorExportPlugin
 
+const Utils = preload("./utils/utils.gd")
+
 const INCLUDE_FILES := [
 	"dc_analysis_result.gd",
 	"dc_context.gd",
@@ -96,11 +98,17 @@ func _export_begin(features, is_debug, path, _flags):
 	var project_root = ProjectSettings.globalize_path("res://")
 
 	if !source_dir.begins_with(project_root):
-		push_error("Batch directory must be inside the project: %s" % source_dir)
+		Utils.error(
+			"DCKitBatFileExport._export_begin()",
+			"Batch directory must be inside the project: %s" % source_dir,
+		)
 		return
 
 	if !DirAccess.dir_exists_absolute(source_dir):
-		push_error("Batch directory does not exist: %s" % source_dir)
+		Utils.error(
+			"DCKitBatFileExport._export_begin()",
+			"Batch directory does not exist: %s" % source_dir,
+		)
 		return
 
 	var relative: String = source_dir.trim_prefix(project_root).trim_prefix("/")

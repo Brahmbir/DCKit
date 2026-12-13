@@ -132,7 +132,7 @@ func _start(draft: String, by_prefix: bool) -> void:
 
 
 func _disable_persist(reason: String) -> void:
-	push_warning("History: %s, persistence disabled" % reason)
+	_DCKitNS.warn("CommandHistory", "%s, persistence disabled" % reason)
 	persist = false
 
 

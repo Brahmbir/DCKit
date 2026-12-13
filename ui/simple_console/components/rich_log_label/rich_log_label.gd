@@ -93,7 +93,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	if not _label:
-		printerr("_label is null")
+		_DCKitNS.error("RichLogLabel._ready()", "_label is null")
 		return
 	_setup_menu()
 

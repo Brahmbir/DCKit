@@ -296,14 +296,14 @@ func _on_mobile_manual_changed(is_mobile: bool) -> void:
 #region console
 func _instantiate_console(scene: PackedScene) -> _DCKitNS.UI.ConsoleBase:
 	if scene == null:
-		push_error("DckitUiHost: no console scene to instantiate.")
+		_DCKitNS.error("DckitUiHost._instantiate_console()", "no console scene to instantiate.")
 		return null
 	var node := scene.instantiate()
 	var new_console := node as _DCKitNS.UI.ConsoleBase
 	if new_console == null:
-		push_error(
-			"DckitUiHost: '%s' root must extend ConsoleBase (got %s)."
-			% [scene.resource_path, node.get_class()]
+		_DCKitNS.error(
+			"DckitUiHost._instantiate_console()",
+			"'%s' root must extend ConsoleBase (got %s)." % [scene.resource_path, node.get_class()],
 		)
 		node.free()
 		return null

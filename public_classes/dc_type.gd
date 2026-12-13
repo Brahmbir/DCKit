@@ -16,6 +16,7 @@ class_name DCType
 extends RefCounted
 
 const Spec := preload("./helper_class/spec_base.gd")
+const Utils = preload("../utils/utils.gd")
 
 var name: String # Exact type name as registered   e.g. "Vector3"
 var description: String # BBCode — shown in info panel header
@@ -152,7 +153,7 @@ func validate() -> String:
 
 func _check_open(what: String) -> bool:
 	if _sealed:
-		push_warning("DCType('%s').%s()" % [name, what], ": already registered, call ignored")
+		Utils.warn("DCType('%s').%s()" % [name, what], "already registered, call ignored")
 		return false
 	return true
 

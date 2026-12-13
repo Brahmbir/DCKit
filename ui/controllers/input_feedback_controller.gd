@@ -47,7 +47,7 @@ func is_current(text: String) -> bool:
 func handle_text_changed(text: String, cursor_pos: int) -> void:
 	var analyzer = _analyzer_ref.get_ref() as _DCKitNS.Analyzer.Analyzer
 	if analyzer == null:
-		push_error("[FeedbackController] analyzer is null")
+		_DCKitNS.error("InputFeedbackController.handle_text_changed()", "analyzer is null")
 		return
 
 	_current_text = text
@@ -74,7 +74,7 @@ func handle_cursor_moved(cursor_pos: int) -> void:
 
 	var analyzer = _analyzer_ref.get_ref() as _DCKitNS.Analyzer.Analyzer
 	if analyzer == null:
-		push_error("[FeedbackController] analyzer is null")
+		_DCKitNS.error("InputFeedbackController.handle_cursor_moved()", "analyzer is null")
 		return
 
 	_current_cursor = cursor_pos

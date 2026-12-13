@@ -32,6 +32,8 @@ const PACKED_ITEMS := {
 	TYPE_PACKED_COLOR_ARRAY: { "type": TYPE_COLOR },
 }
 
+const Utils = preload("../../utils/utils.gd")
+
 
 ## A value of `type` refined by a property hint:
 ##   PROPERTY_HINT_ENUM "A,B:5,C"           → choices            PROPERTY_HINT_ENUM_SUGGESTION "a,b" → suggest
@@ -218,9 +220,10 @@ static func normalize(raw: Variant) -> Dictionary:
 		return copy(raw.get("spec")) # never alias another Param's live spec
 	if raw is Dictionary:
 		return _clean(raw)
-	push_error(
-		"Spec: expected a Dictionary, Array, Callable or TYPE_* constant, got %s."
-		% type_string(typeof(raw))
+	Utils.error(
+		"Spec.normalize()",
+		"expected a Dictionary, Array, Callable or TYPE_* constant, got %s."
+		% type_string(typeof(raw)),
 	)
 	return { }
 
@@ -324,7 +327,7 @@ static func _clean(d: Dictionary) -> Dictionary:
 				if v is int:
 					out[key] = v
 				else:
-					push_error("Spec: 'type' must be a TYPE_* constant.")
+					Utils.error("Spec._clean()", "'type' must be a TYPE_* constant.")
 			"items":
 				out[key] = normalize(v)
 			"fields":
@@ -334,7 +337,7 @@ static func _clean(d: Dictionary) -> Dictionary:
 						fields[str(fk)] = normalize(v[fk])
 					out[key] = fields
 				else:
-					push_error("Spec: 'fields' must be a Dictionary of key: spec.")
+					Utils.error("Spec._clean()", "'fields' must be a Dictionary of key: spec.")
 			"choices":
 				if v is Dictionary:
 					out[key] = copy(v)
@@ -344,8 +347,9 @@ static func _clean(d: Dictionary) -> Dictionary:
 						names[str(n)] = str(n)
 					out[key] = names
 				else:
-					push_error(
-						"Spec: 'choices' must be an enum, a { name: value } Dictionary or an Array of names."
+					Utils.error(
+						"Spec._clean()",
+						"'choices' must be an enum, a { name: value } Dictionary or an Array of names.",
 					)
 			"suggest":
 				if v is Callable or v is Array or v is Dictionary:
@@ -353,23 +357,28 @@ static func _clean(d: Dictionary) -> Dictionary:
 				elif v is PackedStringArray:
 					out[key] = Array(v)
 				else:
-					push_error("Spec: 'suggest' must be an Array, a Dictionary or a Callable.")
+					Utils.error(
+						"Spec._clean()",
+						"'suggest' must be an Array, a Dictionary or a Callable.",
+					)
 			"unique":
 				out[key] = bool(v)
 			"min", "max":
 				if v is int or v is float:
 					out[key] = v
 				else:
-					push_error("Spec: '%s' must be a number." % key)
+					Utils.error("Spec._clean()", "'%s' must be a number." % key)
 			"validate":
 				if v is Callable:
 					out[key] = v
 				else:
-					push_error(
-						"Spec: 'validate' must be a Callable returning \"\" or an error message."
+					Utils.error(
+						"Spec._clean()",
+						"'validate' must be a Callable returning \"\" or an error message.",
 					)
 			_:
-				push_warning(
-					"Spec: unknown key '%s' (expected one of: %s)." % [key, ", ".join(KEYS)]
+				Utils.error(
+					"Spec._clean()",
+					"unknown key '%s' (expected one of: %s)." % [key, ", ".join(KEYS)],
 				)
 	return out

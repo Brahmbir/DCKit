@@ -425,7 +425,7 @@ func _warn_once(msg: String) -> void:
 	if _warned.has(msg):
 		return
 	_warned[msg] = true
-	push_warning(msg)
+	_DCKitNS.warn("AutoComplete._warn_once()", msg)
 
 
 # { label: [insert_variant, quotes] }; quotes is null (decide from the text), true or false.

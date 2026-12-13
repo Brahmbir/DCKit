@@ -6,6 +6,7 @@ extends RefCounted
 
 const Spec := preload("./spec_base.gd")
 const Keywords := preload("./keywords.gd")
+const Utils = preload("../../utils/utils.gd")
 
 
 ## Why `fn` can't be registered: "" when it can.
@@ -29,35 +30,11 @@ static func refusal(fn: Callable) -> String:
 	return ""
 
 
-# Object argument, or a typed Array / Dictionary whose element is an object.
-static func _takes_object(meta: Dictionary, obj: Object) -> bool:
-	var type: int = meta.get("type", TYPE_NIL)
-	if type == TYPE_OBJECT:
-		return true
-	var hs: String = meta.get("hint_string", "")
-	if type == TYPE_ARRAY and meta.get("hint", 0) == PROPERTY_HINT_ARRAY_TYPE:
-		return _object_element(hs, obj)
-	if type == TYPE_DICTIONARY and meta.get("hint", 0) == PROPERTY_HINT_DICTIONARY_TYPE:
-		for part in hs.split(";"):
-			if _object_element(part, obj):
-				return true
-	return false
-
-
-# An element hint that is neither a built-in type, an enum nor Variant names a class.
-static func _object_element(hs: String, obj: Object) -> bool:
-	if hs.is_empty() or hs == "Variant":
-		return false
-	if hs.contains(":"): # "TYPE/HINT:string" form
-		return int(hs.get_slice("/", 0)) == TYPE_OBJECT
-	return Spec.type_from_name(hs) <= TYPE_NIL and Spec.enum_by_path(hs, obj).is_empty()
-
-
 ## Returns null (after an error) when the function is refused, see refusal().
 static func build(p_name: String, fn: Callable, p_description: String) -> DCDefinition:
 	var why := refusal(fn)
 	if not why.is_empty():
-		_DCKitNS.error("DCDefinition.build('%s')" % p_name, "refused: %s" % why)
+		Utils.error("DCDefinition.build('%s')" % p_name, "refused: %s" % why)
 		return null
 	var info := _method_info(fn)
 	var returns_nothing := _returns_nothing(info)
@@ -131,6 +108,30 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 	def._fixed_arity = true
 	holder[0] = def
 	return def
+
+
+# Object argument, or a typed Array / Dictionary whose element is an object.
+static func _takes_object(meta: Dictionary, obj: Object) -> bool:
+	var type: int = meta.get("type", TYPE_NIL)
+	if type == TYPE_OBJECT:
+		return true
+	var hs: String = meta.get("hint_string", "")
+	if type == TYPE_ARRAY and meta.get("hint", 0) == PROPERTY_HINT_ARRAY_TYPE:
+		return _object_element(hs, obj)
+	if type == TYPE_DICTIONARY and meta.get("hint", 0) == PROPERTY_HINT_DICTIONARY_TYPE:
+		for part in hs.split(";"):
+			if _object_element(part, obj):
+				return true
+	return false
+
+
+# An element hint that is neither a built-in type, an enum nor Variant names a class.
+static func _object_element(hs: String, obj: Object) -> bool:
+	if hs.is_empty() or hs == "Variant":
+		return false
+	if hs.contains(":"): # "TYPE/HINT:string" form
+		return int(hs.get_slice("/", 0)) == TYPE_OBJECT
+	return Spec.type_from_name(hs) <= TYPE_NIL and Spec.enum_by_path(hs, obj).is_empty()
 
 
 # Converts `v` to exactly what the function declares and checks it, or says why it can't. Variant passes.

@@ -24,7 +24,10 @@ func open_session() -> void:
 	var absolute_path := ProjectSettings.globalize_path(_log_dir)
 	var err := DirAccess.make_dir_recursive_absolute(absolute_path)
 	if err != OK:
-		push_warning("LogFileWriter: could not create '%s' (err %d)" % [_log_dir, err])
+		_DCKitNS.warn(
+			"LogFileWriter.open_session()",
+			"could not create '%s' (err %d)" % [_log_dir, err],
+		)
 		return
 
 	_rotate()
@@ -37,7 +40,7 @@ func open_session() -> void:
 
 	_file = FileAccess.open(path, FileAccess.WRITE)
 	if _file == null:
-		push_warning("LogFileWriter: could not create '%s'" % path)
+		_DCKitNS.warn("LogFileWriter.open_session()", "could not create '%s'" % path)
 
 
 # The file stays open for the whole session; flush keeps it safe on a crash.

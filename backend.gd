@@ -57,7 +57,7 @@ func init_ui() -> UI_HOST_INTERFACE:
 	_dckit_host_ref = weakref(dckit_host)
 
 	if not dckit_host:
-		push_error("DCKIT_HOST is `null`")
+		_DCKitNS.error("DCKit.init_ui()", "DCKIT_HOST is `null`")
 		return null
 
 	dckit_host.ready.connect(dckit_host.hide_console)
@@ -87,7 +87,7 @@ func abort() -> void:
 #region method to manage cmd definition
 func register(p_name: String, fn: Callable, description: String = "") -> bool:
 	if not fn.is_valid():
-		push_warning("DCKit: register('%s') — invalid callable." % p_name)
+		_DCKitNS.error("DCKit.register('%s')" % p_name, "invalid callable")
 		return false
 	var why := DCDefinition.refusal(fn)
 	if not why.is_empty():
@@ -99,7 +99,7 @@ func register(p_name: String, fn: Callable, description: String = "") -> bool:
 
 func register_def(def: DCDefinition) -> bool:
 	if not def:
-		push_warning("Definition is null")
+		_DCKitNS.error("DCKit.register_def()", "definition is null")
 		return false
 	return _cmd_reg.register(def)
 
@@ -116,7 +116,7 @@ func has_command(name: String) -> bool:
 #region method to manage types
 func register_type(type: DCType) -> bool:
 	if not type:
-		push_warning("Type is null")
+		_DCKitNS.error("DCKit.register_type()", "type is null")
 		return false
 	return _type_reg.register(type)
 
@@ -141,11 +141,11 @@ func register_module(module: DCModule) -> bool:
 
 func unregister_module(id: String) -> bool:
 	if _protected_modules.has(id):
-		push_warning("DCKit: cannot unregister internal module '%s'." % id)
+		_DCKitNS.warn("DCKit.unregister_module('%s')" % id, "internal module cannot be removed")
 		return false
 
 	if not _modules.has(id):
-		push_warning("DCKit: module '%s' is not registered." % id)
+		_DCKitNS.warn("DCKit.unregister_module('%s')" % id, "not registered")
 		return false
 
 	var module: DCModule = _modules[id]
@@ -265,17 +265,17 @@ func log_help(msg: String, details: String = "") -> void:
 
 func _register_module(module: DCModule, internal: bool) -> bool:
 	if module == null:
-		push_warning("DCKit: module is null.")
+		_DCKitNS.error("DCKit.register_module()", "module is null")
 		return false
 
 	var id := module.get_module_id()
 
 	if id.is_empty():
-		push_warning("DCKit: module has no id.")
+		_DCKitNS.error("DCKit.register_module()", "module has no id")
 		return false
 
 	if _modules.has(id):
-		push_warning("DCKit: module '%s' already registered." % id)
+		_DCKitNS.warn("DCKit.register_module('%s')" % id, "already registered")
 		return false
 
 	var services := _build_services(module.get_required_services())
@@ -283,7 +283,10 @@ func _register_module(module: DCModule, internal: bool) -> bool:
 
 	for definition in module.get_command_definitions():
 		if not _cmd_reg.register(definition, id):
-			push_error("DCKit: failed to register command for module '%s'." % id)
+			_DCKitNS.error(
+				"DCKit.register_module('%s')" % id,
+				"failed to register one of its commands",
+			)
 			_cmd_reg.unregister_owner(id)
 			module.shutdown()
 			return false
@@ -343,11 +346,11 @@ func get_var(key: String, default: Variant = null) -> Variant:
 ## Strict twin of get_var: a missing or failing variable is an error (and returns null).
 func require_var(key: String) -> Variant:
 	if not _var_store.has(key):
-		push_error("DCKit: variable '%s' is not defined." % key)
+		_DCKitNS.error("DCKit.require_var('%s')" % key, "variable is not defined")
 		return null
 	var r: DCResult = await resolve_var(key)
 	if not r.success:
-		push_error("DCKit: variable '%s': %s" % [key, r.full_message()])
+		_DCKitNS.error("DCKit.require_var('%s')" % key, r.full_message())
 		return null
 	return r.value
 
@@ -393,11 +396,11 @@ func _build_services(needs: int) -> DCModule.Services:
 func _on_host_connection_requested() -> void:
 	var dckit_host = _dckit_host_ref.get_ref() as UI_HOST_PRIVATE_INTERFACE
 	if not dckit_host:
-		push_warning("dckit_host is null in '_on_host_connection_requested' function")
+		_DCKitNS.error("DCKit._on_host_connection_requested()", "dckit_host is null")
 		return
 	var console = dckit_host.get_console_node()
 	if not console:
-		push_warning("console is null in '_on_host_connection_requested' function")
+		_DCKitNS.error("DCKit._on_host_connection_requested()", "console is null")
 		return
 	console.connect_executor(_executor)
 	console.connect_tracer(_tracer)

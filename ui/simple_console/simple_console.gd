@@ -32,7 +32,7 @@ func _ready() -> void:
 	_queue_theme_rebuild()
 
 	if not input_component:
-		push_warning("SimpleConsole.connect_executor: input_component must be assigned.")
+		_DCKitNS.error("SimpleConsole.connect_executor()", "input_component must be assigned.")
 		return
 
 	if info_component:
@@ -91,14 +91,14 @@ func release_focus_on_input():
 
 func connect_cmd_history(history: _DCKitNS.UI.CommandHistory):
 	if not input_component:
-		push_warning("SimpleConsole.connect_executor: input_component must be assigned.")
+		_DCKitNS.error("SimpleConsole.connect_executor()", "input_component must be assigned.")
 		return
 	input_component.connect_history_obj(history)
 
 
 func connect_executor(executor: _DCKitNS.Executor.Executor):
 	if not input_component:
-		push_warning("SimpleConsole.connect_executor: input_component must both be assigned.")
+		_DCKitNS.error("SimpleConsole.connect_executor()", "input_component must be assigned.")
 		return
 
 	input_component.connect_executor(executor)
@@ -106,7 +106,7 @@ func connect_executor(executor: _DCKitNS.Executor.Executor):
 
 func connect_tracer(tracer: _DCKitNS.Core.Tracer):
 	if not log_component:
-		push_warning("SimpleConsole.connect_executor: log_component must both be assigned.")
+		_DCKitNS.error("SimpleConsole.connect_executor()", "log_component must be assigned.")
 		return
 
 	log_component.connect_logger(tracer)
@@ -115,11 +115,17 @@ func connect_tracer(tracer: _DCKitNS.Core.Tracer):
 
 func connect_feedback_controller(controller: _DCKitNS.UI.InputFeedbackController):
 	if not input_component:
-		push_warning("SimpleConsole.connect_feedback_controller: input_component must be assigned.")
+		_DCKitNS.error(
+			"SimpleConsole.connect_feedback_controller()",
+			"input_component must be assigned.",
+		)
 		return
 
 	if not controller:
-		push_warning("SimpleConsole.connect_feedback_controller: variable `controller` is null.")
+		_DCKitNS.error(
+			"SimpleConsole.connect_feedback_controller()",
+			"variable `controller` is null.",
+		)
 		return
 
 	_set_panel_active(info_component, controller.signature_help_enabled)
@@ -189,7 +195,10 @@ func _on_resize():
 
 func _on_definition_changed(info: _DCKitNS.UI.Signature.SignatureInfo) -> void:
 	if not info_component:
-		push_warning("SimpleConsole.connect_feedback_controller: info_component must be assigned.")
+		_DCKitNS.error(
+			"SimpleConsole.connect_feedback_controller()",
+			"info_component must be assigned.",
+		)
 		return
 	info_component.show_info(info)
 
@@ -201,7 +210,10 @@ func _on_focus_changed(spec: _DCKitNS.UI.Signature.SpecInfo, label: String) -> v
 
 func _on_active_changed(index: int) -> void:
 	if not info_component:
-		push_warning("SimpleConsole.connect_feedback_controller: info_component must be assigned.")
+		_DCKitNS.error(
+			"SimpleConsole.connect_feedback_controller()",
+			"info_component must be assigned.",
+		)
 		return
 	info_component.set_active(index)
 
@@ -212,18 +224,21 @@ func _on_scale_changed(_v) -> void:
 
 func _on_diagnostics_changed(diagnostics):
 	if not error_component:
-		push_warning("SimpleConsole.connect_feedback_controller: error_component must be assigned.")
+		_DCKitNS.error(
+			"SimpleConsole.connect_feedback_controller()",
+			"error_component must be assigned.",
+		)
 		return
 	error_component.show_diagnostic(diagnostics)
 
 
 func _get_input_node(caller: String) -> Control:
 	if not input_component:
-		push_warning("SimpleConsole.%s: input_component is not assigned." % caller)
+		_DCKitNS.error("SimpleConsole.%s()" % caller, "input_component is not assigned.")
 		return null
 	var node: Control = input_component.get_input_node()
 	if not node:
-		push_warning("SimpleConsole.%s: input_component returned no input node." % caller)
+		_DCKitNS.error("SimpleConsole.%s()" % caller, "input_component returned no input node.")
 	return node
 
 

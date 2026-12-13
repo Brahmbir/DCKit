@@ -71,8 +71,9 @@ static func create() -> DCType:
 static func _unit_quaternion(x: float, y: float, z: float, w: float) -> Quaternion:
 	var length_sq: float = x * x + y * y + z * z + w * w
 	if abs(length_sq - 1.0) > 1e-3:
-		push_warning(
-			"Quaternion: components (%s, %s, %s, %s) do not form a unit quaternion (length² = %.6f). The resulting rotation will be incorrect."
-			% [x, y, z, w, length_sq]
+		_DCKitNS.warn(
+			"Quaternion._unit_quaternion()",
+			"components (%s, %s, %s, %s) do not form a unit quaternion (length² = %.6f). The resulting rotation will be incorrect."
+			% [x, y, z, w, length_sq],
 		)
 	return Quaternion(x, y, z, w)

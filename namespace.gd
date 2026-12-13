@@ -10,14 +10,15 @@ const Registries = preload("./core/registries/_namespace.gd")
 const UI = preload("./ui/_namespace.gd")
 
 const Keywords = preload("./public_classes/helper_class/keywords.gd")
+const Utils = preload("./utils/utils.gd")
 
 
 static func error(where: String, reason: String) -> void:
-	push_error("%s: %s" % [where, reason])
+	Utils.error(where, reason)
 
 
 static func warn(where: String, reason: String) -> void:
-	push_warning("%s: %s" % [where, reason])
+	Utils.warn(where, reason)
 
 
 static func not_implemented(function_name: String) -> void:

@@ -56,7 +56,7 @@ func _init() -> void:
 
 #  PUBLIC WRITE  —  game code registers custom types here
 # Registers a custom type.
-# Returns true on success, false (with push_warning) on any rejection.
+# Returns true on success, false (with a warning) on any rejection.
 # Rejection reasons:
 #   • name collides with a built-in type
 #   • name was already registered by a previous custom call

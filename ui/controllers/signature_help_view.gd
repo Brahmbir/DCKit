@@ -94,7 +94,10 @@ func _build_info(def, kind: DCAnalysisResult.Scope.Kind) -> _DCKitNS.UI.Signatur
 				k.signatures.append(si)
 			return k
 		_:
-			push_warning(kind, " not implemented")
+			_DCKitNS.warn(
+				"SignatureHelpView._build_info()",
+				"scope kind %s is not implemented" % kind,
+			)
 			return null
 
 

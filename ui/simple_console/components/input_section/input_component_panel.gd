@@ -84,12 +84,18 @@ func connect_history_obj(hist_obj: _DCKitNS.UI.CommandHistory) -> void:
 
 func connect_autocomplete_obj(autocomplete_obj: _DCKitNS.Core.AutoComplete) -> void:
 	if not auto_complete_comp:
-		push_warning("auto_complete_comp is null")
+		_DCKitNS.error(
+			"InputComponentPanel.connect_autocomplete_obj()",
+			"auto_complete_comp is null",
+		)
 		return
 
 	var auto_complete := auto_complete_comp as _AUTO_COMPLETE_BASE
 	if not auto_complete:
-		push_warning("auto_complete_comp is not _AUTO_COMPLETE_BASE type")
+		_DCKitNS.error(
+			"InputComponentPanel.connect_autocomplete_obj()",
+			"auto_complete_comp is not _AUTO_COMPLETE_BASE type",
+		)
 		return
 
 	auto_complete.setup(autocomplete_obj)

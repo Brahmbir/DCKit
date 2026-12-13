@@ -14,6 +14,7 @@ signal var_read_failed(key: String, message: String)
 
 const _DISABLED := "Console disabled"
 const BackendInterface = preload("./utils/backend_interface.gd")
+const Utils = preload("./utils/utils.gd")
 
 ## Log one warning, once per session, the first time a call finds the backend absent (debug builds only).
 var log_absent_backend_warnings: bool = true
@@ -29,8 +30,9 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not ResourceLoader.exists(_backend_path):
 		if OS.is_debug_build():
-			push_warning(
-				"DCKit: backend script not found at '%s' — running without backend." % _backend_path
+			Utils.warn(
+				"DCKit._init()",
+				"backend script not found at '%s' — running without backend." % _backend_path,
 			)
 		else:
 			print("DCKit console disabled")
