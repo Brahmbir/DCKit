@@ -17,12 +17,12 @@ extends "./registry_base.gd"
 # Returns false + warns on invalid name, collision, or bad alias.
 func register(def: DCDefinition, owner: String = "") -> bool:
 	if def == null:
-		push_warning("CommandRegistry: register() — definition is null.")
+		_DCKitNS.error("CommandRegistry.register()", "definition is null")
 		return false
 
 	var err := _check_new(def.name)
 	if err != "":
-		push_warning("CommandRegistry: register('%s') — %s" % [def.name, err])
+		_DCKitNS.warn("CommandRegistry.register('%s')" % def.name, err)
 		return false
 
 	_insert(def, owner)
@@ -38,11 +38,11 @@ func unregister(name: String) -> bool:
 	var def: DCDefinition = get_definition(name)
 
 	if def == null:
-		push_warning("CommandRegistry: unregister('%s') — not found." % name)
+		_DCKitNS.warn("CommandRegistry.unregister('%s')" % name, "not found")
 		return false
 
 	if def.locked:
-		push_warning("CommandRegistry: '%s' is locked — unregister denied." % name)
+		_DCKitNS.warn("CommandRegistry.unregister('%s')" % name, "command is locked")
 		return false
 
 	_remove(def.name)
@@ -101,7 +101,10 @@ func add_param(command: String, param: DCDefinition.Param) -> bool:
 func insert_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	var def := get_definition(command)
 	if def == null or param == null or index < 0 or index > def.params.size():
-		push_warning("CommandRegistry: cannot insert a param into '%s' at %d." % [command, index])
+		_DCKitNS.warn(
+			"CommandRegistry.insert_param('%s')" % command,
+			"unknown command, null param or bad index %d" % index,
+		)
 		return false
 	if not _can_reshape(def, "insert a param") or not _within_cap(def, def.params.size() + 1):
 		return false
@@ -113,7 +116,10 @@ func insert_param(command: String, index: int, param: DCDefinition.Param) -> boo
 func remove_param(command: String, index: int) -> bool:
 	var def := get_definition(command)
 	if def == null or index < 0 or index >= def.params.size():
-		push_warning("CommandRegistry: cannot remove param %d of '%s'." % [index, command])
+		_DCKitNS.warn(
+			"CommandRegistry.remove_param('%s')" % command,
+			"unknown command or bad index %d" % index,
+		)
 		return false
 	if not _can_reshape(def, "remove a param"):
 		return false
@@ -163,9 +169,9 @@ func unlock(name: String) -> bool:
 func _set_locked(name: String, value: bool) -> bool:
 	var def := get_definition(name)
 	if def == null:
-		push_warning(
-			"CommandRegistry: cannot %s unknown command '%s'."
-			% ["lock" if value else "unlock", name]
+		_DCKitNS.warn(
+			"CommandRegistry.%s('%s')" % ["lock" if value else "unlock", name],
+			"unknown command",
 		)
 		return false
 	def.locked = value
@@ -180,11 +186,11 @@ func get_aliases(command: String) -> PackedStringArray:
 func add_alias(command: String, alias: String) -> bool:
 	var def := get_definition(command)
 	if def == null:
-		push_warning("CommandRegistry: add_alias — '%s' not found." % command)
+		_DCKitNS.warn("CommandRegistry.add_alias('%s')" % command, "unknown command")
 		return false
 	var err := _alias_error(def.name, alias)
 	if err != "":
-		push_warning("CommandRegistry: alias '%s' for '%s' — %s" % [alias, def.name, err])
+		_DCKitNS.warn("CommandRegistry.add_alias('%s')" % def.name, "alias '%s': %s" % [alias, err])
 		return false
 	def.alias(alias)
 	_link_alias(def.name, alias)
@@ -194,6 +200,7 @@ func add_alias(command: String, alias: String) -> bool:
 func remove_alias(alias: String) -> bool:
 	var key: String = _aliases.get(_key(alias), "")
 	if key.is_empty():
+		_DCKitNS.warn("CommandRegistry.remove_alias('%s')" % alias, "unknown alias")
 		return false
 	_defs[key].unalias(alias)
 	_unlink_alias(alias)
@@ -203,7 +210,7 @@ func remove_alias(alias: String) -> bool:
 func clear_aliases(command: String) -> bool:
 	var def := get_definition(command)
 	if def == null:
-		push_warning("CommandRegistry: cannot clear aliases of unknown command '%s'." % command)
+		_DCKitNS.warn("CommandRegistry.clear_aliases('%s')" % command, "unknown command")
 		return false
 	for a in def.aliases:
 		_unlink_alias(a)
@@ -214,6 +221,7 @@ func clear_aliases(command: String) -> bool:
 # Replaces all aliases. Returns false if any one was rejected (the rest still apply).
 func set_aliases(command: String, aliases: PackedStringArray) -> bool:
 	if get_definition(command) == null:
+		_DCKitNS.warn("CommandRegistry.set_aliases('%s')" % command, "unknown command")
 		return false
 	clear_aliases(command)
 	var all_ok := true
@@ -248,9 +256,9 @@ func _merge_into(p: DCDefinition.Param, param: DCDefinition.Param) -> DCDefiniti
 func _slot_def(command: String, index: int, param: DCDefinition.Param) -> DCDefinition:
 	var def := get_definition(command)
 	if def == null or index < 0 or param == null:
-		push_warning(
-			"CommandRegistry: unknown command '%s', bad param index %d or null param."
-			% [command, index]
+		_DCKitNS.warn(
+			"CommandRegistry.set_param('%s')" % command,
+			"unknown command, bad param index %d or null param" % index,
 		)
 		return null
 	return def
@@ -260,16 +268,16 @@ func _slot_def(command: String, index: int, param: DCDefinition.Param) -> DCDefi
 func _list_def(command: String, params: Array) -> DCDefinition:
 	var def := get_definition(command)
 	if def == null:
-		push_warning("CommandRegistry: unknown command '%s'." % command)
+		_DCKitNS.warn("CommandRegistry.set_param_list('%s')" % command, "unknown command")
 		return null
 	var needed := 0
 	for i in params.size():
 		if params[i] == null:
 			continue
 		if not params[i] is DCDefinition.Param:
-			push_warning(
-				"CommandRegistry: param list entry %d for '%s' is not a Param or null."
-				% [i, command]
+			_DCKitNS.error(
+				"CommandRegistry.set_param_list('%s')" % command,
+				"entry %d is not a Param or null" % i,
 			)
 			return null
 		needed = i + 1
@@ -290,15 +298,13 @@ func _ensure_slots(def: DCDefinition, count: int) -> bool:
 
 func _can_reshape(def: DCDefinition, what: String) -> bool:
 	if def.is_fixed_arity:
-		push_warning(
-			"CommandRegistry: cannot %s on '%s': built from a plain function (fixed at %d args)."
-			% [what, def.name, def.params.size()]
+		_DCKitNS.warn(
+			"CommandRegistry('%s')" % def.name,
+			"cannot %s: built from a plain function (fixed at %d args)" % [what, def.params.size()],
 		)
 		return false
 	if def.locked:
-		push_warning(
-			"CommandRegistry: cannot %s on '%s': the command is locked." % [what, def.name]
-		)
+		_DCKitNS.warn("CommandRegistry('%s')" % def.name, "cannot %s: the command is locked" % what)
 		return false
 	return true
 
@@ -306,9 +312,9 @@ func _can_reshape(def: DCDefinition, what: String) -> bool:
 func _within_cap(def: DCDefinition, count: int) -> bool:
 	var cap := _DCKitSetting.get_max_param_slots()
 	if count > cap:
-		push_warning(
-			"CommandRegistry: '%s' cannot have %d params (limit %d, setting max_param_slots)."
-			% [def.name, count, cap]
+		_DCKitNS.warn(
+			"CommandRegistry('%s')" % def.name,
+			"cannot have %d params (limit %d, setting max_param_slots)" % [count, cap],
 		)
 		return false
 	return true

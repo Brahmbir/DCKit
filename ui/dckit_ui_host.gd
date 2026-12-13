@@ -56,7 +56,7 @@ func configure(config: Dictionary) -> void:
 		return
 	for key in config:
 		if not _schema.has(key):
-			push_warning("Dckit: unknown config key '%s' — skipped." % key)
+			_DCKitNS.error("DckitUiHost.configure('%s')" % key, "unknown config key, skipped")
 			continue
 		var entry: Dictionary = _schema[key]
 		var parsed = _validate(key, entry, config[key])
@@ -273,17 +273,18 @@ func _parse_enum(enum_dict: Dictionary, key: String, value) -> Variant:
 		return null
 	var key_name := (value as String).to_upper()
 	if not enum_dict.has(key_name):
-		push_warning(
-			"Dckit: '%s' is not a valid value for '%s' (expected one of %s) — skipped."
-			% [value, key, enum_dict.keys()]
+		_DCKitNS.error(
+			"DckitUiHost.configure('%s')" % key,
+			"'%s' is not a valid value (expected one of %s), skipped" % [value, enum_dict.keys()],
 		)
 		return null
 	return enum_dict[key_name]
 
 
 func _warn_bad_value(key: String, expected: String, value) -> void:
-	push_warning(
-		"Dckit: '%s' expects %s, got %s — skipped." % [key, expected, type_string(typeof(value))]
+	_DCKitNS.error(
+		"DckitUiHost.configure('%s')" % key,
+		"expects %s, got %s, skipped" % [expected, type_string(typeof(value))],
 	)
 #endregion
 

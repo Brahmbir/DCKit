@@ -28,12 +28,15 @@ func _init() -> void:
 	var backend_impl = load(_backend_path)
 	if backend_impl == null:
 		if OS.is_debug_build():
-			push_warning("DCKit: failed to load backend script at '%s'." % _backend_path)
+			_DCKitNS.error(
+				"DCKit._ready()",
+				"failed to load backend script at '%s'" % _backend_path,
+			)
 		return
 
 	_backend = backend_impl.new() as BackendInterface
 	if _backend == null:
-		push_error("DCKit: backend instantiation returned null.")
+		_DCKitNS.error("DCKit._ready()", "backend instantiation returned null")
 		return
 
 	_backend.var_read_failed.connect(var_read_failed.emit)
@@ -45,7 +48,7 @@ func _init() -> void:
 
 func configure_ui(config: Dictionary) -> void:
 	if not _dc_kit_ui:
-		push_warning("DCKit: configure_ui called with no UI — config ignored.")
+		_DCKitNS.warn("DCKit.configure_ui()", "no UI present, config ignored")
 		return
 	_dc_kit_ui.configure(config)
 
@@ -338,7 +341,7 @@ func is_console_open() -> bool:
 func _guard() -> bool:
 	if not has_backend():
 		if log_absent_backend_warnings and OS.is_debug_build():
-			push_warning("DCKit: Backend unavailable. Operation aborted.")
+			_DCKitNS.warn("DCKit", "backend unavailable, operation aborted")
 		return true
 
 	return false

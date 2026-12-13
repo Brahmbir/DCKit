@@ -152,7 +152,7 @@ func validate() -> String:
 
 func _check_open(what: String) -> bool:
 	if _sealed:
-		push_warning("DCType '%s' is already registered — %s() ignored." % [name, what])
+		push_warning("DCType('%s').%s()" % [name, what], ": already registered, call ignored")
 		return false
 	return true
 

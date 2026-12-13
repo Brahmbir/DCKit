@@ -57,7 +57,7 @@ static func _object_element(hs: String, obj: Object) -> bool:
 static func build(p_name: String, fn: Callable, p_description: String) -> DCDefinition:
 	var why := refusal(fn)
 	if not why.is_empty():
-		push_error("DCKit: command '%s' refused: %s" % [p_name, why])
+		_DCKitNS.error("DCDefinition.build('%s')" % p_name, "refused: %s" % why)
 		return null
 	var info := _method_info(fn)
 	var returns_nothing := _returns_nothing(info)

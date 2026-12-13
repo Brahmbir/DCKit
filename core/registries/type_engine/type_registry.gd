@@ -63,7 +63,7 @@ func _init() -> void:
 #   • definition fails DCType.validate() or an alias is invalid
 func register(def: DCType, owner: String = "") -> bool:
 	if def.is_sealed():
-		push_warning("TypeRegistry: '%s' is already registered." % def.name)
+		_DCKitNS.warn("TypeRegistry.register('%s')" % def.name, "already registered")
 		return false
 	def.is_builtin = false
 	return _admit(def, owner)
@@ -73,10 +73,13 @@ func register(def: DCType, owner: String = "") -> bool:
 func unregister(name: String) -> bool:
 	var key := _key(name)
 	if not _defs.has(key):
-		push_warning("TypeRegistry: no type named '%s' (aliases cannot be unregistered)." % name)
+		_DCKitNS.warn(
+			"TypeRegistry.unregister('%s')" % name,
+			"no such type (aliases cannot be unregistered)",
+		)
 		return false
 	if _defs[key].is_builtin:
-		push_warning("TypeRegistry: '%s' is built in and cannot be removed." % name)
+		_DCKitNS.warn("TypeRegistry.unregister('%s')" % name, "built in, cannot be removed")
 		return false
 	_remove(key)
 	return true
@@ -268,7 +271,7 @@ func _admit(def: DCType, owner: String = "") -> bool:
 	if problem.is_empty():
 		problem = _check_new(def.name)
 	if not problem.is_empty():
-		push_warning("TypeRegistry: type '%s' not registered — %s" % [def.name, problem])
+		_DCKitNS.warn("TypeRegistry.register('%s')" % def.name, problem)
 		return false
 	var key := _key(def.name)
 	var seen := { }
@@ -277,9 +280,7 @@ func _admit(def: DCType, owner: String = "") -> bool:
 		if err.is_empty() and seen.has(_key(a)):
 			err = "is listed twice."
 		if not err.is_empty():
-			push_warning(
-				"TypeRegistry: type '%s' not registered — alias '%s' %s" % [def.name, a, err]
-			)
+			_DCKitNS.warn("TypeRegistry.register('%s')" % def.name, "alias '%s' %s" % [a, err])
 			return false
 		seen[_key(a)] = true
 

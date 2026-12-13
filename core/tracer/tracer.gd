@@ -153,4 +153,4 @@ class LogEntry extends RefCounted:
 
 
 	func to_plain_text() -> String:
-		return content if kind == "COMMAND" else _DCKitNS.plain_text(content)
+		return content if kind == "COMMAND" else _DCKitNS.Keywords.plain_text(content)
