@@ -1,12 +1,23 @@
+## DCKit's public API.
+##
+## [b]When the backend is absent[/b] (the console is disabled, or stripped from a release export) every call
+## behaves like a failed call, by one rule: methods that change state return [code]false[/code]; lookups
+## return their documented empty value (null, "", [], -1, or the default you passed); [method run],
+## [method resolve_var] and [method analyze] return a failed result, never null; fire-and-forget methods
+## (logging, abort) do nothing. In a debug build the first such call logs one warning per session
+## (set [member log_absent_backend_warnings] to false to silence it); [method has_backend] checks up front.
 extends Node
 
 signal console_visibility_changed(is_open: bool)
 # A get_var() read failed (broken binding or failing expression).
 signal var_read_failed(key: String, message: String)
 
+const _DISABLED := "Console disabled"
 const BackendInterface = preload("./utils/backend_interface.gd")
 
-var log_absent_backend_warnings: bool = false
+## Log one warning, once per session, the first time a call finds the backend absent (debug builds only).
+var log_absent_backend_warnings: bool = true
+var _absent_warned := false
 var _backend_path: String:
 	get:
 		return get_script().resource_path.get_base_dir().path_join("backend.gd")
@@ -66,13 +77,13 @@ func has_backend() -> bool:
 #region Public API for command execution
 func analyze(input: String, cursor_pos: int = -1) -> DCAnalysisResult:
 	if _guard():
-		return DCAnalysisResult.new()
+		return DCAnalysisResult.failed(_DISABLED)
 	return _backend.analyze(input, cursor_pos)
 
 
 func run(raw_string: String) -> DCResult:
 	if _guard():
-		return DCResult.fail("Console disabled")
+		return DCResult.fail(_DISABLED)
 	return await _backend.run(raw_string)
 
 
@@ -124,6 +135,13 @@ func unregister(p_name: String) -> bool:
 	if _guard():
 		return false
 	return _backend.unregister(p_name)
+
+
+## True if a command with this name or alias is registered. Use it to tell an unknown command from an empty
+## answer: get_param_count() is -1 and get_params() / get_aliases() are empty for both an unknown command and
+## a known one with none. False when the backend is absent.
+func has_command(name: String) -> bool:
+	return false if _guard() else _backend.has_command(name)
 #endregion
 
 
@@ -210,17 +228,19 @@ func remove_param(command: String, index: int) -> bool:
 	return false if _guard() else _backend.remove_param(command, index)
 
 
-## Detached copy of the param at `index` (null if unknown). Editing it changes nothing; use set_param.
+## Detached copy of the param at `index`, or null if the command is unknown or the index is out of range.
+## Editing it changes nothing; use set_param.
 func get_param(command: String, index: int) -> DCDefinition.Param:
 	return null if _guard() else _backend.get_param(command, index)
 
 
-## Detached copies of all of a command's params ([] if unknown).
+## Detached copies of all of a command's params. Empty both for an unknown command and for one with no
+## params; use has_command() to tell them apart.
 func get_params(command: String) -> Array:
 	return [] if _guard() else _backend.get_params(command)
 
 
-## Number of params, or -1 for an unknown command.
+## Number of params, or -1 for an unknown command (0 means a known command with no params).
 func get_param_count(command: String) -> int:
 	return -1 if _guard() else _backend.get_param_count(command)
 
@@ -232,6 +252,8 @@ func is_fixed_arity(command: String) -> bool:
 
 
 #region util method for cmd definition
+## The command's aliases. Empty both for an unknown command and for one with no aliases; use has_command()
+## to tell them apart.
 func get_aliases(command: String) -> PackedStringArray:
 	return PackedStringArray() if _guard() else _backend.get_aliases(command)
 
@@ -303,7 +325,7 @@ func get_var_keys() -> Array:
 
 func resolve_var(key: String) -> DCResult:
 	if _guard():
-		return DCResult.fail("Console disabled")
+		return DCResult.fail(_DISABLED)
 	return await _backend.resolve_var(key)
 #endregion
 
@@ -340,8 +362,12 @@ func is_console_open() -> bool:
 
 func _guard() -> bool:
 	if not has_backend():
-		if log_absent_backend_warnings and OS.is_debug_build():
-			_DCKitNS.warn("DCKit", "backend unavailable, operation aborted")
+		if log_absent_backend_warnings and not _absent_warned and OS.is_debug_build():
+			_absent_warned = true
+			_DCKitNS.warn(
+				"DCKit",
+				"backend unavailable (console disabled); calls fail or do nothing. Further calls stay silent.",
+			)
 		return true
 
 	return false

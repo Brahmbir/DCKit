@@ -106,6 +106,10 @@ func register_def(def: DCDefinition) -> bool:
 
 func unregister(p_name: String) -> bool:
 	return _cmd_reg.unregister(p_name)
+
+
+func has_command(name: String) -> bool:
+	return _cmd_reg.has(name)
 #endregion
 
 

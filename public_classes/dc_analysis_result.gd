@@ -16,6 +16,16 @@ func _init() -> void:
 	scope = Scope.new()
 
 
+## An analysis that failed before it started (e.g. the console is disabled): [method ok] is false and one
+## error diagnostic carries [param message].
+static func failed(message: String) -> DCAnalysisResult:
+	var r := DCAnalysisResult.new()
+	r.diagnostics.append(
+		Diagnostic.new(message, 0, 0, Diagnostic.Severity.ERROR, Diagnostic.Source.SEMANTIC)
+	)
+	return r
+
+
 func ok() -> bool:
 	for d in diagnostics:
 		if d.severity == Diagnostic.Severity.ERROR:

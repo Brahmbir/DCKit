@@ -53,6 +53,10 @@ func register_def(def: DCDefinition) -> bool:
 
 func unregister(p_name: String) -> bool:
 	return false
+
+
+func has_command(name: String) -> bool:
+	return false
 #endregion
 
 
