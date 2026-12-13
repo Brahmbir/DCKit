@@ -64,9 +64,15 @@ var _deprecated := false
 var _deprecated_message := ""
 
 
-## Builds a definition from a plain function. See PlainCommand.
+## Builds a definition from a named, typed function. Returns null (after an error) when it is refused: a
+## lambda, or a function taking an Object. See PlainCommand.refusal().
 static func from_function(p_name: String, fn: Callable, p_description: String = "") -> DCDefinition:
 	return PlainCommand.build(p_name, fn, p_description)
+
+
+## Why register()/from_function() would refuse `fn`; "" when it accepts it.
+static func refusal(fn: Callable) -> String:
+	return PlainCommand.refusal(fn)
 
 
 func _init(

@@ -89,7 +89,12 @@ func register(p_name: String, fn: Callable, description: String = "") -> bool:
 	if not fn.is_valid():
 		push_warning("DCKit: register('%s') — invalid callable." % p_name)
 		return false
-	return register_def(DCDefinition.from_function(p_name, fn, description))
+	var why := DCDefinition.refusal(fn)
+	if not why.is_empty():
+		log_error("register('%s') refused: %s" % [p_name, why])
+		return false
+	var def := DCDefinition.from_function(p_name, fn, description)
+	return def != null and register_def(def)
 
 
 func register_def(def: DCDefinition) -> bool:

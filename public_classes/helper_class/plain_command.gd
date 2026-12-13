@@ -1,12 +1,64 @@
 ## Adapts a plain function into a (ctx) -> DCResult handler.
 ## Resolves args, coerces to the function's declared types, wraps the return in DCResult.ok.
+## The declared types are read once, here, and frozen: Godot silently rejects a mistyped call (returning 0, ""
+## or null), so what reaches the function is decided by this snapshot, not by the editable live spec.
 extends RefCounted
 
 const Spec := preload("./spec_base.gd")
 const Keywords := preload("./keywords.gd")
 
 
+## Why `fn` can't be registered: "" when it can.
+## - A lambda (or any callable without a named method) has no readable parameter types.
+## - An Object argument (Node, Resource, any class) can't be checked reliably: Godot reports an inner class or
+##   a preloaded script as its native base, and rejects a wrong one silently. Those use a (ctx) handler.
+static func refusal(fn: Callable) -> String:
+	if not fn.is_valid():
+		return "the callable is not valid."
+	var info := _method_info(fn)
+	if info.is_empty():
+		return "its parameter types can't be read (lambda or anonymous function). Register a named, typed method instead."
+	var margs: Array = info.get("args", [])
+	var obj := fn.get_object()
+	for i in mini(fn.get_argument_count(), margs.size()):
+		if _takes_object(margs[i], obj):
+			return (
+				"argument '%s' takes an Object (a Node, Resource or class). Register this command with "
+				+ "register_def() and a (ctx) handler, and validate the object there."
+			) % margs[i].get("name", "arg%d" % i)
+	return ""
+
+
+# Object argument, or a typed Array / Dictionary whose element is an object.
+static func _takes_object(meta: Dictionary, obj: Object) -> bool:
+	var type: int = meta.get("type", TYPE_NIL)
+	if type == TYPE_OBJECT:
+		return true
+	var hs: String = meta.get("hint_string", "")
+	if type == TYPE_ARRAY and meta.get("hint", 0) == PROPERTY_HINT_ARRAY_TYPE:
+		return _object_element(hs, obj)
+	if type == TYPE_DICTIONARY and meta.get("hint", 0) == PROPERTY_HINT_DICTIONARY_TYPE:
+		for part in hs.split(";"):
+			if _object_element(part, obj):
+				return true
+	return false
+
+
+# An element hint that is neither a built-in type, an enum nor Variant names a class.
+static func _object_element(hs: String, obj: Object) -> bool:
+	if hs.is_empty() or hs == "Variant":
+		return false
+	if hs.contains(":"): # "TYPE/HINT:string" form
+		return int(hs.get_slice("/", 0)) == TYPE_OBJECT
+	return Spec.type_from_name(hs) <= TYPE_NIL and Spec.enum_by_path(hs, obj).is_empty()
+
+
+## Returns null (after an error) when the function is refused, see refusal().
 static func build(p_name: String, fn: Callable, p_description: String) -> DCDefinition:
+	var why := refusal(fn)
+	if not why.is_empty():
+		push_error("DCKit: command '%s' refused: %s" % [p_name, why])
+		return null
 	var info := _method_info(fn)
 	var returns_nothing := _returns_nothing(info)
 	var margs: Array = info.get("args", [])
@@ -20,6 +72,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 
 	var names: Array[String] = []
 	var types: Array[int] = []
+	var sigs: Array[Dictionary] = [] # frozen specs: items / fields / choices
 	var key_sigs: Array[Dictionary] = []
 	var params: Array[DCDefinition.Param] = []
 	var obj := fn.get_object()
@@ -28,7 +81,9 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 		names.append(meta.get("name", "arg%d" % i))
 		types.append(meta.get("type", TYPE_NIL))
 		var p := DCDefinition.Param.new(names[i])
-		p.spec = Spec.from_property(meta, obj)
+		var sig := Spec.from_property(meta, obj)
+		sigs.append(sig)
+		p.spec = Spec.copy(sig)
 		key_sigs.append(Spec.key_of(meta, obj))
 		var found := _detect_enum(obj, meta)
 		if not found.is_empty():
@@ -55,7 +110,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 			if not r.success:
 				return r
 			var p: DCDefinition.Param = def.params[i]
-			var c := _coerce(_lookup(r.value, p.choices), types[i], p.spec, key_sigs[i])
+			var c := _fit(_lookup(r.value, p.choices), types[i], sigs[i], key_sigs[i])
 			if not c.success:
 				var hint := (
 					""
@@ -76,6 +131,23 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 	def._fixed_arity = true
 	holder[0] = def
 	return def
+
+
+# Converts `v` to exactly what the function declares and checks it, or says why it can't. Variant passes.
+static func _fit(v: Variant, type: int, sig: Dictionary, key_sig: Dictionary) -> DCResult:
+	if type == TYPE_NIL:
+		return DCResult.ok(v)
+	var c := _coerce(v, type, sig, key_sig)
+	if not c.success:
+		return c
+	var out = c.value
+	if typeof(out) != type:
+		return DCResult.fail("expected %s, got %s." % [type_string(type), type_string(typeof(out))])
+	if type == TYPE_ARRAY:
+		var item_t: int = sig.get("items", { }).get("type", TYPE_NIL)
+		if item_t > TYPE_NIL and not (out.is_typed() and out.get_typed_builtin() == item_t):
+			return DCResult.fail("could not build an Array[%s]." % type_string(item_t))
+	return DCResult.ok(out)
 
 
 static func _lookup(v: Variant, choices: Dictionary) -> Variant:

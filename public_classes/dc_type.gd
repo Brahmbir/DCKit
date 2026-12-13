@@ -132,6 +132,8 @@ func validate() -> String:
 	for s: Signature in signatures:
 		if not s.build.is_valid() and not handler.is_valid():
 			return "signature '%s' has no build function." % s.description
+		if s.variadic and s.parts.is_empty():
+			return "signature '%s' is variadic but has no part to repeat." % s.description
 		var wanted := 1 if s.variadic else s.parts.size()
 		if s.build.is_valid() and s.build.get_argument_count() != wanted:
 			return (

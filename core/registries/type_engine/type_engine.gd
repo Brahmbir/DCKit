@@ -265,7 +265,7 @@ static func _run(
 	for s: DCType.Signature in candidates:
 		var values: Array = []
 		var failure := ""
-		for i in parts.size():
+		for i in parts.size() if not s.parts.is_empty() else 0:
 			var part: DCType.Part = s.parts[mini(i, s.parts.size() - 1)]
 			var v = _extract(part, parts[i], consts, resolver)
 			if v == null:

@@ -173,7 +173,29 @@ func resolve(name: String, parts: Array):
 	var def := get_def(name)
 	if def == null:
 		return DCResult.fail("Unknown type '%s'." % name)
-	return def.handler.call(parts)
+	return _checked(def, def.handler.call(parts))
+
+
+# A type must produce what returns() promised. Godot rejects a mistyped call to a typed lambda silently
+# and hands back null, so a null (or a value of another type) from a type that is not an Object is a
+# failure, never a quiet "Success".
+static func _checked(def: DCType, result: Variant) -> Variant:
+	if result is DCResult or def.return_type <= TYPE_NIL:
+		return result
+	if result == null:
+		if def.return_type == TYPE_OBJECT:
+			return result # e.g. Object(id) of an instance that no longer exists
+		return DCResult.fail(
+			"%s built nothing; it declares %s." % [def.name, type_string(def.return_type)]
+		)
+	if typeof(result) == def.return_type:
+		return result
+	if def.return_type == TYPE_FLOAT and result is int:
+		return float(result)
+	return DCResult.fail(
+		"%s built a %s; it declares %s."
+		% [def.name, type_string(typeof(result)), type_string(def.return_type)]
+	)
 
 
 # BUILT-IN SEEDING
