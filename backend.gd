@@ -163,11 +163,11 @@ func get_module_ids() -> Array:
 
 
 #region method to manage cmd param/args
-func set_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+func set_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	return _cmd_reg.set_param(command, index, param)
 
 
-func merge_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+func merge_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	return _cmd_reg.merge_param(command, index, param)
 
 
@@ -179,11 +179,11 @@ func merge_param_list(command: String, params: Array) -> bool:
 	return _cmd_reg.merge_param_list(command, params)
 
 
-func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
+func add_param(command: String, param: DCDefinition.Param) -> bool:
 	return _cmd_reg.add_param(command, param)
 
 
-func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+func insert_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	return _cmd_reg.insert_param(command, index, param)
 
 
@@ -225,16 +225,16 @@ func remove_alias(alias: String) -> bool:
 	return _cmd_reg.remove_alias(alias)
 
 
-func clear_aliases(command: String) -> void:
-	_cmd_reg.clear_aliases(command)
+func clear_aliases(command: String) -> bool:
+	return _cmd_reg.clear_aliases(command)
 
 
-func lock_command(p_name: String) -> void:
-	_cmd_reg.lock(p_name)
+func lock_command(p_name: String) -> bool:
+	return _cmd_reg.lock(p_name)
 
 
-func unlock_command(p_name: String) -> void:
-	_cmd_reg.unlock(p_name)
+func unlock_command(p_name: String) -> bool:
+	return _cmd_reg.unlock(p_name)
 #endregion
 
 

@@ -75,12 +75,12 @@ func get_module_ids() -> Array:
 
 
 #region method to manage cmd param/args
-func set_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
-	return null
+func set_param(command: String, index: int, param: DCDefinition.Param) -> bool:
+	return false
 
 
-func merge_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
-	return null
+func merge_param(command: String, index: int, param: DCDefinition.Param) -> bool:
+	return false
 
 
 func set_param_list(command: String, params: Array) -> bool:
@@ -91,12 +91,12 @@ func merge_param_list(command: String, params: Array) -> bool:
 	return false
 
 
-func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
-	return null
+func add_param(command: String, param: DCDefinition.Param) -> bool:
+	return false
 
 
-func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
-	return null
+func insert_param(command: String, index: int, param: DCDefinition.Param) -> bool:
+	return false
 
 
 func remove_param(command: String, index: int) -> bool:
@@ -137,16 +137,16 @@ func remove_alias(alias: String) -> bool:
 	return false
 
 
-func clear_aliases(command: String) -> void:
-	pass
+func clear_aliases(command: String) -> bool:
+	return false
 
 
-func lock_command(p_name: String) -> void:
-	return
+func lock_command(p_name: String) -> bool:
+	return false
 
 
-func unlock_command(p_name: String) -> void:
-	return
+func unlock_command(p_name: String) -> bool:
+	return false
 #endregion
 
 

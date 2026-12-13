@@ -173,13 +173,13 @@ func get_module_ids() -> Array:
 
 #region method to manage cmd param/args
 ## Replaces the param at `index` with `param` (see CommandRegistry.set_param).
-func set_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
-	return null if _guard() else _backend.set_param(command, index, param)
+func set_param(command: String, index: int, param: DCDefinition.Param) -> bool:
+	return false if _guard() else _backend.set_param(command, index, param)
 
 
 ## Merges `param` into the param at `index`: spec keys merge, flags can only turn on.
-func merge_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
-	return null if _guard() else _backend.merge_param(command, index, param)
+func merge_param(command: String, index: int, param: DCDefinition.Param) -> bool:
+	return false if _guard() else _backend.merge_param(command, index, param)
 
 
 ## set_param for a positional list; null entries are skipped.
@@ -193,13 +193,13 @@ func merge_param_list(command: String, params: Array) -> bool:
 
 
 ## Free (custom-handler) commands only.
-func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
-	return null if _guard() else _backend.add_param(command, param)
+func add_param(command: String, param: DCDefinition.Param) -> bool:
+	return false if _guard() else _backend.add_param(command, param)
 
 
 ## Free (custom-handler) commands only.
-func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
-	return null if _guard() else _backend.insert_param(command, index, param)
+func insert_param(command: String, index: int, param: DCDefinition.Param) -> bool:
+	return false if _guard() else _backend.insert_param(command, index, param)
 
 
 ## Free (custom-handler) commands only.
@@ -245,21 +245,16 @@ func remove_alias(alias: String) -> bool:
 	return false if _guard() else _backend.remove_alias(alias)
 
 
-func clear_aliases(command: String) -> void:
-	if not _guard():
-		_backend.clear_aliases(command)
+func clear_aliases(command: String) -> bool:
+	return false if _guard() else _backend.clear_aliases(command)
 
 
-func lock_command(p_name: String) -> void:
-	if _guard():
-		return
-	_backend.lock_command(p_name)
+func lock_command(p_name: String) -> bool:
+	return false if _guard() else _backend.lock_command(p_name)
 
 
-func unlock_command(p_name: String) -> void:
-	if _guard():
-		return
-	_backend.unlock_command(p_name)
+func unlock_command(p_name: String) -> bool:
+	return false if _guard() else _backend.unlock_command(p_name)
 #endregion
 
 

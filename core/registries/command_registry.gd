@@ -51,21 +51,22 @@ func unregister(name: String) -> bool:
 
 ## Replaces the param at `index` with a copy of `param`: name, description, spec and flags all come from it
 ## (an empty name becomes argN). On a free command a missing slot, and any gap before it, is created first.
-func set_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+func set_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	var def := _slot_def(command, index, param)
 	if def == null or not _ensure_slots(def, index + 1):
-		return null
+		return false
 	def.params[index] = _clone_param(param, index)
-	return def.params[index]
+	return true
 
 
 ## Merges `param` into the param at `index`: a non-empty name / description wins, the spec merges key by key,
 ## and is_rest / expects_value can only be turned on. Missing slots are created as in set_param.
-func merge_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+func merge_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	var def := _slot_def(command, index, param)
 	if def == null or not _ensure_slots(def, index + 1):
-		return null
-	return _merge_into(def.params[index], param)
+		return false
+	_merge_into(def.params[index], param)
+	return true
 
 
 ## set_param for a positional list. null skips a slot; nothing is applied if the list can't be applied whole.
@@ -91,22 +92,21 @@ func merge_param_list(command: String, params: Array) -> bool:
 
 
 ## Appends a new param after the existing ones.
-func add_param(command: String, param: DCDefinition.Param) -> DCDefinition.Param:
+func add_param(command: String, param: DCDefinition.Param) -> bool:
 	var def := get_definition(command)
-	return null if def == null else insert_param(command, def.params.size(), param)
+	return false if def == null else insert_param(command, def.params.size(), param)
 
 
 ## Inserts a new param at `index`; the later ones move up. Free commands only.
-func insert_param(command: String, index: int, param: DCDefinition.Param) -> DCDefinition.Param:
+func insert_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	var def := get_definition(command)
 	if def == null or param == null or index < 0 or index > def.params.size():
 		push_warning("CommandRegistry: cannot insert a param into '%s' at %d." % [command, index])
-		return null
+		return false
 	if not _can_reshape(def, "insert a param") or not _within_cap(def, def.params.size() + 1):
-		return null
-	var p := _clone_param(param, index)
-	def.params.insert(index, p)
-	return p
+		return false
+	def.params.insert(index, _clone_param(param, index))
+	return true
 
 
 ## Removes the param at `index`; the later ones move down. Free commands only.
@@ -152,16 +152,24 @@ func is_fixed_arity(command: String) -> bool:
 
 
 # lock/unlock accept both primary names and aliases.
-func lock(name: String) -> void:
-	var def := get_definition(name)
-	if def != null:
-		def.locked = true
+func lock(name: String) -> bool:
+	return _set_locked(name, true)
 
 
-func unlock(name: String) -> void:
+func unlock(name: String) -> bool:
+	return _set_locked(name, false)
+
+
+func _set_locked(name: String, value: bool) -> bool:
 	var def := get_definition(name)
-	if def != null:
-		def.locked = false
+	if def == null:
+		push_warning(
+			"CommandRegistry: cannot %s unknown command '%s'."
+			% ["lock" if value else "unlock", name]
+		)
+		return false
+	def.locked = value
+	return true
 
 
 func get_aliases(command: String) -> PackedStringArray:
@@ -192,13 +200,15 @@ func remove_alias(alias: String) -> bool:
 	return true
 
 
-func clear_aliases(command: String) -> void:
+func clear_aliases(command: String) -> bool:
 	var def := get_definition(command)
 	if def == null:
-		return
+		push_warning("CommandRegistry: cannot clear aliases of unknown command '%s'." % command)
+		return false
 	for a in def.aliases:
 		_unlink_alias(a)
 	def.clear_aliases()
+	return true
 
 
 # Replaces all aliases. Returns false if any one was rejected (the rest still apply).
