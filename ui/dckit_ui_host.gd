@@ -1,6 +1,6 @@
 extends "./dckit_host_interface.gd"
 
-signal placement_changed(mode: _DCKitSetting.ConsoleMode, edge: _DCKitSetting.WindowEdge)
+signal placement_changed(mode: DCUIConfig.ConsoleMode, edge: DCUIConfig.WindowEdge)
 
 @export_group("Console Scene")
 @export var console_scene: PackedScene = preload("./simple_console/SimpleConsole.tscn")
@@ -12,9 +12,9 @@ signal placement_changed(mode: _DCKitSetting.ConsoleMode, edge: _DCKitSetting.Wi
 
 # State the host owns, so it outlives any one console.
 var cmd_history_obj: _DCKitNS.UI.CommandHistory = _DCKitNS.UI.CommandHistory.new()
-var _mode: _DCKitSetting.ConsoleMode = _DCKitSetting.ConsoleMode.DOCK
+var _mode: DCUIConfig.ConsoleMode = DCUIConfig.ConsoleMode.DOCK
 
-var _edge: _DCKitSetting.WindowEdge = _DCKitSetting.WindowEdge.BOTTOM # remembered while in WINDOW mode
+var _edge: DCUIConfig.WindowEdge = DCUIConfig.WindowEdge.BOTTOM # remembered while in WINDOW mode
 
 var _console: _DCKitNS.UI.ConsoleBase = null
 var _open := true # independent of mode: whichever host is active follows this
@@ -23,12 +23,22 @@ var _ratio_serial := 0 # bumped on every layout request; stale awaits bail out
 
 var _connection_request_callback: Callable
 
+var _config: DCUIConfig
+
 var _schema := { }
 
 @onready var split: SplitContainer = $CanvasLayer/SplitContainer
 @onready var window: Window = $Window
 @onready var container_for_window: MarginContainer = $Window/MarginContainer
 @onready var canvas_layer: CanvasLayer = $CanvasLayer
+
+
+func _init() -> void:
+	_config = DCUIConfig.new()
+	_config.canvas_layer = _DCKitSetting.get_default_canvas_layer()
+	_config.edge = _DCKitSetting.get_window_edge()
+	_config.mode = _DCKitSetting.get_console_mode()
+	pass
 
 
 func _ready() -> void:
@@ -105,7 +115,7 @@ func get_console_node() -> _DCKitNS.UI.ConsoleBase:
 
 
 #region placement API
-func set_mode(new_mode: _DCKitSetting.ConsoleMode) -> void:
+func set_mode(new_mode: DCUIConfig.ConsoleMode) -> void:
 	if new_mode == _mode:
 		return
 
@@ -119,11 +129,11 @@ func set_mode(new_mode: _DCKitSetting.ConsoleMode) -> void:
 		_console.grab_focus_on_input()
 
 
-func set_edge(new_edge: _DCKitSetting.WindowEdge) -> void:
+func set_edge(new_edge: DCUIConfig.WindowEdge) -> void:
 	if new_edge == _edge:
 		return
 	_edge = new_edge
-	if _mode != _DCKitSetting.ConsoleMode.DOCK:
+	if _mode != DCUIConfig.ConsoleMode.DOCK:
 		placement_changed.emit(_mode, _edge) # kept for later, nothing visible changes
 		return
 	var refocus := _console != null and _open
@@ -137,9 +147,9 @@ func set_edge(new_edge: _DCKitSetting.WindowEdge) -> void:
 func toggle_mode() -> void:
 	set_mode(
 		(
-			_DCKitSetting.ConsoleMode.WINDOW
-			if _mode == _DCKitSetting.ConsoleMode.DOCK
-			else _DCKitSetting.ConsoleMode.DOCK
+			DCUIConfig.ConsoleMode.WINDOW
+			if _mode == DCUIConfig.ConsoleMode.DOCK
+			else DCUIConfig.ConsoleMode.DOCK
 		)
 	)
 #endregion
@@ -177,13 +187,13 @@ func _build_schema() -> void:
 	var scales := _DCKitNS.UI.mobile_layout.get_scales()
 	_schema = {
 		"mode": _enum_entry(
-			_DCKitSetting.ConsoleMode,
+			DCUIConfig.ConsoleMode,
 			func():
 				return _mode,
 			set_mode,
 		),
 		"edge": _enum_entry(
-			_DCKitSetting.WindowEdge,
+			DCUIConfig.WindowEdge,
 			func():
 				return _edge,
 			set_edge,
@@ -340,11 +350,11 @@ func _set_open(open: bool) -> void:
 		return
 	_open = open
 	match _mode:
-		_DCKitSetting.ConsoleMode.DOCK:
+		DCUIConfig.ConsoleMode.DOCK:
 			split.visible = _open
 			if _open and _ratio_pending:
 				_apply_default_ratio()
-		_DCKitSetting.ConsoleMode.WINDOW:
+		DCUIConfig.ConsoleMode.WINDOW:
 			window.visible = _open
 	if _console:
 		if _open:
@@ -361,10 +371,10 @@ func _apply() -> void:
 	if _console == null:
 		return
 	match _mode:
-		_DCKitSetting.ConsoleMode.DOCK:
+		DCUIConfig.ConsoleMode.DOCK:
 			_console.set_title_bar_visibility(true)
 			_place_in_dock()
-		_DCKitSetting.ConsoleMode.WINDOW:
+		DCUIConfig.ConsoleMode.WINDOW:
 			_console.set_title_bar_visibility(false)
 			_place_in_window()
 
@@ -375,12 +385,20 @@ func _place_in_dock() -> void:
 	window.hide()
 	_move_console_to(split)
 
-	split.vertical = _edge in [_DCKitSetting.WindowEdge.TOP, _DCKitSetting.WindowEdge.BOTTOM]
+	split.vertical = _edge in [DCUIConfig.WindowEdge.TOP, DCUIConfig.WindowEdge.BOTTOM]
 
 	var index := 0 if _console_first() else 1
 	# Child order decides the side: console first = left/top.
 	split.move_child(_console, mini(index, split.get_child_count() - 1))
-
+	print("Edge: ", _edge)
+	print("Console index: ", _console.get_index())
+	print(
+		"Children: ",
+		split.get_children().map(
+			func(n):
+				return n.name,
+		),
+	)
 	split.visible = _open
 	_update_min_size()
 	_ratio_pending = true
@@ -407,7 +425,7 @@ func _move_console_to(new_parent: Node) -> void:
 
 #region split sizing
 func _console_first() -> bool:
-	return _edge in [_DCKitSetting.WindowEdge.LEFT, _DCKitSetting.WindowEdge.TOP]
+	return _edge in [DCUIConfig.WindowEdge.LEFT, DCUIConfig.WindowEdge.TOP]
 
 
 func _axis(ratio: Vector2) -> float:
@@ -423,7 +441,7 @@ func _console_length() -> float:
 
 
 func _update_min_size() -> void:
-	if _mode != _DCKitSetting.ConsoleMode.DOCK or _console == null:
+	if _mode != DCUIConfig.ConsoleMode.DOCK or _console == null:
 		return
 	var min_length := _total() * _axis(min_split_ratio)
 	_console.custom_minimum_size = (
@@ -436,7 +454,7 @@ func _update_min_size() -> void:
 # A newer layout request (or a swap, _mode change, or hide) invalidates this one.
 func _layout_stale(serial: int) -> bool:
 	return (
-		serial != _ratio_serial or _mode != _DCKitSetting.ConsoleMode.DOCK
+		serial != _ratio_serial or _mode != DCUIConfig.ConsoleMode.DOCK
 		or not _open or _console == null
 	)
 

@@ -10,16 +10,6 @@ enum LoggerPrintThreshold {
 	ERROR = 5,
 }
 
-enum ConsoleMode {
-	DOCK,
-	WINDOW,
-}
-enum WindowEdge {
-	LEFT,
-	RIGHT,
-	TOP,
-	BOTTOM,
-}
 ## Which quote character starts a template string without a prefix; the other quotes make plain strings.
 ## None (the default): only t"..." is a template.
 enum TemplateQuote {
@@ -91,17 +81,17 @@ static func set_dckit_settings_as_internal(internal: bool) -> void:
 static func register_dckit_settings():
 	declare_setting(
 		CONSOLE_MODE,
-		ConsoleMode.DOCK,
+		DCUIConfig.ConsoleMode.DOCK,
 		TYPE_INT,
 		PROPERTY_HINT_ENUM,
-		_enum_hint_string(ConsoleMode),
+		_enum_hint_string(DCUIConfig.ConsoleMode),
 	)
 	declare_setting(
 		WINDOW_EDGE,
-		WindowEdge.BOTTOM,
+		DCUIConfig.WindowEdge.BOTTOM,
 		TYPE_INT,
 		PROPERTY_HINT_ENUM,
-		_enum_hint_string(WindowEdge),
+		_enum_hint_string(DCUIConfig.WindowEdge),
 	)
 
 	declare_setting(DEFAULT_CANVAS_LAYER, RenderingServer.CANVAS_ITEM_Z_MAX, TYPE_INT)
@@ -199,12 +189,16 @@ static func set_setting(key: String, value: Variant) -> void:
 
 
 #region console settings Getter
-static func get_console_mode(default: ConsoleMode = ConsoleMode.DOCK) -> ConsoleMode:
-	return _get_enum_setting(CONSOLE_MODE, ConsoleMode, default)
+static func get_console_mode(
+	default: DCUIConfig.ConsoleMode = DCUIConfig.ConsoleMode.DOCK
+) -> DCUIConfig.ConsoleMode:
+	return _get_enum_setting(CONSOLE_MODE, DCUIConfig.ConsoleMode, default)
 
 
-static func get_window_edge(default: WindowEdge = WindowEdge.BOTTOM) -> WindowEdge:
-	return _get_enum_setting(WINDOW_EDGE, WindowEdge, default)
+static func get_window_edge(
+	default: DCUIConfig.WindowEdge = DCUIConfig.WindowEdge.BOTTOM
+) -> DCUIConfig.WindowEdge:
+	return _get_enum_setting(WINDOW_EDGE, DCUIConfig.WindowEdge, default)
 
 
 static func get_default_canvas_layer() -> int:
