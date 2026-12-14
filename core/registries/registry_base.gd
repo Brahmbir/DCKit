@@ -156,25 +156,36 @@ func unregister_owner(owner_id: String) -> void:
 	_owners.erase(owner_id)
 
 
-## "" when `name` is valid and free, else why not.
-func _check_new(name: String) -> String:
-	var err := _name_error(name, false)
-	if not err.is_empty():
-		return err
+## Logs and returns true when `name` cannot be registered. An invalid name is a bug in the caller (error);
+## a name that something else already owns is an expected condition (warning).
+func _reject_new(where: String, name: String) -> bool:
+	var bad := _name_error(name, false)
+	if not bad.is_empty():
+		_DCKitNS.error(where, bad)
+		return true
 	var taken := _taken_by(_key(name))
-	return "" if taken.is_empty() else "clashes with %s." % taken
+	if not taken.is_empty():
+		_DCKitNS.warn(where, "clashes with %s." % taken)
+		return true
+	return false
 
 
-## "" when `alias` is valid and free for the definition stored under `key`, else why not.
-func _alias_error(key: String, alias: String) -> String:
-	var err := _name_error(alias, true)
-	if not err.is_empty():
-		return err
+## Same for an alias of the definition stored under `key`: an invalid alias is an error; the name itself or
+## a clash with something else is a warning.
+func _reject_alias(where: String, key: String, alias: String) -> bool:
+	var bad := _name_error(alias, true)
+	if not bad.is_empty():
+		_DCKitNS.error(where, "alias '%s': %s" % [alias, bad])
+		return true
 	var akey := _key(alias)
 	if akey == key:
-		return "is the name itself."
+		_DCKitNS.warn(where, "alias '%s' is the name itself." % alias)
+		return true
 	var taken := _taken_by(akey)
-	return "" if taken.is_empty() else "clashes with %s." % taken
+	if not taken.is_empty():
+		_DCKitNS.warn(where, "alias '%s' clashes with %s." % [alias, taken])
+		return true
+	return false
 
 
 ## Describes whatever already owns this key, "" when it is free.
@@ -186,7 +197,7 @@ func _taken_by(key: String) -> String:
 	return ""
 
 
-## Stores a definition that already passed _check_new.
+## Stores a definition that already passed _reject_new.
 func _insert(def, owner: String = "") -> void:
 	var key := _key(def.name)
 	_defs[key] = def

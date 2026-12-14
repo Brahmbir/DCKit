@@ -15,9 +15,7 @@ func register(def: DCDefinition, owner: String = "") -> bool:
 		_DCKitNS.error("CommandRegistry.register()", "definition is null")
 		return false
 
-	var err := _check_new(def.name)
-	if err != "":
-		_DCKitNS.warn("CommandRegistry.register('%s')" % def.name, err)
+	if _reject_new("CommandRegistry.register('%s')" % def.name, def.name):
 		return false
 
 	_insert(def, owner)
@@ -188,9 +186,7 @@ func add_alias(command: String, alias: String) -> bool:
 	if def == null:
 		_DCKitNS.warn("CommandRegistry.add_alias('%s')" % command, "unknown command")
 		return false
-	var err := _alias_error(def.name, alias)
-	if err != "":
-		_DCKitNS.warn("CommandRegistry.add_alias('%s')" % def.name, "alias '%s': %s" % [alias, err])
+	if _reject_alias("CommandRegistry.add_alias('%s')" % def.name, def.name, alias):
 		return false
 	def.alias(alias)
 	_link_alias(def.name, alias)

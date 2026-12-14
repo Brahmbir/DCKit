@@ -57,6 +57,7 @@ func _init() -> void:
 ## Registers a custom type. Returns true on success, false (with a warning) on any rejection:
 ##   - the definition is null, or fails DCType.validate()
 ##   - the name collides with a built-in or an earlier custom type
+##	 - (DCType.validate() fails, an alias is malformed or listed twice) and as a warning when the name or an alias
 ##   - an alias is invalid or taken (one bad alias rejects the whole type)
 func register(def: DCType, owner: String = "") -> bool:
 	if def == null:
@@ -262,20 +263,20 @@ func _removed(def) -> void:
 
 # Everything is checked before anything is stored: one bad alias rejects the whole type.
 func _admit(def: DCType, owner: String = "") -> bool:
+	var where := "TypeRegistry.register('%s')" % def.name
 	var problem := def.validate()
-	if problem.is_empty():
-		problem = _check_new(def.name)
 	if not problem.is_empty():
-		_DCKitNS.warn("TypeRegistry.register('%s')" % def.name, problem)
+		_DCKitNS.error(where, problem)
+		return false
+	if _reject_new(where, def.name):
 		return false
 	var key := _key(def.name)
 	var seen := { }
 	for a in def.aliases:
-		var err := _alias_error(key, a)
-		if err.is_empty() and seen.has(_key(a)):
-			err = "is listed twice."
-		if not err.is_empty():
-			_DCKitNS.warn("TypeRegistry.register('%s')" % def.name, "alias '%s' %s" % [a, err])
+		if seen.has(_key(a)):
+			_DCKitNS.error(where, "alias '%s' is listed twice." % a)
+			return false
+		if _reject_alias(where, key, a):
 			return false
 		seen[_key(a)] = true
 
