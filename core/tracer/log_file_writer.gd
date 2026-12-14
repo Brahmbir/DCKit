@@ -1,6 +1,10 @@
+## Writes the log to one file per session under the log directory, keeping only the newest few.
 extends RefCounted
 
 const _SUFFIX := "_session.log"
+
+## A session file stops growing here, so a runaway command cannot fill the disk.
+const MAX_SESSION_BYTES := 8 * 1024 * 1024
 
 var enabled: bool = true
 
@@ -35,8 +39,11 @@ func open_session() -> void:
 	var stamp := Time.get_datetime_string_from_system(false, true) \
 			.replace(":", "-") \
 			.replace(" ", "_")
-	var filename := "%s_%d%s" % [stamp, OS.get_process_id(), _SUFFIX]
-	var path := _log_dir.path_join(filename)
+	var path := _log_dir.path_join("%s_%d%s" % [stamp, OS.get_process_id(), _SUFFIX])
+	var copy := 1
+	while FileAccess.file_exists(path): # a second session in the same second must not overwrite the first
+		copy += 1
+		path = _log_dir.path_join("%s_%d_%d%s" % [stamp, OS.get_process_id(), copy, _SUFFIX])
 
 	_file = FileAccess.open(path, FileAccess.WRITE)
 	if _file == null:
@@ -47,8 +54,20 @@ func open_session() -> void:
 func append(line: String) -> void:
 	if not enabled or _file == null:
 		return
-	_file.store_line(line)
+	if _file.get_position() >= MAX_SESSION_BYTES:
+		_file.store_line("---- log truncated: the session file reached its size limit ----")
+		_stop("the session file reached its size limit; later lines are not written")
+	elif not _file.store_line(line):
+		_stop("could not write to the session file")
+	else:
+		_file.flush()
+
+
+# Closes the file first: the warning is itself logged, and must not come back here.
+func _stop(reason: String) -> void:
 	_file.flush()
+	_file = null
+	_DCKitNS.warn("LogFileWriter.append()", reason)
 
 
 func _rotate() -> void:

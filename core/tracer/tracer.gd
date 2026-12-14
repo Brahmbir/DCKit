@@ -1,22 +1,21 @@
+## The console's log: keeps the latest entries for the UI, writes each one to the session file, and prints
+## those at or above `print_threshold` to the Godot console.
 extends RefCounted
 
+## A new entry was logged.
 signal entry_added(entry: LogEntry)
+## The buffer was emptied.
 signal cleared
 
 const LogFileWriter := preload("./log_file_writer.gd")
 
+## Entries kept for the UI to replay when the console opens.
 const BUFFER_LIMIT := 170
 
-# Higher = more severe.
-const _SEVERITY: Dictionary = {
-	"HELP": _DCKitSetting.LoggerPrintThreshold.HELP,
-	"OK": _DCKitSetting.LoggerPrintThreshold.OK,
-	"INFO": _DCKitSetting.LoggerPrintThreshold.INFO,
-	"WARN": _DCKitSetting.LoggerPrintThreshold.WARN,
-	"FAIL": _DCKitSetting.LoggerPrintThreshold.FAIL,
-	"ERROR": _DCKitSetting.LoggerPrintThreshold.ERROR,
-}
+# Level name -> severity; higher = more severe.
+const _SEVERITY := _DCKitSetting.LoggerPrintThreshold
 
+## Lowest level (HELP, OK, INFO, WARN, FAIL, ERROR) that is also printed to the Godot console.
 var print_threshold: String = _DCKitSetting.LoggerPrintThreshold.find_key(
 	_DCKitSetting.get_logging_print_threshold()
 )
@@ -33,10 +32,12 @@ func _init() -> void:
 	)
 
 
+## A copy of the buffered entries, oldest first.
 func get_entries() -> Array[LogEntry]:
 	return _buffer.duplicate()
 
 
+## Starts this run's log file.
 func open_session() -> void:
 	_file_writer.open_session()
 
