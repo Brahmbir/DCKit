@@ -37,6 +37,8 @@ const C_RBRACKET := KEY_BRACKETRIGHT
 const C_BACKSLASH := KEY_BACKSLASH
 const C_LBRACE := KEY_BRACELEFT
 const C_RBRACE := KEY_BRACERIGHT
+const C_PREFIX_RAW := 0x72 # 'r'
+const C_PREFIX_TEMPLATE := 0x74 # 't'
 const WS_CHARS := " \t\n\r"
 const ASCII_LIMIT := 128 # codes at or above this are always plain word / text content
 
@@ -80,7 +82,7 @@ const _ROLE := {
 	TokenType.OR: Role.PUNCT,
 }
 
-# Mode.TEMPLATE is closed by the template quote, which is a setting (see _closers_from).
+# Mode.TEMPLATE is closed by the quote that opened it (see _closers_from).
 const _CLOSER := { Mode.BRACE: "}", Mode.ARRAY: "]", Mode.DICT: "}", Mode.PAREN: ")" }
 
 static var _cls: PackedByteArray = _build_cls()
@@ -139,7 +141,7 @@ static func _build_number() -> RegEx:
 	return r
 
 
-func _init():
+func _init() -> void:
 	_template_quote = _DCKitSetting.get_template_quote_char()
 
 
@@ -210,17 +212,14 @@ func _step_code() -> void:
 			else:
 				_lex_word()
 		C_DQUOTE, C_SQUOTE, C_BACKTICK:
-			if c == _template_quote:
-				_push(TokenType.QUOTE_OPEN, _i, _i + 1, char(c))
-				_modes.push_back(Mode.TEMPLATE)
-				_opens.push_back(_i)
-				_i += 1
-			else:
-				_lex_string(c)
+			_lex_quoted()
 		C_DOLLAR:
 			_lex_variable()
 		_:
-			_lex_word()
+			if _starts_prefixed_string(c):
+				_lex_quoted()
+			else:
+				_lex_word()
 
 
 func _lex_word() -> void:
@@ -257,14 +256,51 @@ func _is_number(raw: String) -> bool:
 	return _number.search(raw) != null
 
 
-func _lex_string(quote: int) -> void:
+# True when `c` is a string prefix letter directly followed by a quote: r"..." or t"...".
+func _starts_prefixed_string(c: int) -> bool:
+	if c != C_PREFIX_RAW and c != C_PREFIX_TEMPLATE:
+		return false
+	if _i + 1 >= _n:
+		return false
+	var q := _s.unicode_at(_i + 1)
+	return q == C_DQUOTE or q == C_SQUOTE or q == C_BACKTICK
+
+
+# A quoted string, with an optional prefix letter right before the quote:
+#   r"..."  raw       no escapes, no ${...}; ends at the first matching quote
+#   t"..."  template  escapes and ${...}
+#   "..."   a template when the quote is the template quote (setting), else plain: escapes only
+func _lex_quoted() -> void:
 	var start := _i
+	var c := _s.unicode_at(_i)
+	var raw := false
+	var template := false
+	if c == C_PREFIX_RAW or c == C_PREFIX_TEMPLATE:
+		raw = c == C_PREFIX_RAW
+		template = not raw
+		_i += 1
+		c = _s.unicode_at(_i)
+	else:
+		template = c == _template_quote
+	if template:
+		_push(TokenType.QUOTE_OPEN, start, _i + 1, char(c))
+		_modes.push_back(Mode.TEMPLATE)
+		_opens.push_back(_i) # the quote itself: it also tells which character closes the template
+		_i += 1
+	else:
+		_lex_string(start, raw)
+
+
+# `_i` is on the opening quote; `start` is where the token begins (the prefix letter, if any).
+func _lex_string(start: int, raw: bool) -> void:
+	var quote_at := _i
+	var quote := _s.unicode_at(_i)
 	_i += 1
 	var body := ""
 	var run := _i
 	while _i < _n:
 		var c := _s.unicode_at(_i)
-		if c == C_BACKSLASH and _i + 1 < _n:
+		if c == C_BACKSLASH and _i + 1 < _n and not raw:
 			body += _s.substr(run, _i - run) + _unescape(_s[_i + 1])
 			_i += 2
 			run = _i
@@ -278,7 +314,7 @@ func _lex_string(quote: int) -> void:
 	body += _s.substr(run, _i - run)
 	_push(TokenType.STRING, start, _n, body)
 	var q := char(quote)
-	_diag("Unterminated string. Expected closing quote (%s)." % q, start, 1) \
+	_diag("Unterminated string. Expected closing quote (%s)." % q, quote_at, 1) \
 			.with_related(_n, 0, "input ends here") \
 			.with_fix("Add closing %s" % q, _n, _n, q)
 #endregion
@@ -335,11 +371,7 @@ func _unclosed(k: int, at: int, rel_len: int, rel_msg: String) -> void:
 	var d: Diagnostic
 	match _modes[k]:
 		Mode.TEMPLATE:
-			d = _diag(
-				"Unterminated string. Expected closing '%s'." % char(_template_quote),
-				open_at,
-				1,
-			)
+			d = _diag("Unterminated string. Expected closing '%s'." % _s[open_at], open_at, 1)
 		Mode.BRACE:
 			d = _diag("Unclosed '${'. Expected '}'.", open_at, 2)
 		Mode.ARRAY:
@@ -357,7 +389,7 @@ func _unclosed(k: int, at: int, rel_len: int, rel_msg: String) -> void:
 func _closers_from(k: int) -> String:
 	var out := ""
 	for j in range(_modes.size() - 1, k - 1, -1):
-		out += char(_template_quote) if _modes[j] == Mode.TEMPLATE else _CLOSER[_modes[j]]
+		out += _s[_opens[j]] if _modes[j] == Mode.TEMPLATE else _CLOSER[_modes[j]]
 	return out
 #endregion
 
@@ -467,13 +499,14 @@ func _first_invalid_name_char(name: String) -> int:
 #region TEMPLATE MODE
 # Text until '"' or '${'. Only the braced form interpolates; '\$' escapes a dollar.
 func _step_template() -> void:
+	var quote := _s.unicode_at(_opens.back()) # the quote that opened this template
 	var start := _i
 	var body := ""
 	var run := _i
 	var stop := 0 # 0 = end of input, 1 = closing quote, 2 = '${'
 	while _i < _n:
 		var c := _s.unicode_at(_i)
-		if c == _template_quote:
+		if c == quote:
 			stop = 1
 			break
 		if c == C_BACKSLASH and _i + 1 < _n:

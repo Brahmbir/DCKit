@@ -20,7 +20,8 @@ enum WindowEdge {
 	TOP,
 	BOTTOM,
 }
-## Which quote character starts a template string (escapes and ${variables}); the other quotes make plain strings.
+## Which quote character starts a template string without a prefix; the other quotes make plain strings.
+## None (the default): only t"..." is a template.
 enum TemplateQuote {
 	NONE,
 	DOUBLE,
@@ -266,7 +267,7 @@ static func get_max_param_slots() -> int:
 
 
 #region Syntax setting Getter
-static func get_template_quote(default: TemplateQuote = TemplateQuote.DOUBLE) -> TemplateQuote:
+static func get_template_quote(default: TemplateQuote = TemplateQuote.NONE) -> TemplateQuote:
 	return _get_enum_setting(TEMPLATE_QUOTE, TemplateQuote, default)
 
 

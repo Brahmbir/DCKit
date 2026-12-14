@@ -153,6 +153,7 @@ func _locate(tokens: Array, cur: int) -> Dictionary:
 		mode = Mode.NONE,
 		in_dict = false,
 		quote = "",
+		raw = false,
 	}
 	var i := -1
 	for k in tokens.size():
@@ -192,11 +193,14 @@ func _locate(tokens: Array, cur: int) -> Dictionary:
 		TT.QUOTE_OPEN:
 			out.mode = Mode.TEMPLATE
 		TT.STRING:
-			var closed: bool = t.end - t.start >= 2 and _input[t.end - 1] == _input[t.start]
-			if cur > t.start and not (closed and cur == t.end):
-				out.start = t.start + 1
+			var raw: bool = _input[t.start] == "r" # r"..." keeps the prefix in the token
+			var quote_at: int = t.start + (1 if raw else 0)
+			var closed: bool = t.end - quote_at >= 2 and _input[t.end - 1] == _input[quote_at]
+			if cur > quote_at and not (closed and cur == t.end):
+				out.start = quote_at + 1
 				out.mode = Mode.STRING
-				out.quote = _input[t.start]
+				out.quote = _input[quote_at]
+				out.raw = raw
 				limit = t.end - 1 if closed else t.end
 	if out.mode == Mode.NONE and t.type == TT.RBRACE:
 		var depth := 0
@@ -207,10 +211,26 @@ func _locate(tokens: Array, cur: int) -> Dictionary:
 				depth -= 1
 		if depth > 0:
 			out.mode = Mode.TEMPLATE
+	if out.mode == Mode.TEMPLATE:
+		out.quote = _open_quote(tokens, i)
 	out.prefix = _input.substr(out.start, cur - out.start)
 	if out.mode != Mode.NONE and limit > cur:
 		out.suffix = _input.substr(cur, limit - cur)
 	return out
+
+
+# The quote character of the template the token at `i` sits in: the nearest QUOTE_OPEN that is still open.
+func _open_quote(tokens: Array, i: int) -> String:
+	var depth := 0
+	for k in range(i, -1, -1):
+		match tokens[k].type:
+			TT.QUOTE_CLOSE:
+				depth += 1
+			TT.QUOTE_OPEN:
+				if depth == 0:
+					return tokens[k].value
+				depth -= 1
+	return ""
 #endregion
 
 
@@ -689,12 +709,9 @@ func _value_insert(
 ) -> String:
 	match loc.mode:
 		Mode.STRING:
-			return _escape(text, loc.quote)
+			return text if loc.raw else _escape(text, loc.quote)
 		Mode.TEMPLATE:
-			return _escape(text, char(_DCKitSetting.get_template_quote_char())).replace(
-				"${",
-				"\\${",
-			)
+			return _escape(text, loc.quote).replace("${", "\\${")
 	var quote: bool = quotes if quotes is bool else not _is_bare(text, loc.in_dict, consts_ok)
 	var q := _plain_quote()
 	return q + _escape(text, q) + q if quote else text

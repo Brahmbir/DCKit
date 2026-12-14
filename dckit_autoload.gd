@@ -3,7 +3,7 @@
 ## [b]When the backend is absent[/b] (the console is disabled, or stripped from a release export) every call
 ## behaves like a failed call, by one rule: methods that change state return [code]false[/code]; lookups
 ## return their documented empty value (null, "", [], -1, or the default you passed); [method run],
-## [method resolve_var] and [method analyze] return a failed result, never null; fire-and-forget methods
+## [method get_var_result] and [method analyze] return a failed result, never null; fire-and-forget methods
 ## (logging, abort) do nothing. In a debug build the first such call logs one warning per session
 ## (set [member log_absent_backend_warnings] to false to silence it); [method has_backend] checks up front.
 extends Node

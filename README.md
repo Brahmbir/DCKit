@@ -164,7 +164,17 @@ echo "done" ;
 | Constructor            | `Vector3(1, 2, 3)`, `Color(1, 0, 0, 1)`                                                                  | Built-in or custom typed value                                 |
 | Nested command         | `(var.get score 0)`                                                                                      | Runs a sub-command and uses its result as the argument         |
 
-**Strings.** One quote character starts a *template string*: escapes (`\n`, `\"`, ...) and `${variable}` interpolation both work inside it. The other two quote characters make *plain strings*: escapes only, `${...}` stays literal. By default `"` is the template quote. Change it in Project Settings under `addons/DCKit/syntax/template_quote` (`"`, `'`, `` ` `` or none; with none, no quote interpolates).
+**Strings.** Any of `"`, `'` and `` ` `` quotes a string. The prefix picks the kind:
+
+| Form    | Kind     | Escapes (`\n`, `\"`, ...) | `${variable}` |
+| ------- | -------- | ------------------------ | ------------- |
+| `r"…"`  | raw      | no                       | no            |
+| `"…"`   | plain    | yes                      | no            |
+| `t"…"`  | template | yes                      | yes           |
+
+A raw string ends at the first matching quote, so use another quote character to write one that contains a quote (`r'say "hi"'`). The prefix is a lowercase `r` or `t` directly before the quote.
+
+By default every unprefixed quote is plain. Project Settings → `addons/DCKit/syntax/template_quote` (`"`, `'`, `` ` `` or none) makes that quote character a template without the `t`: with `"`, `"hi ${name}"` interpolates.
 
 The modifier always trails the variable name — never precedes it — and only one may be used at a time:
 
