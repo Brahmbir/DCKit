@@ -20,7 +20,7 @@ var max_depth: int = _DCKitSetting.get_max_argument_depth()
 
 # Provided at init — all optional; omit to skip that category of semantic check.
 var _cmd_reg = null # CommandRegistry — .has(name), .get_definition(name), .get_names()
-var _type_reg = null # TypeRegistry — .knows(name), .get_def(name), .get_names()
+var _type_reg = null # TypeRegistry — .has(name), .get_definition(name), .get_names()
 var _var_store = null # variable store      — .has(name), .get_keys()
 
 
@@ -187,7 +187,7 @@ func _check_type(node: Nodes.TypeNode, out: Array) -> void:
 	if _type_reg == null:
 		return
 	var span := node.type_name.length()
-	if not _type_reg.knows(node.type_name):
+	if not _type_reg.has(node.type_name):
 		var d := _diag(
 			"Unknown type '%s'." % node.type_name,
 			node.type_pos,
@@ -200,7 +200,7 @@ func _check_type(node: Nodes.TypeNode, out: Array) -> void:
 					.with_fix("Change to '%s'" % near, node.type_pos, node.type_pos + span, near)
 		out.append(d)
 		return
-	var def = _type_reg.get_def(node.type_name)
+	var def = _type_reg.get_definition(node.type_name)
 	var count: int = node.parts.size()
 	if def.signatures.is_empty():
 		return
@@ -463,9 +463,9 @@ func _wants_scalar(t: int, spec: Dictionary) -> bool:
 # fit the slot. Returns the parts when they are the elements of a list the spec describes (Array and
 # the packed arrays), so they are checked like an array literal; null when there is nothing more to check.
 func _check_type_arg(n: Nodes.TypeNode, spec: Dictionary, out: Array) -> Variant:
-	if _type_reg == null or not _type_reg.knows(n.type_name):
+	if _type_reg == null or not _type_reg.has(n.type_name):
 		return null # an unknown type is reported by _check_type
-	var def = _type_reg.get_def(n.type_name)
+	var def = _type_reg.get_definition(n.type_name)
 	var want: int = spec.get("type", TYPE_NIL)
 	if want != TYPE_NIL and not _type_fits(def.return_type, want):
 		out.append(

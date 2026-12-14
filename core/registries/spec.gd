@@ -75,10 +75,14 @@ static func _type_error(v: Variant, spec: Dictionary) -> String:
 	]
 
 
+## Order: choices, structure (size, unique, items / fields), then `validate`, a Callable that returns
+## true/false, or a String (the error message, "" when fine).
+## A bare literal String read as the spec's type (int, float, bool); anything else comes back unchanged.
 static func coerce(v: Variant, spec: Dictionary) -> Variant:
 	return _typed(v, spec)
 
 
+## Whether `v` is one of `choices`: a name (any case) or a value.
 static func accepts(v: Variant, choices: Dictionary) -> bool:
 	return _in_choices(v, choices)
 

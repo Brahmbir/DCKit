@@ -126,7 +126,7 @@ func unregister_type(p_name: String) -> bool:
 
 
 func get_type(p_name: String) -> DCType:
-	return _type_reg.get_def(p_name)
+	return _type_reg.get_definition(p_name)
 
 
 func get_type_names() -> PackedStringArray:

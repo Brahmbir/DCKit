@@ -1,20 +1,15 @@
-# Flat case-sensitive map of command name → CommandDefinition.
+# Flat case-sensitive map of command name → DCDefinition.
 # "player.warp" and "Player.Warp" are distinct keys.
 # Rules:
 #   register   — validates name, rejects collision (first-write wins)
 #   unregister — rejects if locked or absent
 #   lock/unlock — toggles locked flag only
-#
-# Aliases
-#   Stored in _aliases (alias → primary name).  Aliases are transparent:
-#   has(), get_definition(), get_handler() all resolve through them.
-#   get_all() / get_matching() operate on PRIMARY names only — no duplicates.
-#   get_alias_matches() gives autocomplete the alias labels it needs.
 extends "./registry_base.gd"
 
 
-# Validates name then stores the definition and all its aliases.
-# Returns false + warns on invalid name, collision, or bad alias.
+## Validates the name, then stores the definition and its aliases. Returns false (and warns) on a null
+## definition, an invalid name or a collision. A rejected alias is skipped with a warning; the command is
+## still registered.
 func register(def: DCDefinition, owner: String = "") -> bool:
 	if def == null:
 		_DCKitNS.error("CommandRegistry.register()", "definition is null")
@@ -33,7 +28,7 @@ func register(def: DCDefinition, owner: String = "") -> bool:
 	return true
 
 
-# Removes a command and all its aliases. Returns false + warns if locked or absent.
+## Removes a command and all its aliases. Returns false (and warns) if it is locked or absent.
 func unregister(name: String) -> bool:
 	var def: DCDefinition = get_definition(name)
 
@@ -52,7 +47,7 @@ func unregister(name: String) -> bool:
 ## Replaces the param at `index` with a copy of `param`: name, description, spec and flags all come from it
 ## (an empty name becomes argN). On a free command a missing slot, and any gap before it, is created first.
 func set_param(command: String, index: int, param: DCDefinition.Param) -> bool:
-	var def := _slot_def(command, index, param)
+	var def := _slot_def("set_param", command, index, param)
 	if def == null or not _ensure_slots(def, index + 1):
 		return false
 	def.params[index] = _clone_param(param, index)
@@ -62,7 +57,7 @@ func set_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 ## Merges `param` into the param at `index`: a non-empty name / description wins, the spec merges key by key,
 ## and is_rest / expects_value can only be turned on. Missing slots are created as in set_param.
 func merge_param(command: String, index: int, param: DCDefinition.Param) -> bool:
-	var def := _slot_def(command, index, param)
+	var def := _slot_def("merge_param", command, index, param)
 	if def == null or not _ensure_slots(def, index + 1):
 		return false
 	_merge_into(def.params[index], param)
@@ -71,7 +66,7 @@ func merge_param(command: String, index: int, param: DCDefinition.Param) -> bool
 
 ## set_param for a positional list. null skips a slot; nothing is applied if the list can't be applied whole.
 func set_param_list(command: String, params: Array) -> bool:
-	var def := _list_def(command, params)
+	var def := _list_def("set_param_list", command, params)
 	if def == null:
 		return false
 	for i in params.size():
@@ -82,7 +77,7 @@ func set_param_list(command: String, params: Array) -> bool:
 
 ## merge_param for a positional list. null skips a slot; nothing is applied if the list can't be applied whole.
 func merge_param_list(command: String, params: Array) -> bool:
-	var def := _list_def(command, params)
+	var def := _list_def("merge_param_list", command, params)
 	if def == null:
 		return false
 	for i in params.size():
@@ -94,7 +89,10 @@ func merge_param_list(command: String, params: Array) -> bool:
 ## Appends a new param after the existing ones.
 func add_param(command: String, param: DCDefinition.Param) -> bool:
 	var def := get_definition(command)
-	return false if def == null else insert_param(command, def.params.size(), param)
+	if def == null:
+		_DCKitNS.warn("CommandRegistry.add_param('%s')" % command, "unknown command")
+		return false
+	return insert_param(command, def.params.size(), param)
 
 
 ## Inserts a new param at `index`; the later ones move up. Free commands only.
@@ -157,11 +155,12 @@ func is_fixed_arity(command: String) -> bool:
 	return def != null and def.is_fixed_arity
 
 
-# lock/unlock accept both primary names and aliases.
+## Locks a command (by name or alias) so it can't be unregistered or reshaped. False if it is unknown.
 func lock(name: String) -> bool:
 	return _set_locked(name, true)
 
 
+## Reverses lock().
 func unlock(name: String) -> bool:
 	return _set_locked(name, false)
 
@@ -183,6 +182,7 @@ func get_aliases(command: String) -> PackedStringArray:
 	return def.aliases if def else PackedStringArray()
 
 
+## Adds one alias. False (and a warning) if the command is unknown or the alias is invalid or taken.
 func add_alias(command: String, alias: String) -> bool:
 	var def := get_definition(command)
 	if def == null:
@@ -197,6 +197,7 @@ func add_alias(command: String, alias: String) -> bool:
 	return true
 
 
+## Removes one alias; false if it is not an alias.
 func remove_alias(alias: String) -> bool:
 	var key: String = _aliases.get(_key(alias), "")
 	if key.is_empty():
@@ -218,7 +219,7 @@ func clear_aliases(command: String) -> bool:
 	return true
 
 
-# Replaces all aliases. Returns false if any one was rejected (the rest still apply).
+## Replaces all aliases. Returns false if any one was rejected (the rest still apply).
 func set_aliases(command: String, aliases: PackedStringArray) -> bool:
 	if get_definition(command) == null:
 		_DCKitNS.warn("CommandRegistry.set_aliases('%s')" % command, "unknown command")
@@ -230,12 +231,12 @@ func set_aliases(command: String, aliases: PackedStringArray) -> bool:
 	return all_ok
 
 
-# Resolves primary names first, then aliases.
+## Resolves primary names first, then aliases; null when unknown.
 func get_definition(name: String) -> DCDefinition:
 	return super(name)
 
 
-# Returns an invalid Callable when name (or alias) is unknown.
+## The command's handler, or an invalid Callable when the name (or alias) is unknown.
 func get_handler(name: String) -> Callable:
 	var def: DCDefinition = get_definition(name)
 	return def.handler if def else Callable()
@@ -253,11 +254,16 @@ func _merge_into(p: DCDefinition.Param, param: DCDefinition.Param) -> DCDefiniti
 
 
 # The definition for a single-slot edit; warns and returns null on a bad command, index or param.
-func _slot_def(command: String, index: int, param: DCDefinition.Param) -> DCDefinition:
+func _slot_def(
+	caller: String,
+	command: String,
+	index: int,
+	param: DCDefinition.Param,
+) -> DCDefinition:
 	var def := get_definition(command)
 	if def == null or index < 0 or param == null:
 		_DCKitNS.warn(
-			"CommandRegistry.set_param('%s')" % command,
+			"CommandRegistry.%s('%s')" % [caller, command],
 			"unknown command, bad param index %d or null param" % index,
 		)
 		return null
@@ -265,10 +271,10 @@ func _slot_def(command: String, index: int, param: DCDefinition.Param) -> DCDefi
 
 
 # The definition for a list edit, once the whole list is known to fit; null (with a warning) otherwise.
-func _list_def(command: String, params: Array) -> DCDefinition:
+func _list_def(caller: String, command: String, params: Array) -> DCDefinition:
 	var def := get_definition(command)
 	if def == null:
-		_DCKitNS.warn("CommandRegistry.set_param_list('%s')" % command, "unknown command")
+		_DCKitNS.warn("CommandRegistry.%s('%s')" % [caller, command], "unknown command")
 		return null
 	var needed := 0
 	for i in params.size():
@@ -276,7 +282,7 @@ func _list_def(command: String, params: Array) -> DCDefinition:
 			continue
 		if not params[i] is DCDefinition.Param:
 			_DCKitNS.error(
-				"CommandRegistry.set_param_list('%s')" % command,
+				"CommandRegistry.%s('%s')" % [caller, command],
 				"entry %d is not a Param or null" % i,
 			)
 			return null

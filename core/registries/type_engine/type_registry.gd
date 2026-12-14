@@ -7,7 +7,7 @@
 #   • Custom types (and their aliases) can be unregistered; built-ins cannot.
 #
 # The executor calls resolve(name, parts) → value.
-# The analyzer and autocomplete call get_def(name) → DCType and knows(name).
+# The analyzer and autocomplete call get_definition(name) → DCType and has(name).
 #
 # Built-in type definitions live in ./inbuilt/.
 # Each file exposes static func create() -> DCType, or create_all() -> Array[DCType] when one table
@@ -54,14 +54,14 @@ func _init() -> void:
 	_seed_builtins()
 
 
-#  PUBLIC WRITE  —  game code registers custom types here
-# Registers a custom type.
-# Returns true on success, false (with a warning) on any rejection.
-# Rejection reasons:
-#   • name collides with a built-in type
-#   • name was already registered by a previous custom call
-#   • definition fails DCType.validate() or an alias is invalid
+## Registers a custom type. Returns true on success, false (with a warning) on any rejection:
+##   - the definition is null, or fails DCType.validate()
+##   - the name collides with a built-in or an earlier custom type
+##   - an alias is invalid or taken (one bad alias rejects the whole type)
 func register(def: DCType, owner: String = "") -> bool:
+	if def == null:
+		_DCKitNS.error("TypeRegistry.register()", "definition is null")
+		return false
 	if def.is_sealed():
 		_DCKitNS.warn("TypeRegistry.register('%s')" % def.name, "already registered")
 		return false
@@ -161,19 +161,14 @@ static func _text(s: String) -> String:
 #endregion
 
 
-func knows(name: String) -> bool:
-	return has(name)
+## Resolves names and aliases, case-insensitively; null when unknown.
+func get_definition(name: String) -> DCType:
+	return super(name)
 
 
-func get_def(name: String) -> DCType:
-	return get_definition(name)
-
-
-# Executor entry point
-# Called after all parts are already resolved depth-first.
-# Returns a Godot Variant on success, or a DCResult.fail() on error.
+## Executor entry point, called once every part is resolved. Returns the built value, or a DCResult.fail().
 func resolve(name: String, parts: Array):
-	var def := get_def(name)
+	var def := get_definition(name)
 	if def == null:
 		return DCResult.fail("Unknown type '%s'." % name)
 	return _checked(def, def.handler.call(parts))
@@ -287,9 +282,9 @@ func _admit(def: DCType, owner: String = "") -> bool:
 	_insert(def, owner)
 	for akey in seen:
 		_link_alias(key, akey)
-	_Engine.finalize(def, get_def)
+	_Engine.finalize(def, get_definition)
 	if not def.handler.is_valid():
-		def.handler = _Engine.make_handler(def, get_def)
+		def.handler = _Engine.make_handler(def, get_definition)
 	def.seal()
 	if def.canonical_fn.is_valid():
 		if not _writers.has(def.return_type):

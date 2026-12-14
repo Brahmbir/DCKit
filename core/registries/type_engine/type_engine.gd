@@ -21,6 +21,7 @@ const FAMILIES := [
 ]
 
 
+## `target` first, then the other types Godot converts to it on its own (see FAMILIES).
 static func accepted_types(target: int) -> Array:
 	for family in FAMILIES:
 		if target in family:
@@ -148,6 +149,7 @@ static func same_form(def: DCType, p_desc: String, p_part: DCType.Part) -> DCTyp
 	return def.signature(p_desc, [p_part], same)
 
 
+## The identity build: the single part already is the value.
 static func same(v: Variant) -> Variant:
 	return v
 #endregion
@@ -322,8 +324,8 @@ static func _part_error(
 		val_label(val),
 	]
 	if part.kind == "custom" and part.why.is_valid():
-		var why: String = part.why.call(val)
-		if not why.is_empty():
+		var why = part.why.call(val) # author callback: ignore anything but a non-empty String
+		if why is String and not why.is_empty():
 			message += " — %s" % why
 	return message + "."
 
