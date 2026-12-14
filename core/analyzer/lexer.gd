@@ -1,5 +1,8 @@
+## Turns one command line into tokens. Never throws: anything it cannot read becomes a token plus an
+## entry in `diagnostics`, so the parser always gets a complete list ending in END.
 extends RefCounted
 
+## What the lexer is currently inside; it decides which characters end a bare word.
 enum Mode {
 	CODE,
 	TEMPLATE,
@@ -46,6 +49,9 @@ const F_MAYBE := 16 # terminates a bare word only in some modes (: ] })
 const F_DIGIT := 32
 const F_NUM := 64 # can start a number: digit + - . and the first letter of inf / nan
 
+# Past this many unclosed constructs the input is junk: the problem is still reported, but the quick fix
+# (which would insert that many closers, and take quadratic time to build) is skipped.
+const MAX_FIX_DEPTH := 32
 # The escapes besides the quote and dollar ones, which stand for themselves (Token.ESCAPES).
 const _ESCAPED := { "n": "\n", "t": "\t", "r": "\r" }
 
@@ -86,6 +92,7 @@ static var _cls: PackedByteArray = _build_cls()
 static var _role_of: PackedInt32Array = _build_roles()
 static var _number: RegEx = _build_number()
 
+## Results of the last lex() call.
 var tokens: Array = []
 var diagnostics: Array = []
 
@@ -323,7 +330,7 @@ func _unclosed(k: int, at: int, rel_len: int, rel_msg: String) -> void:
 	if diagnostics.size() >= DCAnalysisResult.MAX_DIAGNOSTICS:
 		return
 	var open_at := _opens[k]
-	var closers := _closers_from(k)
+
 	var d: Diagnostic
 	match _modes[k]:
 		Mode.TEMPLATE:
@@ -334,7 +341,11 @@ func _unclosed(k: int, at: int, rel_len: int, rel_msg: String) -> void:
 			d = _diag("Unclosed '['. Expected ']'.", open_at, 1)
 		_:
 			d = _diag("Unclosed '{'. Expected '}'.", open_at, 1)
-	d.with_related(at, rel_len, rel_msg).with_fix("Add closing '%s'" % closers, at, at, closers)
+
+	d.with_related(at, rel_len, rel_msg)
+	if _modes.size() - k <= MAX_FIX_DEPTH:
+		var closers := _closers_from(k)
+		d.with_fix("Add closing '%s'" % closers, at, at, closers)
 
 
 # Closing text, innermost first, for every open construct from `k` up to the top.
@@ -500,6 +511,24 @@ func _hint_bare_dollar(at: int) -> void:
 
 
 #region HELPERS
+## True when the character code can start a variable or command name.
+static func is_ident_start(c: int) -> bool:
+	return _has(c, F_IDS)
+
+
+## True when the character code can continue a variable or command name.
+static func is_ident_char(c: int) -> bool:
+	return _has(c, F_IDC)
+
+
+static func is_digit(c: int) -> bool:
+	return _has(c, F_DIGIT)
+
+
+static func _has(c: int, flag: int) -> bool:
+	return c >= 0 and c < ASCII_LIMIT and (_cls[c] & flag) != 0
+
+
 func _push(type: int, start: int, end: int, value := "") -> void:
 	var t := Token.new(type, start, end, value, start == _last_end)
 	t.role = _role_of[type]
@@ -515,22 +544,6 @@ func _punct(type: int) -> void:
 func _skip_ws() -> void:
 	while _i < _n and _has(_s.unicode_at(_i), F_WS):
 		_i += 1
-
-
-static func _has(c: int, flag: int) -> bool:
-	return c >= 0 and c < ASCII_LIMIT and (_cls[c] & flag) != 0
-
-
-static func is_ident_start(c: int) -> bool:
-	return _has(c, F_IDS)
-
-
-static func is_ident_char(c: int) -> bool:
-	return _has(c, F_IDC)
-
-
-static func is_digit(c: int) -> bool:
-	return _has(c, F_DIGIT)
 
 
 # Known escapes are consumed. Anything else keeps its backslash ("C:\\path" stays as typed).

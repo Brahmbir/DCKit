@@ -1,3 +1,4 @@
+## Turns the lexer's tokens into commands (an AST) and reports syntax problems in `diagnostics`.
 extends RefCounted
 
 const Nodes := _DCKitNS.Analyzer.Nodes
@@ -34,7 +35,9 @@ const _VALUE_START := {
 	TT.LCURLY: true,
 }
 
+## How many brackets may nest before the rest of that construct is skipped with a "too deep" error.
 var max_depth := 32
+## Problems found by the last parse_chain() call.
 var diagnostics: Array = []
 
 var _t: Array = []
@@ -53,7 +56,7 @@ var _unwind_text := ""
 ## Recovery model: every context knows its own closing token; on trouble the parser reports
 ## once, skips only what it must, and resumes at the nearest token an enclosing context owns.
 func parse_chain(tokens: Array, source := "") -> Array:
-	_t = tokens
+	_t = _with_end(tokens)
 	_src = source
 	_p = 0
 	_closers = []
@@ -610,6 +613,17 @@ func _close_or_report(
 			% _text(t)
 		)
 	return null
+
+
+# The parser stops only at END and never bounds-checks, so a list that is empty or lacks END (the Lexer
+# never produces one) would crash or loop forever. Complete it instead.
+func _with_end(tokens: Array) -> Array:
+	if not tokens.is_empty() and tokens.back().type == TT.END:
+		return tokens
+	var at: int = tokens.back().end if not tokens.is_empty() else 0
+	var out := tokens.duplicate()
+	out.append(Token.new(TT.END, at, at))
+	return out
 
 
 # Skips junk up to `target` (consumed, returned) or until an enclosing context takes over.

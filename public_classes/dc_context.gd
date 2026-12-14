@@ -211,10 +211,8 @@ class _SignalRace extends RefCounted:
 	## Waits for whichever signal fires first.
 	## Returns 0 if first_signal wins, 1 if second_signal wins.
 	func wait(first_signal: Signal, second_signal: Signal) -> int:
-		var on_first := (func() -> void:
-			_resolve(0)).unbind(_arity(first_signal))
-		var on_second := (func() -> void:
-			_resolve(1)).unbind(_arity(second_signal))
+		var on_first := _listener(0, first_signal)
+		var on_second := _listener(1, second_signal)
 
 		first_signal.connect(on_first, CONNECT_ONE_SHOT)
 		second_signal.connect(on_second, CONNECT_ONE_SHOT)
@@ -228,6 +226,14 @@ class _SignalRace extends RefCounted:
 			second_signal.disconnect(on_second)
 
 		return winner
+
+
+	# A listener that ignores whatever arguments its signal carries (unbind needs at least one).
+	func _listener(winner: int, sig: Signal) -> Callable:
+		var listener := func() -> void:
+			_resolve(winner)
+		var arity := _arity(sig)
+		return listener.unbind(arity) if arity > 0 else listener
 
 
 	func _resolve(winner: int) -> void:

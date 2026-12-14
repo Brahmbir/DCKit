@@ -1,3 +1,5 @@
+## The semantic stage: lex -> parse -> check against the registries, returning diagnostics, the AST and the
+## cursor's scope. Every registry is optional; leave one out to skip the checks that need it.
 extends RefCounted
 
 const Lexer := _DCKitNS.Analyzer.Lexer
@@ -28,7 +30,7 @@ func _init(cmd_reg = null, type_reg = null, var_store = null) -> void:
 	_var_store = var_store
 
 
-#region ANALYZE
+#region PUBLIC
 ## lex -> parse -> semantic. Every stage recovers, so the AST and the scope are always usable.
 func analyze(input: String, cursor_pos := -1) -> DCAnalysisResult:
 	var result := DCAnalysisResult.new()
@@ -50,7 +52,6 @@ func analyze(input: String, cursor_pos := -1) -> DCAnalysisResult:
 	return result
 
 
-#region SCOPE
 ## Where the cursor sits, derived from the AST. Slots are 0-based everywhere:
 ## COMMAND arg_index is -1 on the name, CONSTRUCTOR part_index / ARRAY_ITEM index / DICT_* index
 ## name the slot under the cursor (a finished item moves the cursor to the next slot).
@@ -62,8 +63,10 @@ func scope_at(ast: Array, cursor: int) -> Scope:
 	var s := Scope.new()
 	s.kind = Scope.Kind.COMMAND
 	return s
+#endregion
 
 
+#region RESULT
 # Lexer and parser both report unclosed brackets/strings at the same span; keep the first.
 func _merge(lexed: Array, parsed: Array) -> Array:
 	var out: Array = lexed.duplicate()
@@ -222,7 +225,6 @@ func _check_type(node: Nodes.TypeNode, out: Array) -> void:
 	)
 
 
-#region SPEC RULES
 # The spec rules on what is already known while typing: literals. Variables and nested commands are
 # skipped here and checked at run time.
 func _check_spec(n, spec: Dictionary, out: Array) -> void:
@@ -238,6 +240,21 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 		out.append(
 			_diag(
 				"Expected %s here." % ("an array" if wants_array else "a dictionary"),
+				n.start_pos,
+				span,
+				Diagnostic.Severity.ERROR,
+			)
+		)
+		return
+	var slot_type: int = spec.get("type", TYPE_NIL)
+	if (
+		(n is Nodes.ArrayNode and not wants_array and _wants_scalar(slot_type, spec))
+		or (n is Nodes.DictNode and not wants_dict and _wants_scalar(slot_type, spec))
+	):
+		out.append(
+			_diag(
+				"Expected %s, got %s."
+				% [type_string(slot_type), "an array" if n is Nodes.ArrayNode else "a dictionary"],
 				n.start_pos,
 				span,
 				Diagnostic.Severity.ERROR,
@@ -384,7 +401,17 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 			)
 	elif n is Nodes.NullNode:
 		var t: int = spec.get("type", TYPE_NIL)
-		if t != TYPE_NIL and t != TYPE_OBJECT and t != TYPE_STRING: # untyped slots accept null
+		if spec.has("choices"):
+			out.append(
+				_diag(
+					"Expected one of: %s."
+					% ", ".join(PackedStringArray(spec["choices"].keys().map(str))),
+					n.start_pos,
+					span,
+					Diagnostic.Severity.ERROR,
+				)
+			)
+		elif t != TYPE_NIL and t != TYPE_OBJECT and t != TYPE_STRING: # untyped slots accept null
 			out.append(
 				_diag(
 					"Expected %s, got null." % type_string(t),
@@ -396,6 +423,20 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 						.with_fix("Quote it", n.start_pos, n.end_pos, "\"%s\"" % Keywords.NULL),
 			)
 	elif n is Nodes.FloatConstNode:
+		var limits := { }
+		for k in ["min", "max"]:
+			if spec.has(k):
+				limits[k] = spec[k]
+		var limit_error := Spec.check(n.value, limits)
+		if not limit_error.is_empty() and spec.get("type", TYPE_NIL) != TYPE_INT:
+			out.append(
+				_diag(
+					limit_error[0].to_upper() + limit_error.substr(1),
+					n.start_pos,
+					span,
+					Diagnostic.Severity.ERROR,
+				)
+			)
 		if spec.get("type", TYPE_NIL) == TYPE_INT: # an integer cannot hold inf or nan
 			out.append(
 				_diag(
@@ -408,10 +449,20 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 			)
 
 
+# True when the slot holds a single value of a type that no list or dictionary can be.
+func _wants_scalar(t: int, spec: Dictionary) -> bool:
+	if spec.has("choices"):
+		return true
+	return (
+		t != TYPE_NIL and t != TYPE_OBJECT and t != TYPE_ARRAY
+		and t != TYPE_DICTIONARY and not Spec.PACKED_ITEMS.has(t)
+	)
+
+
 # A type call such as Vector2(1, 2) given where a spec expects a value. Reports a type that cannot
 # fit the slot. Returns the parts when they are the elements of a list the spec describes (Array and
 # the packed arrays), so they are checked like an array literal; null when there is nothing more to check.
-func _check_type_arg(n: Nodes.TypeNode, spec: Dictionary, out: Array):
+func _check_type_arg(n: Nodes.TypeNode, spec: Dictionary, out: Array) -> Variant:
 	if _type_reg == null or not _type_reg.knows(n.type_name):
 		return null # an unknown type is reported by _check_type
 	var def = _type_reg.get_def(n.type_name)
@@ -484,15 +535,15 @@ static func _type_fits(have: int, want: int) -> bool:
 		TYPE_ARRAY:
 			return Spec.PACKED_ITEMS.has(have)
 	return Spec.PACKED_ITEMS.has(want) and have == TYPE_ARRAY
-#endregion
 
 
-# Nearest candidate by edit distance, or "" when nothing is close enough.
+# A diagnostic from this stage
 func _diag(msg: String, pos: int, len: int, sev: int) -> Diagnostic:
 	return Diagnostic.new(msg, pos, len, sev, Diagnostic.Source.SEMANTIC)
 #endregion
 
 
+#region SCOPE
 func _command_scope(cmd: Nodes.CommandNode, c: int) -> Scope:
 	var s := Scope.new()
 	s.kind = Scope.Kind.COMMAND
@@ -626,7 +677,7 @@ func _bind_command(s: Scope) -> void:
 
 func _bind_type(s: Scope) -> void:
 	if _type_reg != null and not s.type_name.is_empty():
-		var def = _type_reg.get_def(s.type_name)
+		var def = _type_reg.get_definition(s.type_name)
 		if def != null:
 			s._active_ref = weakref(def)
 #endregion

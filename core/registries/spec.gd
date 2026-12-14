@@ -10,6 +10,9 @@ static func check(value: Variant, spec: Dictionary) -> String:
 	if spec.is_empty():
 		return ""
 	var v = _typed(value, spec)
+	var wrong := _type_error(v, spec)
+	if not wrong.is_empty():
+		return wrong
 	var as_list = as_array(v) # packed arrays are checked like Arrays
 	if as_list != null:
 		v = as_list
@@ -38,6 +41,38 @@ static func check(value: Variant, spec: Dictionary) -> String:
 				else ("invalid value." if result is bool and not result else "")
 			)
 	return err
+
+
+# What the declared type refuses. By now a parseable number or bool word has been converted, so
+# text that is left is not that type. Text is fine where the type is text, and where the value is
+# one of the spec's own choices or a list / dictionary (those say what they expected themselves).
+# null passes for String like it does in the analyzer; a whole number widens to float.
+const _TEXT_TYPES := [TYPE_NIL, TYPE_OBJECT, TYPE_STRING, TYPE_STRING_NAME, TYPE_NODE_PATH]
+
+
+static func _type_error(v: Variant, spec: Dictionary) -> String:
+	var t: int = spec.get("type", TYPE_NIL)
+	if t == TYPE_NIL or t == TYPE_OBJECT:
+		return ""
+	var got := typeof(v)
+	if v is String:
+		if _TEXT_TYPES.has(t) or spec.has("choices") or spec.has("items") or spec.has("fields"):
+			return ""
+		return "expected %s, got text." % type_string(t)
+	if (
+		got == t or (t == TYPE_FLOAT and got == TYPE_INT)
+		or (t == TYPE_INT and v is float and v == floorf(v))
+	):
+		return ""
+	if (
+		(t == TYPE_STRING and (got == TYPE_NIL or got == TYPE_STRING_NAME))
+		or (t == TYPE_ARRAY and as_array(v) != null)
+	):
+		return ""
+	return "expected %s, got %s." % [
+		type_string(t),
+		"null" if got == TYPE_NIL else type_string(got),
+	]
 
 
 static func coerce(v: Variant, spec: Dictionary) -> Variant:
