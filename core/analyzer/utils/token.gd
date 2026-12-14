@@ -64,6 +64,12 @@ func _init(p_type: int, p_start: int, p_end: int, p_value := "", p_glued := fals
 	glued = p_glued
 
 
+## True for a raw string token, r"...": its text is verbatim, so it has no escape sequences.
+## `text` is the source the token was lexed from (the prefix letter is part of the token).
+func is_raw(text: String) -> bool:
+	return type == Type.STRING and text[start] == "r"
+
+
 func _to_string() -> String:
 	return "%s%s[%d,%d)%s" % [
 		"~" if glued else "",

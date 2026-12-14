@@ -193,7 +193,7 @@ func _locate(tokens: Array, cur: int) -> Dictionary:
 		TT.QUOTE_OPEN:
 			out.mode = Mode.TEMPLATE
 		TT.STRING:
-			var raw: bool = _input[t.start] == "r" # r"..." keeps the prefix in the token
+			var raw: bool = t.is_raw(_input) # r"..." keeps the prefix in the token
 			var quote_at: int = t.start + (1 if raw else 0)
 			var closed: bool = t.end - quote_at >= 2 and _input[t.end - 1] == _input[quote_at]
 			if cur > quote_at and not (closed and cur == t.end):

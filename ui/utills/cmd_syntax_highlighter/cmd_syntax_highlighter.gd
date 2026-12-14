@@ -67,7 +67,8 @@ func _build(tokens: Array, text: String) -> void:
 		if t.start > last_end:
 			_add(last_end, Role.NONE)
 		_add(t.start, t.role)
-		if t.type == TT.STRING or t.type == TT.TEXT:
+		# Escapes are consumed in plain strings and template text; a raw string has none.
+		if t.type == TT.TEXT or (t.type == TT.STRING and not t.is_raw(text)):
 			_add_escapes(t, text)
 		last_end = t.end
 	if last_end < tokens.back().start:
