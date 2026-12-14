@@ -80,13 +80,8 @@ const _ROLE := {
 	TokenType.OR: Role.PUNCT,
 }
 
-const _CLOSER := {
-	Mode.TEMPLATE: "\"",
-	Mode.BRACE: "}",
-	Mode.ARRAY: "]",
-	Mode.DICT: "}",
-	Mode.PAREN: ")",
-}
+# Mode.TEMPLATE is closed by the template quote, which is a setting (see _closers_from).
+const _CLOSER := { Mode.BRACE: "}", Mode.ARRAY: "]", Mode.DICT: "}", Mode.PAREN: ")" }
 
 static var _cls: PackedByteArray = _build_cls()
 static var _role_of: PackedInt32Array = _build_roles()
@@ -98,6 +93,7 @@ var diagnostics: Array = []
 
 var _s := ""
 var _last_end := -1
+var _template_quote := -1 # -1 when no quote starts a template
 var _n := 0
 var _i := 0
 var _modes: Array[int] = []
@@ -141,6 +137,10 @@ static func _build_number() -> RegEx:
 		% [Keywords.INF_WORD, Keywords.NAN_WORD]
 	)
 	return r
+
+
+func _init():
+	_template_quote = _DCKitSetting.get_template_quote_char()
 
 
 #region PUBLIC
@@ -209,13 +209,14 @@ func _step_code() -> void:
 				tokens.back().role = Role.PUNCT
 			else:
 				_lex_word()
-		C_DQUOTE:
-			_push(TokenType.QUOTE_OPEN, _i, _i + 1)
-			_modes.push_back(Mode.TEMPLATE)
-			_opens.push_back(_i)
-			_i += 1
-		C_SQUOTE, C_BACKTICK:
-			_lex_string(c)
+		C_DQUOTE, C_SQUOTE, C_BACKTICK:
+			if c == _template_quote:
+				_push(TokenType.QUOTE_OPEN, _i, _i + 1, char(c))
+				_modes.push_back(Mode.TEMPLATE)
+				_opens.push_back(_i)
+				_i += 1
+			else:
+				_lex_string(c)
 		C_DOLLAR:
 			_lex_variable()
 		_:
@@ -334,7 +335,11 @@ func _unclosed(k: int, at: int, rel_len: int, rel_msg: String) -> void:
 	var d: Diagnostic
 	match _modes[k]:
 		Mode.TEMPLATE:
-			d = _diag("Unterminated string. Expected closing '\"'.", open_at, 1)
+			d = _diag(
+				"Unterminated string. Expected closing '%s'." % char(_template_quote),
+				open_at,
+				1,
+			)
 		Mode.BRACE:
 			d = _diag("Unclosed '${'. Expected '}'.", open_at, 2)
 		Mode.ARRAY:
@@ -352,7 +357,7 @@ func _unclosed(k: int, at: int, rel_len: int, rel_msg: String) -> void:
 func _closers_from(k: int) -> String:
 	var out := ""
 	for j in range(_modes.size() - 1, k - 1, -1):
-		out += _CLOSER[_modes[j]]
+		out += char(_template_quote) if _modes[j] == Mode.TEMPLATE else _CLOSER[_modes[j]]
 	return out
 #endregion
 
@@ -468,7 +473,7 @@ func _step_template() -> void:
 	var stop := 0 # 0 = end of input, 1 = closing quote, 2 = '${'
 	while _i < _n:
 		var c := _s.unicode_at(_i)
-		if c == C_DQUOTE:
+		if c == _template_quote:
 			stop = 1
 			break
 		if c == C_BACKSLASH and _i + 1 < _n:

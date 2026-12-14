@@ -5,8 +5,8 @@ extends RefCounted
 enum Type {
 	WORD,
 	NUMBER,
-	STRING, # '...' and `...` (literal, decoded)
-	QUOTE_OPEN, # " — starts a template
+	STRING, # a plain string: any quote that does not start a template (literal, decoded)
+	QUOTE_OPEN, # the template quote (setting syntax/template_quote); value holds it. Starts a template
 	TEXT, # literal run inside a template (decoded)
 	QUOTE_CLOSE,
 	DOLLAR,

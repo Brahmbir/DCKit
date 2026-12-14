@@ -68,13 +68,13 @@ func init_ui() -> UI_HOST_INTERFACE:
 
 #region Public API for command execution
 func analyze(input: String, cursor_pos: int = -1) -> DCAnalysisResult:
-	if input.is_empty():
+	if input.strip_edges().is_empty():
 		return DCAnalysisResult.new()
 	return _executor._analyzer.analyze(input, cursor_pos)
 
 
 func run(raw_string: String) -> DCResult:
-	if raw_string.is_empty():
+	if raw_string.strip_edges().is_empty():
 		return DCResult.fail("Empty string passed")
 	return await _executor.run(raw_string)
 
@@ -321,7 +321,7 @@ func get_var_keys() -> Array:
 	return _var_store.get_keys()
 
 
-func resolve_var(key: String) -> DCResult:
+func get_var_result(key: String) -> DCResult:
 	return await _executor.resolve_var(key)
 
 
@@ -333,7 +333,7 @@ func get_var(key: String, default: Variant = null) -> Variant:
 	if not _var_store.has(key):
 		_read_warned.erase(key)
 		return default
-	var r: DCResult = await resolve_var(key)
+	var r: DCResult = await get_var_result(key)
 	if not r.success:
 		_report_read_failure(key, r.full_message())
 		return default
@@ -348,7 +348,7 @@ func require_var(key: String) -> Variant:
 	if not _var_store.has(key):
 		_DCKitNS.error("DCKit.require_var('%s')" % key, "variable is not defined")
 		return null
-	var r: DCResult = await resolve_var(key)
+	var r: DCResult = await get_var_result(key)
 	if not r.success:
 		_DCKitNS.error("DCKit.require_var('%s')" % key, r.full_message())
 		return null

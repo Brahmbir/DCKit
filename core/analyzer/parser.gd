@@ -301,7 +301,7 @@ func _parse_template() -> AstNode:
 		node.open = true
 		var at := _peek()
 		node.end_pos = at.start
-		var d := _error("Unterminated string. Expected closing '\"'.", open.start, 1) \
+		var d := _error("Unterminated string. Expected closing '%s'." % open.value, open.start, 1) \
 				.with_related(at.start, 0, "input ends here")
 		if _is_sep(at.type):
 			d.with_hint(
@@ -309,7 +309,7 @@ func _parse_template() -> AstNode:
 				% _text(at)
 			)
 		else:
-			d.with_fix("Add closing '\"'", at.start, at.start, "\"")
+			d.with_fix("Add closing '%s'" % open.value, at.start, at.start, open.value)
 	if interpolates:
 		return node
 	var text := ""

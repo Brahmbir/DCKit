@@ -289,15 +289,15 @@ func set_var(key: String, value: Variant) -> bool:
 	return _backend.set_var(key, value)
 
 
-# The value of a variable (static, live or lazy). Use `await`.
-# Missing or empty: `default`. A failed read: `default` plus one warning.
+## The value of a variable (static, live or lazy). Use [code]await[/code].
+## Missing or empty: [param default]. A failed read: [param default] plus one warning.
 func get_var(key: String, default: Variant = null) -> Variant:
 	if _guard():
 		return default
 	return await _backend.get_var(key, default)
 
 
-# Like get_var, but a missing or failing variable is an error (returns null). Use `await`.
+## Like [method get_var], but a missing or failing variable is an error and returns null. Use [code]await[/code].
 func require_var(key: String) -> Variant:
 	if _guard():
 		return null
@@ -322,10 +322,12 @@ func get_var_keys() -> Array:
 	return _backend.get_var_keys()
 
 
-func resolve_var(key: String) -> DCResult:
+## Like [method get_var], but returns a [DCResult] so the caller can see why a read failed.
+## Never null. A missing or failing variable gives a failed result; nothing is logged. Use [code]await[/code].
+func get_var_result(key: String) -> DCResult:
 	if _guard():
 		return DCResult.fail(_DISABLED)
-	return await _backend.resolve_var(key)
+	return await _backend.get_var_result(key)
 #endregion
 
 

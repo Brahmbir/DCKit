@@ -15,7 +15,12 @@ func register(def: DCDefinition, owner: String = "") -> bool:
 		_DCKitNS.error("CommandRegistry.register()", "definition is null")
 		return false
 
-	if _reject_new("CommandRegistry.register('%s')" % def.name, def.name):
+	var where := "CommandRegistry.register('%s')" % def.name
+	var why := _handler_refusal(def.handler)
+	if not why.is_empty():
+		_DCKitNS.error(where, why)
+		return false
+	if _reject_new(where, def.name):
 		return false
 
 	_insert(def, owner)
@@ -352,3 +357,15 @@ func _describe(def) -> String:
 
 func _removed(def) -> void:
 	def.clear_aliases()
+
+
+## Why `handler` cannot be used as a command handler; "" when it can. The executor calls a handler with the
+## [DCContext] only, so it may take no argument or one (the context); a callable that needs more would crash
+## at call time. (A plain function with more arguments is not a handler: register it with [method DCKit.register].)
+static func _handler_refusal(handler: Callable) -> String:
+	if not handler.is_valid():
+		return "handler is not a valid Callable"
+	var count := handler.get_argument_count()
+	if count > 1:
+		return "handler takes %d arguments, but it is called with the DCContext only (use 0 or 1)" % count
+	return ""

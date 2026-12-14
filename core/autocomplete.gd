@@ -146,7 +146,14 @@ func get_completions() -> Dictionary:
 # { start, prefix, suffix, mode }: the text typed before the cursor in the token it touches.
 # Everything comes from the token list, so strings, paths and variables need no character scanning.
 func _locate(tokens: Array, cur: int) -> Dictionary:
-	var out := { start = cur, prefix = "", suffix = "", mode = Mode.NONE, in_dict = false }
+	var out := {
+		start = cur,
+		prefix = "",
+		suffix = "",
+		mode = Mode.NONE,
+		in_dict = false,
+		quote = "",
+	}
 	var i := -1
 	for k in tokens.size():
 		if tokens[k].start < cur:
@@ -189,6 +196,7 @@ func _locate(tokens: Array, cur: int) -> Dictionary:
 			if cur > t.start and not (closed and cur == t.end):
 				out.start = t.start + 1
 				out.mode = Mode.STRING
+				out.quote = _input[t.start]
 				limit = t.end - 1 if closed else t.end
 	if out.mode == Mode.NONE and t.type == TT.RBRACE:
 		var depth := 0
@@ -681,11 +689,25 @@ func _value_insert(
 ) -> String:
 	match loc.mode:
 		Mode.STRING:
-			return text.replace("\\", "\\\\").replace("'", "\\'")
+			return _escape(text, loc.quote)
 		Mode.TEMPLATE:
-			return text.replace("\\", "\\\\").replace("\"", "\\\"").replace("${", "\\${")
+			return _escape(text, char(_DCKitSetting.get_template_quote_char())).replace(
+				"${",
+				"\\${",
+			)
 	var quote: bool = quotes if quotes is bool else not _is_bare(text, loc.in_dict, consts_ok)
-	return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'" if quote else text
+	var q := _plain_quote()
+	return q + _escape(text, q) + q if quote else text
+
+
+# `text` with backslashes and the given quote character escaped.
+func _escape(text: String, quote: String) -> String:
+	return text.replace("\\", "\\\\").replace(quote, "\\" + quote)
+
+
+# The quote that writes a plain (non-interpolating) string: single quotes unless those start templates.
+func _plain_quote() -> String:
+	return '"' if _DCKitSetting.get_template_quote_char() == KEY_APOSTROPHE else "'"
 
 
 func _is_bare(text: String, in_dict: bool, consts_ok := false) -> bool:

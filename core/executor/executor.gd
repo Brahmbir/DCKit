@@ -254,6 +254,10 @@ func _execute(
 
 	if not handler.is_valid():
 		return DCResult.fail("Unknown command '%s'." % node.name)
+	# The handler field is public, so it may have been reassigned after register() checked it.
+	var handler_problem := _DCKitNS.Registries.CommandRegistry._handler_refusal(handler)
+	if not handler_problem.is_empty():
+		return DCResult.fail("Command '%s': %s." % [definition.name, handler_problem])
 
 	if kind == _DCKitNS.Executor.CallStack.FrameKind.ARGUMENT:
 		if exec.call_stack.argument_depth() >= MAX_ARGUMENT_DEPTH:
@@ -326,7 +330,10 @@ func _execute(
 			msg += " " + definition.deprecated_message
 		_log_system(msg, cmd_ctx.breadcrumb)
 
-	var raw_result = await handler.call(cmd_ctx)
+	# A handler takes the context or nothing (register() refuses anything else).
+	var raw_result = await (
+		handler.call() if handler.get_argument_count() == 0 else handler.call(cmd_ctx)
+	)
 
 	if profiled:
 		profiler.end()

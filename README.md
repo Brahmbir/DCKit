@@ -164,6 +164,8 @@ echo "done" ;
 | Constructor            | `Vector3(1, 2, 3)`, `Color(1, 0, 0, 1)`                                                                  | Built-in or custom typed value                                 |
 | Nested command         | `(var.get score 0)`                                                                                      | Runs a sub-command and uses its result as the argument         |
 
+**Strings.** One quote character starts a *template string*: escapes (`\n`, `\"`, ...) and `${variable}` interpolation both work inside it. The other two quote characters make *plain strings*: escapes only, `${...}` stays literal. By default `"` is the template quote. Change it in Project Settings under `addons/DCKit/syntax/template_quote` (`"`, `'`, `` ` `` or none; with none, no quote interpolates).
+
 The modifier always trails the variable name — never precedes it — and only one may be used at a time:
 
 - **(none)** or **`!`** — required; the command fails if the variable is undefined.

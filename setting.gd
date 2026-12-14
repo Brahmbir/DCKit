@@ -20,8 +20,16 @@ enum WindowEdge {
 	TOP,
 	BOTTOM,
 }
+## Which quote character starts a template string (escapes and ${variables}); the other quotes make plain strings.
+enum TemplateQuote {
+	NONE,
+	DOUBLE,
+	SINGLE,
+	BACKTICK,
+}
 
 const SETTING_PATH = "addons/DCKit/"
+const _TEMPLATE_QUOTE_HINT := "None:0,Double quote (\"):1,Single quote ('):2,Backtick (`):3"
 
 static var _dirty := false
 
@@ -39,6 +47,8 @@ const DEFAULT_LOGGER_FONT_SCALE = "scale/default_logger_font_scale"
 const MAX_EXECUTION_DEPTH = "execution/max_depth"
 const MAX_ARGUMENT_DEPTH = "execution/max_argument_depth"
 const MAX_PARAM_SLOTS = "commands/max_param_slots"
+
+const TEMPLATE_QUOTE = "syntax/template_quote"
 
 const ENABLED_IN_RELEASE = "export/enable_in_release"
 
@@ -133,6 +143,14 @@ static func register_dckit_settings():
 	declare_setting(MAX_EXECUTION_DEPTH, 16, TYPE_INT, PROPERTY_HINT_RANGE, "1,32,1")
 	declare_setting(MAX_ARGUMENT_DEPTH, 32, TYPE_INT, PROPERTY_HINT_RANGE, "1,128,1")
 	declare_setting(MAX_PARAM_SLOTS, 32, TYPE_INT, PROPERTY_HINT_RANGE, "1,256,1")
+
+	declare_setting(
+		TEMPLATE_QUOTE,
+		TemplateQuote.NONE,
+		TYPE_INT,
+		PROPERTY_HINT_ENUM,
+		_TEMPLATE_QUOTE_HINT,
+	)
 
 	declare_setting(ENABLED_IN_RELEASE, false, TYPE_BOOL)
 
@@ -244,6 +262,24 @@ static func get_max_argument_depth() -> int:
 
 static func get_max_param_slots() -> int:
 	return clampi(get_setting(MAX_PARAM_SLOTS, 32) as int, 1, 256)
+#endregion
+
+
+#region Syntax setting Getter
+static func get_template_quote(default: TemplateQuote = TemplateQuote.DOUBLE) -> TemplateQuote:
+	return _get_enum_setting(TEMPLATE_QUOTE, TemplateQuote, default)
+
+
+## The character code of the quote that starts a template string, or -1 when no quote does.
+static func get_template_quote_char() -> int:
+	match get_template_quote():
+		TemplateQuote.DOUBLE:
+			return KEY_QUOTEDBL
+		TemplateQuote.SINGLE:
+			return KEY_APOSTROPHE
+		TemplateQuote.BACKTICK:
+			return KEY_QUOTELEFT
+	return -1
 #endregion
 
 

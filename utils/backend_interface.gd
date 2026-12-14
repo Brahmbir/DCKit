@@ -16,7 +16,7 @@ func analyze(input: String, cursor_pos: int = -1) -> DCAnalysisResult:
 
 
 func run(raw_string: String) -> DCResult:
-	return null
+	return DCResult.fail("Backend unavailable")
 
 
 func abort() -> void:
@@ -179,6 +179,6 @@ func require_var(_key: String) -> Variant:
 	return null
 
 
-func resolve_var(key: String) -> DCResult:
-	return null
+func get_var_result(key: String) -> DCResult:
+	return DCResult.fail("Backend unavailable")
 #endregion
