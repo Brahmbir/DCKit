@@ -52,7 +52,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 	var sigs: Array[Dictionary] = [] # frozen specs: items / fields / enum_map
 	var key_sigs: Array[Dictionary] = []
 	var params: Array[DCDefinition.Param] = []
-	var rules: Array[Dictionary] = [] # this handler's own copy of enum / min / max / unique / validate
+	var rules: Array[Dictionary] = [] # this handler's own copy of enum / min / max
 	var obj := fn.get_object()
 	for i in count:
 		var meta: Dictionary = margs[i] if i < margs.size() else { }

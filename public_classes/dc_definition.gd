@@ -236,7 +236,7 @@ class Param extends RefCounted:
 	func enforces_value() -> bool:
 		if expects_value:
 			return true
-		for k in ["type", "items", "fields", "enum", "unique", "min", "max", "validate"]:
+		for k in ["type", "items", "fields", "enum", "min", "max"]:
 			if _spec.has(k):
 				return true
 		return false
@@ -260,11 +260,6 @@ class ScalarParam extends Param:
 		return self
 
 
-	func validate(fn: Callable) -> ScalarParam:
-		_spec["validate"] = fn
-		return self
-
-
 class ArrayParam extends Param:
 	func _init(item: Variant = null, p_name := "") -> void:
 		super(p_name)
@@ -272,21 +267,11 @@ class ArrayParam extends Param:
 			_spec["items"] = Spec.normalize(item)
 
 
-	func unique() -> ArrayParam:
-		_spec["unique"] = true
-		return self
-
-
 	func limit(min_items: Variant = null, max_items: Variant = null) -> ArrayParam:
 		if min_items != null:
 			_spec["min"] = min_items
 		if max_items != null:
 			_spec["max"] = max_items
-		return self
-
-
-	func validate(fn: Callable) -> ArrayParam:
-		_spec["validate"] = fn
 		return self
 
 
@@ -326,11 +311,6 @@ class DictionaryParam extends Param:
 			_spec["min"] = min_keys
 		if max_keys != null:
 			_spec["max"] = max_keys
-		return self
-
-
-	func validate(fn: Callable) -> DictionaryParam:
-		_spec["validate"] = fn
 		return self
 
 

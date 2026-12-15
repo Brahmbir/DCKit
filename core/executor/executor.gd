@@ -585,7 +585,7 @@ func _collection_literal(node: _DCKitNS.Analyzer.Parser.StringNode) -> Variant:
 	return s if truth == null else truth
 
 
-# The auto handler's own rules (enum, min, max, unique, validate, type) on a resolved argument.
+# The auto handler's own rules (enum, min, max, type) on a resolved argument.
 # A manual handler is not enforced: it guards its own arguments.
 func _enforce(r: DCResult, def: DCDefinition, index: int) -> DCResult:
 	if not r.success or index < 0 or not def.is_fixed_arity or def.rules.is_empty():

@@ -132,8 +132,6 @@ func _spec_info(spec: Dictionary, depth := 0) -> _DCKitNS.UI.Signature.SpecInfo:
 	var rules := PackedStringArray()
 	if spec.has("min") or spec.has("max"):
 		rules.append("%s..%s" % [spec.get("min", ""), spec.get("max", "")])
-	if spec.get("unique", false):
-		rules.append("unique")
 	s.rules = " · ".join(rules)
 	if depth < _DCKitSetting.get_signature_help_depth():
 		if spec.has("items"):

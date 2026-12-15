@@ -322,10 +322,6 @@ func _hosted_part_items(scope, loc: Dictionary):
 		if scope.part_index < first:
 			return null # the type name: the part's own suggestions apply
 		var exclude: Array = []
-		if host.get("unique", false):
-			for i in range(first, parts.size()):
-				if i != scope.part_index and parts[i] is Nodes.StringNode:
-					exclude.append(parts[i].value)
 		var slot := "h:%s:%s" % [scope.type_name, scope.host_path]
 		return _value_items(item, loc, "item", scope.part_index - first, slot, exclude)
 	if host.has("fields") and def.name == "KeyValue":
@@ -524,7 +520,7 @@ func _subsequence(needle: String, hay: String) -> bool:
 
 #region COLLECTIONS
 # The spec of the collection under the cursor is found by walking the parameter's spec along scope.path.
-# A suggestion on an array spec applies to its items; `unique` hides values the array already holds.
+# A completion on an array spec applies to its items.
 func _collection_items(scope, loc: Dictionary, cur: int) -> Array:
 	var spec := _collection_spec(scope)
 	match scope.kind:
@@ -532,7 +528,7 @@ func _collection_items(scope, loc: Dictionary, cur: int) -> Array:
 			var item: Dictionary = spec.get("items", { })
 			if spec.has("completions") and not item.has("completions"):
 				item = Spec.merge(item, { "completions": spec["completions"] }) # a suggestion on an array is per item
-			var exclude: Array = _siblings(scope) if spec.get("unique", false) else []
+			var exclude: Array = []
 			return _value_items(item, loc, "item", scope.index, "i:%s" % [scope.path], exclude)
 		ScopeKind.DICT_VALUE:
 			return _value_items(
@@ -657,17 +653,6 @@ func _typed_items(type, loc: Dictionary) -> Array:
 		func(i):
 			return i.label == wanted,
 	)
-
-
-func _siblings(scope) -> Array:
-	var out: Array = []
-	var n = scope.node
-	if n == null:
-		return out
-	for i in n.items.size():
-		if i != scope.index and n.items[i] is Nodes.StringNode:
-			out.append(n.items[i].value)
-	return out
 
 
 func _collection_spec(scope) -> Dictionary:

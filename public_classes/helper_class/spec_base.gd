@@ -4,7 +4,7 @@ extends RefCounted
 ## A spec is a plain Dictionary describing one value. Every key is optional:
 ##   what it is      type  items  fields  enum
 ##   what to offer   completions
-##   what to enforce unique  min  max  validate
+##   what to enforce min  max
 ## Anywhere a spec is expected you may pass a shorthand instead:
 ##   Array / Callable → { completions }     TYPE_* constant → { type }     Dictionary → the spec itself
 ##
@@ -14,11 +14,11 @@ extends RefCounted
 ##
 ## Authors use Param (DCDefinition.Param); this class is its engine.
 
-const KEYS := ["type", "items", "fields", "enum", "completions", "unique", "min", "max", "validate"]
+const KEYS := ["type", "items", "fields", "enum", "completions", "min", "max"]
 
 ## Keys that decide whether a value is accepted. Only the auto handler (PlainCommand) enforces them,
 ## from its own frozen copy (see rules_of); the spec itself only describes the value to the editor.
-const RULE_KEYS := ["enum", "min", "max", "unique", "validate"]
+const RULE_KEYS := ["enum", "min", "max"]
 
 const FLOAT_CONSTS := { "INF": INF, "NAN": NAN }
 
@@ -252,7 +252,7 @@ static func normalize(raw: Variant) -> Dictionary:
 	return { }
 
 
-## Keys of `over` win; `items` is merged one level down so { unique = true } keeps an inferred item type.
+## Keys of `over` win; `items` is merged one level down so { min = 1 } keeps an inferred item type.
 static func merge(base: Dictionary, over: Dictionary) -> Dictionary:
 	var out := base.duplicate()
 	for k in over:
@@ -385,25 +385,17 @@ static func _clean(d: Dictionary) -> Dictionary:
 						"Spec._clean()",
 						"'completions' must be an Array, a Dictionary or a Callable.",
 					)
-			"unique":
-				out[key] = bool(v)
 			"min", "max":
 				if v is int or v is float:
 					out[key] = v
 				else:
 					Utils.error("Spec._clean()", "'%s' must be a number." % key)
-			"validate":
-				if v is Callable:
-					out[key] = v
-				else:
-					Utils.error(
-						"Spec._clean()",
-						"'validate' must be a Callable returning \"\" or an error message.",
-					)
 			"choices":
 				Utils.error("Spec._clean()", "key 'choices' was renamed 'enum'.")
 			"suggest":
 				Utils.error("Spec._clean()", "key 'suggest' was renamed 'completions'.")
+			"unique", "validate":
+				Utils.error("Spec._clean()", "key '%s' was removed: check it in the handler." % key)
 			_:
 				Utils.error(
 					"Spec._clean()",

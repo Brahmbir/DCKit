@@ -288,26 +288,7 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 					Diagnostic.Severity.ERROR,
 				)
 			)
-		var seen := { }
 		for item in list_items:
-			if spec.get("unique", false) and item is Nodes.StringNode:
-				var key := [item.quoted, item.value]
-				if seen.has(key):
-					out.append(
-						_diag(
-							"Duplicate item '%s'." % item.value,
-							item.start_pos,
-							maxi(item.end_pos - item.start_pos, 1),
-							Diagnostic.Severity.ERROR,
-						) \
-								.with_related(
-							seen[key].start_pos,
-							maxi(seen[key].end_pos - seen[key].start_pos, 1),
-							"first used here",
-						),
-					)
-				else:
-					seen[key] = item
 			_check_spec(item, spec.get("items", { }), out)
 	elif n is Nodes.DictNode:
 		var fields: Dictionary = spec.get("fields", { })
@@ -386,7 +367,7 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 				out.append(d)
 				return
 		var rules := { }
-		for k in ["type", "min", "max"]: #INFO "validate" is runtime only
+		for k in ["type", "min", "max"]:
 			if spec.has(k):
 				rules[k] = spec[k]
 		var err := Spec.check(n.value, rules)

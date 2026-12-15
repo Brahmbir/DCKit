@@ -3,7 +3,7 @@ extends RefCounted
 
 class SpecInfo:
 	var type := ""
-	var rules := "" # "0..10 · unique"
+	var rules := "" # "0..10"
 	var desc := ""
 	var choices: PackedStringArray = []
 	var used: PackedStringArray = [] # dictionary keys already written (key slots only)

@@ -5,7 +5,7 @@ const Keywords := _DCKitNS.Keywords
 
 
 ## Runtime check of a resolved value against a spec. Returns "" when fine, else the first problem.
-## Order: enum, structure (size, unique, items / fields), then `validate`.
+## Order: enum, then structure (size, items / fields).
 static func check(value: Variant, spec: Dictionary) -> String:
 	if spec.is_empty():
 		return ""
@@ -29,17 +29,6 @@ static func check(value: Variant, spec: Dictionary) -> String:
 		err = _check_dictionary(v, spec)
 	else:
 		err = _check_scalar(v, spec)
-	if err.is_empty() and spec.has("validate"):
-		var validate_func: Callable = spec["validate"]
-
-		err = "validate function is not valid"
-		if validate_func.is_valid():
-			var result = validate_func.call(v)
-			err = (
-				result
-				if result is String
-				else ("invalid value." if result is bool and not result else "")
-			)
 	return err
 
 
@@ -75,8 +64,6 @@ static func _type_error(v: Variant, spec: Dictionary) -> String:
 	]
 
 
-## Order: enum, structure (size, unique, items / fields), then `validate`, a Callable that returns
-## true/false, or a String (the error message, "" when fine).
 ## A bare literal String read as the spec's type (int, float, bool); anything else comes back unchanged.
 static func coerce(v: Variant, spec: Dictionary) -> Variant:
 	return _typed(v, spec)
@@ -95,8 +82,6 @@ static func _check_array(v: Array, spec: Dictionary) -> String:
 		return "takes at most %d item(s) (got %d)." % [spec["max"], n]
 	var item: Dictionary = spec.get("items", { })
 	for i in n:
-		if spec.get("unique", false) and v.find(v[i]) != i:
-			return "item %d repeats '%s'." % [i, v[i]]
 		var err := check(v[i], item)
 		if not err.is_empty():
 			return "item %d: %s" % [i, err]
