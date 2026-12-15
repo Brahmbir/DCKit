@@ -23,7 +23,17 @@ const STYLES := [
 	["VScrollBar", "scroll", "track"],
 ]
 # [theme type, colour item, role]
-const COLORS := [["TextEdit", "caret_color", "caret"], ["TextEdit", "selection_color", "selection"]]
+const COLORS := [
+	["TextEdit", "caret_color", "caret"],
+	["TextEdit", "selection_color", "selection"],
+	["TextEdit", "font_color", "text"],
+	["TextEdit", "font_placeholder_color", "muted"],
+	["Label", "font_color", "text"],
+	["RichTextLabel", "default_color", "text"],
+	["Button", "font_hover_color", "accent_hover"],
+	["Button", "font_pressed_color", "accent_pressed"],
+	["Button", "font_hover_pressed_color", "accent_pressed"],
+]
 
 
 static func apply(theme: Theme, roles: Dictionary) -> void:

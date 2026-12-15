@@ -78,11 +78,19 @@ func create_config() -> DCConsoleConfig:
 	return DCConsoleConfig.new()
 
 
+var _base_font: Font
+var _base_font_cached := false
+
+
 func apply_config(cfg: DCConsoleConfig) -> void:
-	var p := Palette.build(cfg.theme if cfg.theme else DCConsoleConfig.ThemeConfig.new())
+	var p := Palette.build(cfg)
 	if theme:
+		if not _base_font_cached:
+			_base_font = theme.default_font
+			_base_font_cached = true
 		ThemeBinding.apply(theme, p)
-	set_bg_color(p.panel) # the color_rect the theme doesn't control
+		theme.default_font = cfg.font_family if cfg.font_family else _base_font
+	set_bg_color(p.panel)
 	#input_component.apply_palette(p)
 
 
