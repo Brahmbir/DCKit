@@ -59,6 +59,8 @@ func _init_config() -> void:
 	_config.canvas_layer = _DCKitSetting.get_default_canvas_layer()
 	_config.edge = _DCKitSetting.get_window_edge()
 	_config.mode = _DCKitSetting.get_console_mode()
+	_config.default_split_ratio = default_split_ratio
+	_config.min_split_ratio = min_split_ratio
 	_config.font_scale = s.font
 	_config.space_scale = s.space
 	_config.log_font_scale = s.log_font
@@ -81,6 +83,9 @@ func _sync_config() -> void:
 	if not is_node_ready():
 		return
 	canvas_layer.layer = _config.canvas_layer
+	min_split_ratio = _config.min_split_ratio
+	default_split_ratio = _config.default_split_ratio
+
 	_DCKitNS.UI.mobile_layout.set_manual(_config.is_mobile)
 	var s := _DCKitNS.UI.mobile_layout.get_scales()
 	s.set_font(_config.font_scale)
@@ -139,7 +144,6 @@ func toggle_mode() -> void:
 		if _config.mode == DCUIConfig.ConsoleMode.DOCK
 		else DCUIConfig.ConsoleMode.DOCK
 	)
-
 #endregion
 
 
@@ -250,7 +254,6 @@ func _set_open(open: bool) -> void:
 
 
 #region placement internals
-
 func _apply_mode(m: DCUIConfig.ConsoleMode) -> void:
 	if m == _applied_mode:
 		return

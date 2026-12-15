@@ -1,6 +1,9 @@
 @tool
 extends "../ui_base_class/console_base.gd"
 
+const Palette := preload("../utills/console_palette.gd")
+const ThemeBinding := preload("../utills/theme_binding.gd")
+
 @export var LOGGER_COLOR_MAP := {
 	"OK": Color("4EC9B0"),
 	"FAIL": Color("F28B82"),
@@ -71,19 +74,16 @@ func set_bg_color(color: Color):
 		color_rect.color = color
 
 
-func get_bg_color() -> Color:
-	if color_rect:
-		return color_rect.color
-	return Color.TRANSPARENT
-
-
 func create_config() -> DCConsoleConfig:
 	return DCConsoleConfig.new()
 
 
 func apply_config(cfg: DCConsoleConfig) -> void:
-	set_bg_color(cfg.bg_color)
-	# TODO: apply DCConsoleConfig.accent / show_line_numbers
+	var p := Palette.build(cfg.theme if cfg.theme else DCConsoleConfig.ThemeConfig.new())
+	if theme:
+		ThemeBinding.apply(theme, p)
+	set_bg_color(p.panel) # the color_rect the theme doesn't control
+	#input_component.apply_palette(p)
 
 
 func grab_focus_on_input():

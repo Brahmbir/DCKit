@@ -63,3 +63,16 @@ enum WindowEdge {
 		if console:
 			console.changed.connect(emit_changed)
 		emit_changed()
+
+
+# Console's share of the screen. x: left/right dock, y: top/bottom dock.
+@export var default_split_ratio: Vector2 = Vector2(0.45, 0.65):
+	set(v):
+		if default_split_ratio != v:
+			default_split_ratio = v
+			emit_changed()
+@export var min_split_ratio: Vector2 = Vector2(0.30, 0.35):
+	set(v):
+		if min_split_ratio != v:
+			min_split_ratio = v
+			emit_changed()

@@ -184,10 +184,10 @@ MarginContainer/constants/margin_bottom = 16
 MarginContainer/constants/margin_left = 16
 MarginContainer/constants/margin_right = 16
 MarginContainer/constants/margin_top = 16
-PopupMenu/constants/icon_max_width = 18
+PopupMenu/constants/icon_max_width = 22
 PopupMenu/constants/resize_margin = 120
 PopupMenu/font_sizes/font_separator_size = 22
-PopupMenu/font_sizes/font_size = 22
+PopupMenu/font_sizes/font_size = 19
 PopupMenu/styles/hover = SubResource("StyleBoxFlat_i8vlo")
 PopupMenu/styles/panel = SubResource("StyleBoxFlat_1ug5i")
 RichTextLabel/font_sizes/bold_font_size = 18
@@ -451,7 +451,7 @@ keycode = 32
 [sub_resource type="Shortcut" id="Shortcut_rvqqf"]
 events = [SubResource("InputEventKey_xq4su")]
 
-[node name="SimpleConsole" type="Control" unique_id=1038064920 node_paths=PackedStringArray("header_component", "input_component", "log_component", "error_component", "info_component")]
+[node name="SimpleConsole" type="Control" unique_id=1038064920 node_paths=PackedStringArray("color_rect", "header_component", "input_component", "log_component", "error_component", "info_component")]
 process_mode = 3
 clip_contents = true
 layout_mode = 3
@@ -462,6 +462,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = SubResource("Theme_qtt5o")
 script = ExtResource("1_0wgy3")
+color_rect = NodePath("ColorRect")
 header_component = NodePath("CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/HeaderComponentPanel")
 input_component = NodePath("CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/MarginContainer/VBoxContainer/InputComponentPanel")
 log_component = NodePath("CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/VBoxContainer/MarginContainer/LoggerComponentPanel/RichLogLabel")
@@ -553,8 +554,6 @@ theme_override_constants/separation = 0
 [node name="ErrorList" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=1140330670 instance=ExtResource("6_i6iku")]
 layout_mode = 2
 size_flags_horizontal = 3
-col_text = Color(0.9019608, 0.9019608, 0.9019608, 1)
-col_sub = Color(0.52156866, 0.52156866, 0.52156866, 1)
 
 [node name="InputComponentPanel" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=283857201 instance=ExtResource("5_v1qrv")]
 layout_mode = 2
