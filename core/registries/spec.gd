@@ -5,7 +5,7 @@ const Keywords := _DCKitNS.Keywords
 
 
 ## Runtime check of a resolved value against a spec. Returns "" when fine, else the first problem.
-## Order: enum_map, structure (size, unique, items / fields), then `validate`.
+## Order: enum, structure (size, unique, items / fields), then `validate`.
 static func check(value: Variant, spec: Dictionary) -> String:
 	if spec.is_empty():
 		return ""
@@ -45,7 +45,7 @@ static func check(value: Variant, spec: Dictionary) -> String:
 
 # What the declared type refuses. By now a parseable number or bool word has been converted, so
 # text that is left is not that type. Text is fine where the type is text, and where the value is
-# one of the spec's own enum_map or a list / dictionary (those say what they expected themselves).
+# one of the spec's own enum or a list / dictionary (those say what they expected themselves).
 # null passes for String like it does in the analyzer; a whole number widens to float.
 const _TEXT_TYPES := [TYPE_NIL, TYPE_OBJECT, TYPE_STRING, TYPE_STRING_NAME, TYPE_NODE_PATH]
 
@@ -75,14 +75,14 @@ static func _type_error(v: Variant, spec: Dictionary) -> String:
 	]
 
 
-## Order: enum_map, structure (size, unique, items / fields), then `validate`, a Callable that returns
+## Order: enum, structure (size, unique, items / fields), then `validate`, a Callable that returns
 ## true/false, or a String (the error message, "" when fine).
 ## A bare literal String read as the spec's type (int, float, bool); anything else comes back unchanged.
 static func coerce(v: Variant, spec: Dictionary) -> Variant:
 	return _typed(v, spec)
 
 
-## Whether `v` is one of `enum_map`: a name (any case) or a value.
+## Whether `v` is one of the `enum` labels or values: a name (any case) or a value.
 static func accepts(v: Variant, enum_map: Dictionary) -> bool:
 	return _in_enum(v, enum_map)
 

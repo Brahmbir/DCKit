@@ -52,6 +52,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 	var sigs: Array[Dictionary] = [] # frozen specs: items / fields / enum_map
 	var key_sigs: Array[Dictionary] = []
 	var params: Array[DCDefinition.Param] = []
+	var rules: Array[Dictionary] = [] # this handler's own copy of enum / min / max / unique / validate
 	var obj := fn.get_object()
 	for i in count:
 		var meta: Dictionary = margs[i] if i < margs.size() else { }
@@ -66,6 +67,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 		if not found.is_empty():
 			p.enum_of(found)
 		params.append(p)
+		rules.append(Spec.rules_of(p.spec))
 	var holder: Array = [null] # filled with the definition below; def.params is read live
 
 	var handler := func(ctx: DCContext) -> DCResult:
@@ -87,12 +89,13 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 			if not r.success:
 				return r
 			var p: DCDefinition.Param = def.params[i]
-			var c := _fit(_lookup(r.value, p.enum_values), types[i], sigs[i], key_sigs[i])
+			var labels: Dictionary = def.rules[i].get("enum", { })
+			var c := _fit(_lookup(r.value, labels), types[i], sigs[i], key_sigs[i])
 			if not c.success:
 				var hint := (
 					""
-					if p.enum_values.is_empty()
-					else " Try: %s." % ", ".join(PackedStringArray(p.enum_values.keys()))
+					if labels.is_empty()
+					else " Try: %s." % ", ".join(PackedStringArray(labels.keys()))
 				)
 				return DCResult.fail("argument %d (%s): %s%s" % [i, p.name, c.message, hint])
 			values.append(c.value)
@@ -106,6 +109,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 
 	var def := DCDefinition.new(p_name, handler, p_description, params)
 	def._fixed_arity = true
+	def._rules = rules
 	holder[0] = def
 	return def
 

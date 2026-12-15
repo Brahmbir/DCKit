@@ -58,9 +58,18 @@ var is_fixed_arity: bool:
 	set(_value):
 		Utils.error("DCDefinition.is_fixed_arity", "read-only property, assignment ignored")
 
+## One rule tree per param (see Spec.rules_of), filled only for a command built from a plain function.
+## This is the auto handler's own copy: it alone decides what the framework refuses. A manual handler has none.
+var rules: Array[Dictionary]:
+	get:
+		return _rules
+	set(_value):
+		Utils.error("DCDefinition.rules", "read-only property, assignment ignored")
+
 ## While not log ok result only.
 var log_mode := LogMode.NORMAL
 var _fixed_arity := false
+var _rules: Array[Dictionary] = []
 var _aliases: PackedStringArray = []
 var _deprecated := false
 var _deprecated_message := ""

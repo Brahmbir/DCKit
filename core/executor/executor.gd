@@ -585,20 +585,22 @@ func _collection_literal(node: _DCKitNS.Analyzer.Parser.StringNode) -> Variant:
 	return s if truth == null else truth
 
 
-# The parameter's spec rules (enum, unique, min, max, required keys, validate) on a resolved argument.
+# The auto handler's own rules (enum, min, max, unique, validate, type) on a resolved argument.
+# A manual handler is not enforced: it guards its own arguments.
 func _enforce(r: DCResult, def: DCDefinition, index: int) -> DCResult:
-	if not r.success or index < 0 or def.params.is_empty():
+	if not r.success or index < 0 or not def.is_fixed_arity or def.rules.is_empty():
 		return r
 	if index >= def.params.size() and not def.params.back().is_rest:
 		return r
 	var p = def.params[mini(index, def.params.size() - 1)]
+	var rules: Dictionary = def.rules[mini(index, def.rules.size() - 1)]
 	if not r.has_value():
-		if p.enforces_value():
+		if p.expects_value or not rules.is_empty():
 			return DCResult.fail(
 				"argument %d (%s): the command returned no value." % [index, p.name]
 			)
 		return r
-	var err := Spec.check(r.value, p.spec)
+	var err := Spec.check(r.value, rules)
 	return r if err.is_empty() else DCResult.fail("argument %d (%s): %s" % [index, p.name, err])
 
 

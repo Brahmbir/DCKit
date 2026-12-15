@@ -16,6 +16,10 @@ extends RefCounted
 
 const KEYS := ["type", "items", "fields", "enum", "completions", "unique", "min", "max", "validate"]
 
+## Keys that decide whether a value is accepted. Only the auto handler (PlainCommand) enforces them,
+## from its own frozen copy (see rules_of); the spec itself only describes the value to the editor.
+const RULE_KEYS := ["enum", "min", "max", "unique", "validate"]
+
 const FLOAT_CONSTS := { "INF": INF, "NAN": NAN }
 
 ## What each packed array holds. A packed type implies this as its `items` spec (see of()).
@@ -200,6 +204,26 @@ static func at(spec: Dictionary, path: Array) -> Dictionary:
 			var f = field_of(spec.get("fields", { }), step)
 			spec = f if f != null else { }
 	return spec
+
+
+## The rules half of a spec: RULE_KEYS plus `type`, `items` and `fields` kept as the frame the rules hang on
+## (completions are dropped). Independent of `spec`: later edits to either do not reach the other.
+static func rules_of(spec: Dictionary) -> Dictionary:
+	var out := { }
+	for k in RULE_KEYS:
+		if spec.has(k):
+			out[k] = spec[k].duplicate(true) if spec[k] is Dictionary else spec[k]
+	if spec.has("type"):
+		out["type"] = spec["type"]
+	if spec.get("items") is Dictionary:
+		out["items"] = rules_of(spec["items"])
+	if spec.get("fields") is Dictionary:
+		var fields := { }
+		for key in spec["fields"]:
+			if spec["fields"][key] is Dictionary:
+				fields[key] = rules_of(spec["fields"][key])
+		out["fields"] = fields
+	return out
 
 
 ## A deep, independent copy of a spec. Nested items / fields / enum are copied too.
