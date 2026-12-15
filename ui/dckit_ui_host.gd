@@ -179,6 +179,20 @@ func _bind_core() -> void: # root keys only
 			canvas_layer.layer = v,
 	)
 	_schema.bind("is_mobile", _DCKitNS.UI.mobile_layout.set_manual)
+	_config.is_mobile = _DCKitNS.UI.mobile_layout.manual
+	var s := _DCKitNS.UI.mobile_layout.get_scales()
+	s.font_changed.connect(
+		func(v):
+			_set_console_scale("font_scale", v),
+	)
+	s.space_changed.connect(
+		func(v):
+			_set_console_scale("space_scale", v),
+	)
+	s.log_font_changed.connect(
+		func(v):
+			_set_console_scale("log_font_scale", v),
+	)
 
 
 func _bind_console_base() -> void: # common console keys, backed by host-side state
@@ -194,7 +208,20 @@ func _bind_console_base() -> void: # common console keys, backed by host-side st
 	_schema.bind("log_font_scale", s.set_log_font)
 
 
+func _set_console_scale(key: String, value: float) -> void:
+	if _config.console:
+		_config.console.set(key, value)
+
+
+func _seed_console_scales(res: DCConsoleConfig) -> void:
+	var s := _DCKitNS.UI.mobile_layout.get_scales()
+	res.font_scale = s.font
+	res.space_scale = s.space
+	res.log_font_scale = s.log_font
+
+
 func _on_mobile_manual_changed(is_mobile: bool) -> void:
+	_config.is_mobile = is_mobile
 	split.touch_dragger_enabled = is_mobile
 
 
@@ -227,10 +254,9 @@ func _install_console(new_console: _DCKitNS.UI.ConsoleBase) -> void:
 	_console = new_console
 	_console.ui_close_requested.connect(hide_console) # once per console instance
 
-	var prev := _config.console
 	_config.console = _console.create_config()
-	if prev:
-		_config.console.copy_scales_from(prev)
+	_seed_console_scales(_config.console)
+
 	_schema.register_console(_config.console, _console)
 	_bind_console_base()
 	_schema.apply_console_resource(_config.console)
@@ -295,15 +321,6 @@ func _place_in_dock() -> void:
 	var index := 0 if _console_first() else 1
 	# Child order decides the side: console first = left/top.
 	split.move_child(_console, mini(index, split.get_child_count() - 1))
-	print("Edge: ", _edge)
-	print("Console index: ", _console.get_index())
-	print(
-		"Children: ",
-		split.get_children().map(
-			func(n):
-				return n.name,
-		),
-	)
 	split.visible = _open
 	_update_min_size()
 	_ratio_pending = true
