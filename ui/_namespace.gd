@@ -19,7 +19,6 @@ const InputFeedbackController := preload("./controllers/input_feedback_controlle
 const Signature = preload("./controllers/signature_info.gd")
 
 const MobileLayout := preload("./utills/mobile_layout.gd")
-const ConfigSchema := preload("./utills/ui_config_schema.gd")
 
 static var mobile_layout: MobileLayout = null:
 	get():

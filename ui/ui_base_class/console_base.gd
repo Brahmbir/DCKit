@@ -47,8 +47,8 @@ func create_config() -> DCConsoleConfig:
 	return DCConsoleConfig.new()
 
 
-## Override: push one console-config value into the UI.
-func apply_config_key(_key: String, _value: Variant) -> void:
+## Override: push the console config into the UI. Called on every config change.
+func apply_config(_cfg: DCConsoleConfig) -> void:
 	pass
 
 

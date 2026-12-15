@@ -12,13 +12,53 @@ enum WindowEdge {
 	BOTTOM,
 }
 
-@export var mode: ConsoleMode = ConsoleMode.DOCK
-@export var edge: WindowEdge = WindowEdge.BOTTOM
-@export var canvas_layer: int = 1
-@export var is_mobile: bool = false
+@export var mode: ConsoleMode = ConsoleMode.DOCK:
+	set(v):
+		if mode != v:
+			mode = v
+			emit_changed()
+@export var edge: WindowEdge = WindowEdge.BOTTOM:
+	set(v):
+		if edge != v:
+			edge = v
+			emit_changed()
+@export var canvas_layer: int = 1:
+	set(v):
+		if canvas_layer != v:
+			canvas_layer = v
+			emit_changed()
+@export var is_mobile: bool = false:
+	set(v):
+		if is_mobile != v:
+			is_mobile = v
+			emit_changed()
 
-@export var console: DCConsoleConfig
+@export_range(0.5, 3.0, 0.05) var font_scale := 1.0:
+	set(v):
+		v = clampf(v, 0.5, 3.0)
+		if not is_equal_approx(font_scale, v):
+			font_scale = v
+			emit_changed()
+@export_range(0.5, 3.0, 0.05) var space_scale := 1.0:
+	set(v):
+		v = clampf(v, 0.5, 3.0)
+		if not is_equal_approx(space_scale, v):
+			space_scale = v
+			emit_changed()
+@export_range(0.5, 3.0, 0.05) var log_font_scale := 1.0:
+	set(v):
+		v = clampf(v, 0.5, 3.0)
+		if not is_equal_approx(log_font_scale, v):
+			log_font_scale = v
+			emit_changed()
 
-
-func duplicate_clean() -> DCUIConfig:
-	return duplicate(true) as DCUIConfig
+@export var console: DCConsoleConfig:
+	set(v):
+		if console == v:
+			return
+		if console:
+			console.changed.disconnect(emit_changed)
+		console = v
+		if console:
+			console.changed.connect(emit_changed)
+		emit_changed()

@@ -78,15 +78,12 @@ func get_bg_color() -> Color:
 
 
 func create_config() -> DCConsoleConfig:
-	return SimpleConsoleConfig.new()
+	return DCConsoleConfig.new()
 
 
-func apply_config_key(key: String, value: Variant) -> void:
-	match key:
-		"accent":
-			pass # TODO: apply accent
-		"show_line_numbers":
-			pass # TODO: apply line numbers
+func apply_config(cfg: DCConsoleConfig) -> void:
+	set_bg_color(cfg.bg_color)
+	# TODO: apply DCConsoleConfig.accent / show_line_numbers
 
 
 func grab_focus_on_input():

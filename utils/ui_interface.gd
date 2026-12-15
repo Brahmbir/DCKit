@@ -7,16 +7,24 @@ signal console_changed(console: _DCKitNS.UI.ConsoleBase) # after every install/s
 signal placement_changed(mode: DCUIConfig.ConsoleMode, edge: DCUIConfig.WindowEdge)
 
 
+func set_connection_request_callback(callback: Callable):
+	return
+
+
+func request_connections() -> void:
+	return
+
+
+func get_config() -> DCUIConfig:
+	return DCUIConfig.new()
+
+
 func set_console_scene(scene: PackedScene) -> bool:
 	return false
 
 
 func reset_console_scene() -> bool:
 	return false
-
-
-func set_connection_request_callback(callback: Callable):
-	return
 
 
 #region visibility API for console UI
@@ -35,23 +43,3 @@ func toggle_console() -> void:
 func is_console_open() -> bool:
 	return false
 #endregion
-
-
-func request_connections() -> void:
-	return
-
-
-func configure(config: Dictionary) -> void:
-	return
-
-
-func apply_config(_cfg: DCUIConfig) -> void:
-	return
-
-
-func get_config() -> DCUIConfig:
-	return null
-
-
-func get_config_schema() -> Dictionary:
-	return { }

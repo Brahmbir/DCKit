@@ -5,7 +5,6 @@ const DEFAULT_CONSOLE_SCENE: PackedScene = preload("./simple_console/SimpleConso
 @export_group("Console Scene")
 @export var console_scene: PackedScene = DEFAULT_CONSOLE_SCENE
 
-
 @export_group("Dock size")
 # Console's share of the screen. x: left/right dock, y: top/bottom dock.
 @export var default_split_ratio: Vector2 = Vector2(0.45, 0.65)
@@ -13,17 +12,8 @@ const DEFAULT_CONSOLE_SCENE: PackedScene = preload("./simple_console/SimpleConso
 
 # State the host owns, so it outlives any one console.
 var cmd_history_obj: _DCKitNS.UI.CommandHistory = _DCKitNS.UI.CommandHistory.new()
-var _mode: DCUIConfig.ConsoleMode:
-	get:
-		return _config.mode
-	set(v):
-		_config.mode = v
-var _edge: DCUIConfig.WindowEdge:
-	# remembered while in WINDOW mode
-	get:
-		return _config.edge
-	set(v):
-		_config.edge = v
+var _mode: DCUIConfig.ConsoleMode
+var _edge: DCUIConfig.WindowEdge # remembered while in WINDOW mode
 
 var _console: _DCKitNS.UI.ConsoleBase = null
 var _open := true # independent of mode: whichever host is active follows this
@@ -32,8 +22,13 @@ var _ratio_serial := 0 # bumped on every layout request; stale awaits bail out
 
 var _connection_request_callback: Callable
 
-var _config := DCUIConfig.new()
-var _schema: _DCKitNS.UI.ConfigSchema
+var _config := DCUIConfig.new():
+	# protect from null crash
+	get():
+		if _config:
+			return _config
+		_config = DCUIConfig.new()
+		return _config
 
 @onready var split: SplitContainer = $CanvasLayer/SplitContainer
 @onready var window: Window = $Window
@@ -41,14 +36,9 @@ var _schema: _DCKitNS.UI.ConfigSchema
 @onready var canvas_layer: CanvasLayer = $CanvasLayer
 
 
-func _init() -> void:
-	_config.canvas_layer = _DCKitSetting.get_default_canvas_layer()
-	_config.edge = _DCKitSetting.get_window_edge()
-	_config.mode = _DCKitSetting.get_console_mode()
-	_schema = _DCKitNS.UI.ConfigSchema.new(_config)
-
-
 func _ready() -> void:
+	_reset_config()
+
 	canvas_layer.layer = _DCKitSetting.get_default_canvas_layer()
 	window.close_requested.connect(hide_console)
 
@@ -60,7 +50,7 @@ func _ready() -> void:
 	_DCKitNS.UI.mobile_layout.manual_changed.connect(_on_mobile_manual_changed)
 	_on_mobile_manual_changed(_DCKitNS.UI.mobile_layout.manual)
 
-	_bind_core()
+	_connect_scales()
 
 	var new_console := _instantiate_console(console_scene)
 	if new_console == null and console_scene != DEFAULT_CONSOLE_SCENE:
@@ -71,22 +61,31 @@ func _ready() -> void:
 	_install_console(new_console)
 
 
-func configure(values: Dictionary) -> void:
-	if _console:
-		_schema.apply(values)
-
-
-func apply_config(cfg: DCUIConfig) -> void:
-	if _console:
-		_schema.apply_resource(cfg)
-
-
 func get_config() -> DCUIConfig:
-	return _config.duplicate_clean()
+	return _config
 
 
-func get_config_schema() -> Dictionary:
-	return _schema.snapshot() if _console else { }
+func _reset_config() -> void:
+	_config.canvas_layer = _DCKitSetting.get_default_canvas_layer()
+	_config.edge = _DCKitSetting.get_window_edge()
+	_config.mode = _DCKitSetting.get_console_mode()
+	_config.changed.connect(_sync_config)
+
+
+func _sync_config() -> void:
+	canvas_layer.layer = _config.canvas_layer
+	_DCKitNS.UI.mobile_layout.set_manual(_config.is_mobile)
+	set_mode(_config.mode)
+	set_edge(_config.edge)
+	var s := _DCKitNS.UI.mobile_layout.get_scales()
+	s.set_font(_config.font_scale)
+	s.set_space(_config.space_scale)
+	s.set_log_font(_config.log_font_scale)
+
+	var c := _config.console
+	if _console == null or c == null:
+		return
+	_console.apply_config(c)
 
 
 #region console ownership
@@ -124,6 +123,7 @@ func set_mode(new_mode: DCUIConfig.ConsoleMode) -> void:
 		_console.release_focus_on_input()
 
 	_mode = new_mode
+	_config.mode = new_mode
 	_apply()
 
 	if _console and _open:
@@ -134,6 +134,7 @@ func set_edge(new_edge: DCUIConfig.WindowEdge) -> void:
 	if new_edge == _edge:
 		return
 	_edge = new_edge
+	_config.edge = new_edge
 	if _mode != DCUIConfig.ConsoleMode.DOCK:
 		placement_changed.emit(_mode, _edge) # kept for later, nothing visible changes
 		return
@@ -184,55 +185,24 @@ func set_connection_request_callback(callback: Callable) -> void:
 		_connection_request_callback = callback
 
 
-func _bind_core() -> void: # root keys + live write-back
-	_schema.bind("mode", set_mode)
-	_schema.bind("edge", set_edge)
-	_schema.bind(
-		"canvas_layer",
-		func(v):
-			canvas_layer.layer = v,
-	)
-	_schema.bind("is_mobile", _DCKitNS.UI.mobile_layout.set_manual)
-
-	_config.is_mobile = _DCKitNS.UI.mobile_layout.manual
+func _connect_scales() -> void:
 	var s := _DCKitNS.UI.mobile_layout.get_scales()
+	_config.is_mobile = _DCKitNS.UI.mobile_layout.manual
 	s.font_changed.connect(
 		func(v):
-			_set_console_scale("font_scale", v),
+			if _config:
+				_config.font_scale = v,
 	)
 	s.space_changed.connect(
 		func(v):
-			_set_console_scale("space_scale", v),
+			if _config:
+				_config.space_scale = v,
 	)
 	s.log_font_changed.connect(
 		func(v):
-			_set_console_scale("log_font_scale", v),
+			if _config:
+				_config.log_font_scale = v,
 	)
-
-
-func _bind_console_base() -> void:
-	var s := _DCKitNS.UI.mobile_layout.get_scales()
-	_schema.bind(
-		"bg_color",
-		func(v):
-			if _console:
-				_console.set_bg_color(v),
-	)
-	_schema.bind("font_scale", s.set_font)
-	_schema.bind("space_scale", s.set_space)
-	_schema.bind("log_font_scale", s.set_log_font)
-
-
-func _set_console_scale(key: String, value: float) -> void:
-	if _config.console:
-		_config.console.set(key, value)
-
-
-func _seed_console_scales(res: DCConsoleConfig) -> void:
-	var s := _DCKitNS.UI.mobile_layout.get_scales()
-	res.font_scale = s.font
-	res.space_scale = s.space
-	res.log_font_scale = s.log_font
 
 
 func _on_mobile_manual_changed(is_mobile: bool) -> void:
@@ -262,7 +232,6 @@ func _instantiate_console(scene: PackedScene) -> _DCKitNS.UI.ConsoleBase:
 func _uninstall_console() -> void:
 	if _console == null:
 		return
-	_schema.remove_owner(_console)
 	_config.console = null
 	if _open:
 		_console.release_focus_on_input()
@@ -280,11 +249,8 @@ func _install_console(new_console: _DCKitNS.UI.ConsoleBase) -> void:
 	_console = new_console
 	_console.ui_close_requested.connect(hide_console)
 
-	_config.console = _console.create_config()
-	_seed_console_scales(_config.console)
-	_schema.register_console(_config.console, _console)
-	_bind_console_base() # after register: overrides the setters register derived
-	_schema.apply_console_resource(_config.console)
+	var cfg := _console.create_config()
+	_config.console = cfg # emits changed -> _sync_config pushes it to the console
 
 	_apply()
 	_update_connections()

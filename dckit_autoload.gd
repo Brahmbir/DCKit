@@ -70,24 +70,9 @@ func reset_console_scene() -> bool:
 	#return _dc_kit_ui != null and _dc_kit_ui.reset_console_scene()
 
 
-func configure_ui(config: Dictionary) -> void:
-	if not _dc_kit_ui:
-		Utils.warn("DCKit.configure_ui()", "no UI present, config ignored")
-		return
-	_dc_kit_ui.configure(config)
-
-
-func apply_ui_config(cfg: DCUIConfig) -> void:
-	if _dc_kit_ui:
-		_dc_kit_ui.apply_config(cfg)
-
-
+## The live UI config; changing its properties (or `console`'s) applies immediately. Null without a UI.
 func get_ui_config() -> DCUIConfig:
-	return _dc_kit_ui.get_config() if _dc_kit_ui else null
-
-
-func get_ui_schema() -> Dictionary:
-	return _dc_kit_ui.get_config_schema() if _dc_kit_ui else { }
+	return _dc_kit_ui.get_config() if _dc_kit_ui else DCUIConfig.new()
 
 
 func has_backend() -> bool:
