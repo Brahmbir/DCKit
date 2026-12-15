@@ -22,13 +22,7 @@ var _ratio_serial := 0 # bumped on every layout request; stale awaits bail out
 
 var _connection_request_callback: Callable
 
-var _config := DCUIConfig.new():
-	# protect from null crash
-	get():
-		if _config:
-			return _config
-		_config = DCUIConfig.new()
-		return _config
+var _config := DCUIConfig.new()
 
 @onready var split: SplitContainer = $CanvasLayer/SplitContainer
 @onready var window: Window = $Window
@@ -36,9 +30,11 @@ var _config := DCUIConfig.new():
 @onready var canvas_layer: CanvasLayer = $CanvasLayer
 
 
-func _ready() -> void:
-	_reset_config()
+func _init() -> void:
+	_init_config()
 
+
+func _ready() -> void:
 	canvas_layer.layer = _DCKitSetting.get_default_canvas_layer()
 	window.close_requested.connect(hide_console)
 
@@ -65,10 +61,14 @@ func get_config() -> DCUIConfig:
 	return _config
 
 
-func _reset_config() -> void:
+func _init_config() -> void:
+	var s := _DCKitNS.UI.mobile_layout.get_scales()
 	_config.canvas_layer = _DCKitSetting.get_default_canvas_layer()
 	_config.edge = _DCKitSetting.get_window_edge()
 	_config.mode = _DCKitSetting.get_console_mode()
+	_config.font_scale = s.font
+	_config.space_scale = s.space
+	_config.log_font_scale = s.log_font
 	_config.changed.connect(_sync_config)
 
 
@@ -190,18 +190,15 @@ func _connect_scales() -> void:
 	_config.is_mobile = _DCKitNS.UI.mobile_layout.manual
 	s.font_changed.connect(
 		func(v):
-			if _config:
-				_config.font_scale = v,
+			_config.font_scale = v,
 	)
 	s.space_changed.connect(
 		func(v):
-			if _config:
-				_config.space_scale = v,
+			_config.space_scale = v,
 	)
 	s.log_font_changed.connect(
 		func(v):
-			if _config:
-				_config.log_font_scale = v,
+			_config.log_font_scale = v,
 	)
 
 

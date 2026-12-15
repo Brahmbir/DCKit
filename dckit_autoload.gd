@@ -70,7 +70,8 @@ func reset_console_scene() -> bool:
 	#return _dc_kit_ui != null and _dc_kit_ui.reset_console_scene()
 
 
-## The live UI config; changing its properties (or `console`'s) applies immediately. Null without a UI.
+## The live UI config; setting its properties (or `console`'s) applies immediately.
+## Without a UI it returns a detached config, so writes do nothing.
 func get_ui_config() -> DCUIConfig:
 	return _dc_kit_ui.get_config() if _dc_kit_ui else DCUIConfig.new()
 

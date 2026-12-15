@@ -331,8 +331,8 @@ func _execute(
 		_log_system(msg, cmd_ctx.breadcrumb)
 
 	# A handler takes the context or nothing (register() refuses anything else).
-	var raw_result = await (
-		handler.call() if handler.get_argument_count() == 0 else handler.call(cmd_ctx)
+	var raw_result = (
+		await handler.call() if handler.get_argument_count() == 0 else await handler.call(cmd_ctx)
 	)
 
 	if profiled:

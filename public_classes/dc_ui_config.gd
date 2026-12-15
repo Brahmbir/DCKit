@@ -52,7 +52,8 @@ enum WindowEdge {
 			log_font_scale = v
 			emit_changed()
 
-@export var console: DCConsoleConfig:
+@export var console: Resource:
+	# any console resource
 	set(v):
 		if console == v:
 			return
