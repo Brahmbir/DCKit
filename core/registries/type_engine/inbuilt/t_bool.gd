@@ -59,7 +59,7 @@ static func part_hint(p_name: String, p_desc: String = "") -> DCType.Part:
 		.Part
 		.new(p_name, "<bool>", p_desc)
 		.validate(_bool_validator())
-		.suggest(
+		.completions(
 			func():
 				return Keywords.BOOLS,
 		)

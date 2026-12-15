@@ -246,7 +246,7 @@ class Signature extends RefCounted:
 #
 # Usage:
 #   Part.new("x", "<float>", "World-space X component")
-#   Part.new("name", "<const>", "Named constant").suggest(fn).validate(fn)
+#   Part.new("name", "<const>", "Named constant").completions(fn).validate(fn)
 #   Part.new("pos", "<Vector2>").accepts([TYPE_VECTOR2, TYPE_STRING])
 
 ## A call to write as source: used inside canonical() results to name a type explicitly.
@@ -268,7 +268,7 @@ class Part extends RefCounted:
 	var description: String # BBCode — shown below the slot label
 	var validator: Callable # (value: String) -> String   empty string = valid
 	var spec: Variant:
-		# see Spec; assign any shorthand to replace it, suggest() adds to it
+		# see Spec; assign any shorthand to replace it, completions() adds to it
 		get:
 			return _spec
 		set(value):
@@ -301,7 +301,7 @@ class Part extends RefCounted:
 		return self
 
 
-	func suggest(source: Variant) -> Part:
+	func completions(source: Variant) -> Part:
 		_spec = Spec.merge(_spec, Spec.normalize(source))
 		return self
 

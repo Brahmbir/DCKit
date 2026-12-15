@@ -88,7 +88,7 @@ static func part_hint(
 	)
 
 	if p_suggest.is_valid():
-		hint.suggest(p_suggest)
+		hint.completions(p_suggest)
 
 	return hint
 

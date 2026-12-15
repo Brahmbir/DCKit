@@ -139,7 +139,7 @@ class Param extends RefCounted:
 	## Leave empty when the param is self-explanatory from the command description (BBCode).
 	var description: String
 	## What this parameter is and what to offer for it — see Spec. Assign any shorthand
-	## (Array, Callable, TYPE_*, Dictionary) to replace it; suggest() adds to it.
+	## (Array, Callable, TYPE_*, Dictionary) to replace it; completions() adds to it.
 	var spec: Variant:
 		get:
 			return _spec
@@ -150,7 +150,7 @@ class Param extends RefCounted:
 	var is_rest := false
 
 	## By default an argument command may return no value (DCResult.done). Set true via expect_value()
-	## to fail when it does. Params with a constraining spec (type, choices, min...) imply it.
+	## to fail when it does. Params with a constraining spec (type, enum, min...) imply it.
 	var expects_value := false
 
 
@@ -162,11 +162,11 @@ class Param extends RefCounted:
 	var is_required := false
 
 	## name → value. Input matching a key resolves to its value before type coercion.
-	var choices: Dictionary:
+	var enum_values: Dictionary:
 		get:
-			return _spec.get("choices", { })
+			return _spec.get("enum", { })
 		set(value):
-			_spec["choices"] = value
+			_spec["enum"] = value
 
 
 	## A deep copy of `param`'s spec ({} for null), safe to edit or reuse in another Param.
@@ -188,11 +188,11 @@ class Param extends RefCounted:
 
 
 	## An enum: a GDScript enum or { name: value } Dictionary, an Array of names, or "A,B:5,C".
-	## WARNING: choices are fixed when the param is registered or merged. They do not refresh, so
+	## WARNING: enum values are fixed when the param is registered or merged. They do not refresh, so
 	## re-merge the param if the names change (e.g. per level). The user must type a listed name or value:
 	## other values, such as a literal Vector3, are rejected by Spec.check.
 	func enum_of(source: Variant) -> Param:
-		choices = Spec.choices_of(source)
+		enum_values = Spec.enum_of(source)
 		return self
 
 
@@ -202,8 +202,8 @@ class Param extends RefCounted:
 
 
 	## Adds to the spec. Array / Callable (must not await) → suggestions, TYPE_* → type, Dictionary → a full spec.
-	## Suggestions as a Dictionary go under the key: { "suggest": { label: insert_variant | { insert_variant, quotes } } }.
-	func suggest(source: Variant) -> Param:
+	## Suggestions as a Dictionary go under the key: { "completions": { label: insert_variant | { insert_variant, quotes } } }.
+	func completions(source: Variant) -> Param:
 		_spec = Spec.merge(_spec, Spec.normalize(source))
 		return self
 
@@ -227,7 +227,7 @@ class Param extends RefCounted:
 	func enforces_value() -> bool:
 		if expects_value:
 			return true
-		for k in ["type", "items", "fields", "choices", "unique", "min", "max", "validate"]:
+		for k in ["type", "items", "fields", "enum", "unique", "min", "max", "validate"]:
 			if _spec.has(k):
 				return true
 		return false

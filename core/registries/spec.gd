@@ -5,7 +5,7 @@ const Keywords := _DCKitNS.Keywords
 
 
 ## Runtime check of a resolved value against a spec. Returns "" when fine, else the first problem.
-## Order: choices, structure (size, unique, items / fields), then `validate`.
+## Order: enum_map, structure (size, unique, items / fields), then `validate`.
 static func check(value: Variant, spec: Dictionary) -> String:
 	if spec.is_empty():
 		return ""
@@ -16,8 +16,8 @@ static func check(value: Variant, spec: Dictionary) -> String:
 	var as_list = as_array(v) # packed arrays are checked like Arrays
 	if as_list != null:
 		v = as_list
-	if spec.has("choices") and not _in_choices(v, spec["choices"]):
-		return "expected one of: %s." % ", ".join(PackedStringArray(spec["choices"].keys()))
+	if spec.has("enum") and not _in_enum(v, spec["enum"]):
+		return "expected one of: %s." % ", ".join(PackedStringArray(spec["enum"].keys()))
 	if spec.has("items") and not v is Array:
 		return "expected an array."
 	if spec.has("fields") and not v is Dictionary:
@@ -45,7 +45,7 @@ static func check(value: Variant, spec: Dictionary) -> String:
 
 # What the declared type refuses. By now a parseable number or bool word has been converted, so
 # text that is left is not that type. Text is fine where the type is text, and where the value is
-# one of the spec's own choices or a list / dictionary (those say what they expected themselves).
+# one of the spec's own enum_map or a list / dictionary (those say what they expected themselves).
 # null passes for String like it does in the analyzer; a whole number widens to float.
 const _TEXT_TYPES := [TYPE_NIL, TYPE_OBJECT, TYPE_STRING, TYPE_STRING_NAME, TYPE_NODE_PATH]
 
@@ -56,7 +56,7 @@ static func _type_error(v: Variant, spec: Dictionary) -> String:
 		return ""
 	var got := typeof(v)
 	if v is String:
-		if _TEXT_TYPES.has(t) or spec.has("choices") or spec.has("items") or spec.has("fields"):
+		if _TEXT_TYPES.has(t) or spec.has("enum") or spec.has("items") or spec.has("fields"):
 			return ""
 		return "expected %s, got text." % type_string(t)
 	if (
@@ -75,16 +75,16 @@ static func _type_error(v: Variant, spec: Dictionary) -> String:
 	]
 
 
-## Order: choices, structure (size, unique, items / fields), then `validate`, a Callable that returns
+## Order: enum_map, structure (size, unique, items / fields), then `validate`, a Callable that returns
 ## true/false, or a String (the error message, "" when fine).
 ## A bare literal String read as the spec's type (int, float, bool); anything else comes back unchanged.
 static func coerce(v: Variant, spec: Dictionary) -> Variant:
 	return _typed(v, spec)
 
 
-## Whether `v` is one of `choices`: a name (any case) or a value.
-static func accepts(v: Variant, choices: Dictionary) -> bool:
-	return _in_choices(v, choices)
+## Whether `v` is one of `enum_map`: a name (any case) or a value.
+static func accepts(v: Variant, enum_map: Dictionary) -> bool:
+	return _in_enum(v, enum_map)
 
 
 static func _check_array(v: Array, spec: Dictionary) -> String:
@@ -156,9 +156,9 @@ static func _typed(v: Variant, spec: Dictionary) -> Variant:
 	return v
 
 
-static func _in_choices(v: Variant, choices: Dictionary) -> bool:
+static func _in_enum(v: Variant, enum_map: Dictionary) -> bool:
 	if v is String or v is int or v is float or v is bool:
-		for k in choices:
+		for k in enum_map:
 			if str(k).nocasecmp_to(str(v)) == 0:
 				return true
-	return choices.values().has(v)
+	return enum_map.values().has(v)

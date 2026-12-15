@@ -111,7 +111,7 @@ func _get_var() -> DCDefinition:
 		"Reads a variable like [code]$name[/code] does: live values are run and the current "
 		+ "value is returned. Returns the default when the variable does not exist.",
 		[
-			DCDefinition.Param.new("name").suggest(_vars.get_keys),
+			DCDefinition.Param.new("name").completions(_vars.get_keys),
 			DCDefinition
 			.Param
 			.new("default")
@@ -134,7 +134,7 @@ func _exists_var() -> DCDefinition:
 				return DCResult.fail("Invalid variable name '%s'." % key)
 			return DCResult.ok(_vars.has(key)),
 		"Returns [b]true[/b] if the variable exists, [b]false[/b] otherwise.",
-		[DCDefinition.Param.new("name").suggest(_vars.get_keys)],
+		[DCDefinition.Param.new("name").completions(_vars.get_keys)],
 	)
 
 
@@ -181,7 +181,7 @@ func _delete_var() -> DCDefinition:
 				return DCResult.fail("Variable '%s' does not exist." % key)
 			return DCResult.say(""),
 		"Deletes a variable, static or deferred. Fails if it does not exist.",
-		[DCDefinition.Param.new("name").suggest(_vars.get_keys)],
+		[DCDefinition.Param.new("name").completions(_vars.get_keys)],
 	)
 
 
@@ -200,5 +200,5 @@ func _try_delete_var() -> DCDefinition:
 			_vars.delete(key)
 			return DCResult.say(""),
 		"Deletes a variable if it exists. Succeeds silently when absent.",
-		[DCDefinition.Param.new("name").suggest(_vars.get_keys)],
+		[DCDefinition.Param.new("name").completions(_vars.get_keys)],
 	)

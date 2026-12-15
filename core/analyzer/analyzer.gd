@@ -365,10 +365,10 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 				)
 			)
 	elif n is Nodes.StringNode:
-		if spec.has("choices"):
-			var names: Array = spec["choices"].keys().map(str)
+		if spec.has("enum"):
+			var names: Array = spec["enum"].keys().map(str)
 			var typed := Spec.coerce(n.value, spec)
-			if not Spec.accepts(typed, spec["choices"]):
+			if not Spec.accepts(typed, spec["enum"]):
 				var d := _diag(
 					"Expected one of: %s." % ", ".join(PackedStringArray(names)),
 					n.start_pos,
@@ -401,11 +401,11 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 			)
 	elif n is Nodes.NullNode:
 		var t: int = spec.get("type", TYPE_NIL)
-		if spec.has("choices"):
+		if spec.has("enum"):
 			out.append(
 				_diag(
 					"Expected one of: %s."
-					% ", ".join(PackedStringArray(spec["choices"].keys().map(str))),
+					% ", ".join(PackedStringArray(spec["enum"].keys().map(str))),
 					n.start_pos,
 					span,
 					Diagnostic.Severity.ERROR,
@@ -451,7 +451,7 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 
 # True when the slot holds a single value of a type that no list or dictionary can be.
 func _wants_scalar(t: int, spec: Dictionary) -> bool:
-	if spec.has("choices"):
+	if spec.has("enum"):
 		return true
 	return (
 		t != TYPE_NIL and t != TYPE_OBJECT and t != TYPE_ARRAY

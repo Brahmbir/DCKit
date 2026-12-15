@@ -109,7 +109,7 @@ func _bat() -> DCDefinition:
 			.Param
 			.new("path")
 			.describe("Path to the script file. Relative paths resolve from the configured root folder.")
-			.suggest(
+			.completions(
 				func() -> Array[String]:
 					var out: Array[String] = []
 

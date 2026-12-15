@@ -250,7 +250,7 @@ func _merge_into(p: DCDefinition.Param, param: DCDefinition.Param) -> DCDefiniti
 		p.description = param.description
 	p.is_rest = p.is_rest or param.is_rest
 	p.expects_value = p.expects_value or param.expects_value
-	p.suggest(param.spec)
+	p.completions(param.spec)
 	return p
 
 

@@ -2,11 +2,11 @@
 ## Runtime rules (check) live in the private core/registries/spec.gd, which extends this.
 extends RefCounted
 ## A spec is a plain Dictionary describing one value. Every key is optional:
-##   what it is      type  items  fields  choices
-##   what to offer   suggest
+##   what it is      type  items  fields  enum
+##   what to offer   completions
 ##   what to enforce unique  min  max  validate
 ## Anywhere a spec is expected you may pass a shorthand instead:
-##   Array / Callable → { suggest }     TYPE_* constant → { type }     Dictionary → the spec itself
+##   Array / Callable → { completions }     TYPE_* constant → { type }     Dictionary → the spec itself
 ##
 ## Helpers build specs from Godot's own property hints (the `hint` / `hint_string` pair used by
 ## @export_*, get_property_list() and get_method_list()):
@@ -14,7 +14,7 @@ extends RefCounted
 ##
 ## Authors use Param (DCDefinition.Param); this class is its engine.
 
-const KEYS := ["type", "items", "fields", "choices", "suggest", "unique", "min", "max", "validate"]
+const KEYS := ["type", "items", "fields", "enum", "completions", "unique", "min", "max", "validate"]
 
 const FLOAT_CONSTS := { "INF": INF, "NAN": NAN }
 
@@ -36,7 +36,7 @@ const Utils = preload("../../utils/utils.gd")
 
 
 ## A value of `type` refined by a property hint:
-##   PROPERTY_HINT_ENUM "A,B:5,C"           → choices            PROPERTY_HINT_ENUM_SUGGESTION "a,b" → suggest
+##   PROPERTY_HINT_ENUM "A,B:5,C"           → enum               PROPERTY_HINT_ENUM_SUGGESTION "a,b" → completions
 ##   PROPERTY_HINT_RANGE "0,100,1"          → min / max          PROPERTY_HINT_ARRAY_TYPE            → items
 ##   PROPERTY_HINT_DICTIONARY_TYPE "K;V"    → fields["*"]
 ## `obj` lets an enum written as a class path (what Array[Mode] reports) be resolved to its values.
@@ -55,9 +55,9 @@ static func of(
 		PROPERTY_HINT_ENUM:
 			var c := parse_enum(hint_string, type == TYPE_STRING)
 			if not c.is_empty():
-				out["choices"] = c
+				out["enum"] = c
 		PROPERTY_HINT_ENUM_SUGGESTION:
-			out["suggest"] = parse_enum(hint_string, true).keys()
+			out["completions"] = parse_enum(hint_string, true).keys()
 		PROPERTY_HINT_RANGE:
 			_range(out, type, hint_string)
 		PROPERTY_HINT_ARRAY_TYPE:
@@ -106,7 +106,7 @@ static func as_array(v: Variant) -> Variant:
 	return null
 
 
-static func choices_of(source: Variant) -> Dictionary:
+static func enum_of(source: Variant) -> Dictionary:
 	if source is Dictionary:
 		return source
 	if source is Array or source is PackedStringArray:
@@ -161,7 +161,7 @@ static func element(hint_string: String, obj: Object = null) -> Dictionary:
 	if t > TYPE_NIL:
 		return { "type": t }
 	var found := enum_by_path(hs, obj)
-	return { "type": TYPE_INT, "choices": found } if not found.is_empty() else { }
+	return { "type": TYPE_INT, "enum": found } if not found.is_empty() else { }
 
 
 ## "res://x.gd.Cmds.Mode" → the enum { name: value } declared in obj's script, or {}.
@@ -202,7 +202,7 @@ static func at(spec: Dictionary, path: Array) -> Dictionary:
 	return spec
 
 
-## A deep, independent copy of a spec. Nested items / fields / choices are copied too.
+## A deep, independent copy of a spec. Nested items / fields / enum are copied too.
 static func copy(spec: Dictionary) -> Dictionary:
 	return spec.duplicate(true)
 
@@ -211,9 +211,9 @@ static func normalize(raw: Variant) -> Dictionary:
 	if raw == null:
 		return { }
 	if raw is Callable or raw is Array:
-		return { "suggest": raw }
+		return { "completions": raw }
 	if raw is PackedStringArray:
-		return { "suggest": Array(raw) }
+		return { "completions": Array(raw) }
 	if raw is int:
 		return of(raw)
 	if raw is Object and raw.get("spec") is Dictionary:
@@ -244,12 +244,12 @@ static func merge(base: Dictionary, over: Dictionary) -> Dictionary:
 static func from_property(info: Dictionary, obj: Object = null) -> Dictionary:
 	var out := of(info.get("type", TYPE_NIL), info.get("hint", 0), info.get("hint_string", ""), obj)
 	if (
-		info.get("type") == TYPE_INT and (info.get("usage", 0) & PROPERTY_USAGE_CLASS_IS_ENUM)
-		and not out.has("choices")
+		info.get("type") == TYPE_INT
+		and (info.get("usage", 0) & PROPERTY_USAGE_CLASS_IS_ENUM) and not out.has("enum")
 	):
 		var found := enum_by_path(info.get("class_name", ""), obj)
 		if not found.is_empty():
-			out["choices"] = found
+			out["enum"] = found
 	return out
 
 
@@ -338,7 +338,7 @@ static func _clean(d: Dictionary) -> Dictionary:
 					out[key] = fields
 				else:
 					Utils.error("Spec._clean()", "'fields' must be a Dictionary of key: spec.")
-			"choices":
+			"enum":
 				if v is Dictionary:
 					out[key] = copy(v)
 				elif v is Array or v is PackedStringArray:
@@ -349,9 +349,9 @@ static func _clean(d: Dictionary) -> Dictionary:
 				else:
 					Utils.error(
 						"Spec._clean()",
-						"'choices' must be an enum, a { name: value } Dictionary or an Array of names.",
+						"'enum' must be an enum, a { name: value } Dictionary or an Array of names.",
 					)
-			"suggest":
+			"completions":
 				if v is Callable or v is Array or v is Dictionary:
 					out[key] = v
 				elif v is PackedStringArray:
@@ -359,7 +359,7 @@ static func _clean(d: Dictionary) -> Dictionary:
 				else:
 					Utils.error(
 						"Spec._clean()",
-						"'suggest' must be an Array, a Dictionary or a Callable.",
+						"'completions' must be an Array, a Dictionary or a Callable.",
 					)
 			"unique":
 				out[key] = bool(v)
@@ -376,6 +376,10 @@ static func _clean(d: Dictionary) -> Dictionary:
 						"Spec._clean()",
 						"'validate' must be a Callable returning \"\" or an error message.",
 					)
+			"choices":
+				Utils.error("Spec._clean()", "key 'choices' was renamed 'enum'.")
+			"suggest":
+				Utils.error("Spec._clean()", "key 'suggest' was renamed 'completions'.")
 			_:
 				Utils.error(
 					"Spec._clean()",

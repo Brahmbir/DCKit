@@ -104,7 +104,7 @@ func _help() -> DCDefinition:
 			.Param
 			.new("command")
 			.describe("Command name or alias.")
-			.suggest(_command_names)
+			.completions(_command_names)
 		],
 	)
 

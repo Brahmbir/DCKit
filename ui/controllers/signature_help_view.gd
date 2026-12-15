@@ -68,7 +68,7 @@ func _build_info(def, kind: DCAnalysisResult.Scope.Kind) -> _DCKitNS.UI.Signatur
 				pi.index = i
 				pi.name = p.name
 				pi.description = p.description
-				pi.has_suggestions = p.spec.has("suggest") or p.spec.has("choices")
+				pi.has_suggestions = p.spec.has("completions") or p.spec.has("enum")
 				pi.spec = _spec_info(p.spec)
 				pi.is_rest = p.is_rest
 				c.params.append(pi)
@@ -127,8 +127,8 @@ func _spec_info(spec: Dictionary, depth := 0) -> _DCKitNS.UI.Signature.SpecInfo:
 		s.type = "Dictionary"
 	elif spec.has("items"):
 		s.type = "Array"
-	if spec.has("choices"):
-		s.choices = PackedStringArray(spec["choices"].keys().map(str))
+	if spec.has("enum"):
+		s.choices = PackedStringArray(spec["enum"].keys().map(str))
 	var rules := PackedStringArray()
 	if spec.has("min") or spec.has("max"):
 		rules.append("%s..%s" % [spec.get("min", ""), spec.get("max", "")])

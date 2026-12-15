@@ -49,7 +49,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 
 	var names: Array[String] = []
 	var types: Array[int] = []
-	var sigs: Array[Dictionary] = [] # frozen specs: items / fields / choices
+	var sigs: Array[Dictionary] = [] # frozen specs: items / fields / enum_map
 	var key_sigs: Array[Dictionary] = []
 	var params: Array[DCDefinition.Param] = []
 	var obj := fn.get_object()
@@ -87,12 +87,12 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 			if not r.success:
 				return r
 			var p: DCDefinition.Param = def.params[i]
-			var c := _fit(_lookup(r.value, p.choices), types[i], sigs[i], key_sigs[i])
+			var c := _fit(_lookup(r.value, p.enum_values), types[i], sigs[i], key_sigs[i])
 			if not c.success:
 				var hint := (
 					""
-					if p.choices.is_empty()
-					else " Try: %s." % ", ".join(PackedStringArray(p.choices.keys()))
+					if p.enum_values.is_empty()
+					else " Try: %s." % ", ".join(PackedStringArray(p.enum_values.keys()))
 				)
 				return DCResult.fail("argument %d (%s): %s%s" % [i, p.name, c.message, hint])
 			values.append(c.value)
@@ -151,13 +151,13 @@ static func _fit(v: Variant, type: int, sig: Dictionary, key_sig: Dictionary) ->
 	return DCResult.ok(out)
 
 
-static func _lookup(v: Variant, choices: Dictionary) -> Variant:
-	if choices.is_empty() or not (v is String or v is int or v is float or v is bool):
+static func _lookup(v: Variant, enum_map: Dictionary) -> Variant:
+	if enum_map.is_empty() or not (v is String or v is int or v is float or v is bool):
 		return v
 	var s: String = str(v).strip_edges() # a bare 1 or true still names the key "1" / "true"
-	for k in choices:
+	for k in enum_map:
 		if String(k).nocasecmp_to(s) == 0:
-			var val = choices[k]
+			var val = enum_map[k]
 			return val.call() if val is Callable else val
 	return v
 
@@ -257,8 +257,8 @@ static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResu
 
 # One item / value / key, following its spec all the way down.
 static func _coerce_spec(v: Variant, spec: Dictionary) -> DCResult:
-	if spec.has("choices"):
-		return _coerce_enum(v, spec["choices"])
+	if spec.has("enum"):
+		return _coerce_enum(v, spec["enum"])
 	if spec.has("items"):
 		if not v is Array:
 			return DCResult.fail("expected Array, got %s." % type_string(typeof(v)))
@@ -305,18 +305,18 @@ static func _coerce_dictionary(raw: Dictionary, sig: Dictionary, key_sig: Dictio
 	return DCResult.ok(out)
 
 
-static func _coerce_enum(v: Variant, choices: Dictionary) -> DCResult:
+static func _coerce_enum(v: Variant, enum_map: Dictionary) -> DCResult:
 	var raw = v
 	if raw is String:
 		var s: String = raw.strip_edges()
-		for k in choices:
+		for k in enum_map:
 			if String(k).nocasecmp_to(s) == 0:
-				return DCResult.ok(choices[k])
-		if s.is_valid_int() and choices.values().has(s.to_int()):
+				return DCResult.ok(enum_map[k])
+		if s.is_valid_int() and enum_map.values().has(s.to_int()):
 			return DCResult.ok(s.to_int())
-	elif choices.values().has(raw):
+	elif enum_map.values().has(raw):
 		return DCResult.ok(raw)
-	return DCResult.fail("expected one of: %s." % ", ".join(PackedStringArray(choices.keys())))
+	return DCResult.fail("expected one of: %s." % ", ".join(PackedStringArray(enum_map.keys())))
 
 
 # Best effort: resolves an enum-typed arg through the owning script's constants.

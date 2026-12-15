@@ -585,7 +585,7 @@ func _collection_literal(node: _DCKitNS.Analyzer.Parser.StringNode) -> Variant:
 	return s if truth == null else truth
 
 
-# The parameter's spec rules (choices, unique, min, max, required keys, validate) on a resolved argument.
+# The parameter's spec rules (enum, unique, min, max, required keys, validate) on a resolved argument.
 func _enforce(r: DCResult, def: DCDefinition, index: int) -> DCResult:
 	if not r.success or index < 0 or def.params.is_empty():
 		return r

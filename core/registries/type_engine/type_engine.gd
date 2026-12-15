@@ -106,7 +106,7 @@ static func part_custom(
 	if p_validate.is_valid():
 		p.validate(p_validate)
 	if p_suggest != null:
-		p.suggest(p_suggest)
+		p.completions(p_suggest)
 	if p_why.is_valid():
 		p.explain_with(p_why)
 	return p

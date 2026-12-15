@@ -316,8 +316,8 @@ func _hosted_part_items(scope, loc: Dictionary):
 	var parts: Array = scope.node.parts if scope.node != null else []
 	if host.has("items") and (rt == TYPE_ARRAY or Spec.PACKED_ITEMS.has(rt)):
 		var item: Dictionary = host["items"]
-		if host.has("suggest") and not item.has("suggest"):
-			item = Spec.merge(item, { "suggest": host["suggest"] }) # a suggestion on an array is per item
+		if host.has("completions") and not item.has("completions"):
+			item = Spec.merge(item, { "completions": host["completions"] }) # a suggestion on an array is per item
 		var first := 1 if def.name == "TypedArray" else 0 # TypedArray(type, elements...)
 		if scope.part_index < first:
 			return null # the type name: the part's own suggestions apply
@@ -372,7 +372,7 @@ func _part_items(scope, loc: Dictionary) -> Array:
 var _warned := { }
 
 
-# What a spec offers for one value: its `suggest`, else what its type implies (bool, constructor types).
+# What a spec offers for one value: its `completions`, else what its type implies (bool, constructor types).
 func _spec_items(
 	spec: Dictionary,
 	loc: Dictionary,
@@ -381,22 +381,14 @@ func _spec_items(
 	slot: String,
 	exclude: Array = [],
 ) -> Array:
-	if spec.has("suggest"):
-		return _suggested(spec["suggest"], loc, kind, position, slot, exclude)
-	if spec.has("choices"):
-		return _suggested(
-			spec["choices"].keys(),
-			loc,
-			kind,
-			position,
-			slot,
-			exclude,
-			spec["choices"],
-		) # an enum offers its names
+	if spec.has("completions"):
+		return _suggested(spec["completions"], loc, kind, position, slot, exclude)
+	if spec.has("enum"):
+		return _suggested(spec["enum"].keys(), loc, kind, position, slot, exclude, spec["enum"]) # an enum offers its names
 	return _typed_items(spec.get("type"), loc)
 
 
-## `suggest` is an Array of values (label = insert_variant), a Dictionary { label: insert_variant }, or a
+## `completions` is an Array of values (label = insert_variant), a Dictionary { label: insert_variant }, or a
 ## Callable returning either. A Dictionary value may be an entry { insert_variant, quotes } instead;
 ## `quotes` true / false forces or forbids quoting a String.
 ## A String is inserted as a string (quoted when a bare word would split or change meaning);
@@ -472,7 +464,7 @@ func _normalize(raw) -> Dictionary:
 			_add_candidate(out, v, v)
 	else:
 		_warn_once(
-			"suggest callback returned %s; expected an Array or Dictionary (it must not await)."
+			"completions callback returned %s; expected an Array or Dictionary (it must not await)."
 			% type_string(typeof(raw))
 		)
 	return out
@@ -538,8 +530,8 @@ func _collection_items(scope, loc: Dictionary, cur: int) -> Array:
 	match scope.kind:
 		ScopeKind.ARRAY_ITEM:
 			var item: Dictionary = spec.get("items", { })
-			if spec.has("suggest") and not item.has("suggest"):
-				item = Spec.merge(item, { "suggest": spec["suggest"] }) # a suggestion on an array is per item
+			if spec.has("completions") and not item.has("completions"):
+				item = Spec.merge(item, { "completions": spec["completions"] }) # a suggestion on an array is per item
 			var exclude: Array = _siblings(scope) if spec.get("unique", false) else []
 			return _value_items(item, loc, "item", scope.index, "i:%s" % [scope.path], exclude)
 		ScopeKind.DICT_VALUE:
@@ -553,8 +545,8 @@ func _collection_items(scope, loc: Dictionary, cur: int) -> Array:
 			)
 		_:
 			var keys := _key_items(spec.get("fields", { }), scope, loc, cur)
-			if spec.has("suggest"): # on a dictionary, suggest is the keys (for open maps)
-				keys.append_array(_open_keys(spec["suggest"], scope, loc, cur))
+			if spec.has("completions"): # on a dictionary, completions are the keys (for open maps)
+				keys.append_array(_open_keys(spec["completions"], scope, loc, cur))
 			return keys
 
 
@@ -570,7 +562,7 @@ func _value_items(
 	var in_text: bool = loc.mode == Mode.STRING or loc.mode == Mode.TEMPLATE
 	var concrete: bool = spec.get("type", TYPE_NIL) != TYPE_NIL
 	if (
-		items.is_empty() and not spec.has("suggest") and not concrete and not in_text \
+		items.is_empty() and not spec.has("completions") and not concrete and not in_text \
 				and not spec.has("items")
 		and not spec.has("fields")
 	):

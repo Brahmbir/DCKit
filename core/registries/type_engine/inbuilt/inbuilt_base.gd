@@ -22,7 +22,7 @@ static func const_part(const_names: Array) -> DCType.Part:
 		.Part
 		.new("name", "<const>", "One of: " + ", ".join(const_names))
 		.validate(DCType.Part.enum_validator(const_names))
-		.suggest(
+		.completions(
 			func() -> Array:
 				return const_names,
 		)
