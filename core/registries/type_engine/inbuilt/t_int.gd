@@ -45,7 +45,6 @@ static func create() -> DCType:
 					DCInt.extract,
 					"an integer",
 					[TYPE_INT, TYPE_FLOAT, TYPE_STRING],
-					DCInt.validator(),
 					null,
 					func(val):
 						return _DCKitNS.Registries.Spec.range_error(val),

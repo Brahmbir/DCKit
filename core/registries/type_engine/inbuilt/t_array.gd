@@ -88,7 +88,6 @@ static func type_part(p_name: String, p_desc: String) -> DCType.Part:
 		type_extract,
 		"a type name (int, float, String, Vector2, Variant ...)",
 		[TYPE_STRING],
-		Callable(),
 		Spec.type_names(),
 	)
 

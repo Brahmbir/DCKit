@@ -28,10 +28,4 @@ static func extract(val: DCResult) -> Variant:
 
 
 static func part_hint(p_name: String, p_desc: String = "") -> DCType.Part:
-	return (
-		DCType
-		.Part
-		.new(p_name, "<float>", p_desc)
-		.validate(DCType.Part.float_validator())
-		.accepts([TYPE_FLOAT, TYPE_INT, TYPE_STRING])
-	)
+	return (DCType.Part.new(p_name, "<float>", p_desc).accepts([TYPE_FLOAT, TYPE_INT, TYPE_STRING]))

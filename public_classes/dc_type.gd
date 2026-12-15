@@ -234,11 +234,10 @@ class Signature extends RefCounted:
 #     TYPE_VECTOR2, TYPE_VECTOR3, TYPE_COLOR, TYPE_RECT2, …
 #     (full list in Godot docs: @GlobalScope.Variant.Type)
 #
-# validator vs accepted_types
+# How a Part is accepted
 #
-#   validator      — called when the user is typing a LITERAL string value.
-#                    Receives the raw string, returns "" (ok) or error message.
-#                    Used for range checks, enum membership, format checks.
+#   The kind decides it: number / integer / constant / custom each convert the value themselves
+#   (custom through `extract`). A Part's spec and accepted_types only help the user typing.
 #
 #   accepted_types — checked when the slot receives a non-literal value
 #                    (from a nested type or command).
@@ -246,7 +245,7 @@ class Signature extends RefCounted:
 #
 # Usage:
 #   Part.new("x", "<float>", "World-space X component")
-#   Part.new("name", "<const>", "Named constant").completions(fn).validate(fn)
+#   Part.new("name", "<const>", "Named constant").completions(fn)
 #   Part.new("pos", "<Vector2>").accepts([TYPE_VECTOR2, TYPE_STRING])
 
 ## A call to write as source: used inside canonical() results to name a type explicitly.
@@ -266,7 +265,6 @@ class Part extends RefCounted:
 	var name: String # Slot label shown in the info panel   e.g. "x"
 	var type_hint: String # Type label                           e.g. "<float>"
 	var description: String # BBCode — shown below the slot label
-	var validator: Callable # (value: String) -> String   empty string = valid
 	var spec: Variant:
 		# see Spec; assign any shorthand to replace it, completions() adds to it
 		get:
@@ -293,11 +291,6 @@ class Part extends RefCounted:
 	# Fluent builders
 	func describe(text: String) -> Part:
 		description = text
-		return self
-
-
-	func validate(fn: Callable) -> Part:
-		validator = fn
 		return self
 
 
@@ -392,49 +385,5 @@ class Part extends RefCounted:
 				return type_string(t),
 		)
 		return ", ".join(names)
-
-	# Built-in validators (static helpers for convenience)
-	#
-	# These are for LITERAL string validation only (user typing).
-	# They skip variable references ($...) because those are resolved later.
-
-	# Accepts any valid float string.
-	static func float_validator() -> Callable:
-		return func(value: String) -> String:
-			if value.is_empty() or value.begins_with("$"):
-				return ""
-			if (
-				value.is_valid_float()
-				or value.to_lower().trim_prefix("-").trim_prefix("+") in ["inf", "nan"]
-			):
-				return ""
-			return "'%s' is not a number." % value
-
-
-	# Accepts only values present in `options` (case-insensitive).
-	static func enum_validator(options: Array) -> Callable:
-		var upper := options.map(
-			func(s):
-				return (s as String).to_upper(),
-		)
-		return func(value: String) -> String:
-			if value.is_empty() or value.begins_with("$"):
-				return ""
-			if value.to_upper() in upper:
-				return ""
-			return "'%s' is not valid. Expected one of: %s." % [value, ", ".join(options)]
-
-
-	# Accepts floats in the 0.0–1.0 range.
-	static func unit_float_validator() -> Callable:
-		return func(value: String) -> String:
-			if value.is_empty() or value.begins_with("$"):
-				return ""
-			if not value.is_valid_float():
-				return "'%s' is not a number." % value
-			var f := float(value)
-			if f < 0.0 or f > 1.0:
-				return "%s is out of range — must be 0.0 to 1.0." % value
-			return ""
 	#endregion
 #endregion

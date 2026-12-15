@@ -97,14 +97,11 @@ static func part_custom(
 	p_extract: Callable,
 	p_expected: String,
 	p_accepts: Array = [],
-	p_validate := Callable(),
 	p_suggest: Variant = null,
 	p_why := Callable(),
 ) -> DCType.Part:
 	var p := DCType.Part.custom(p_name, p_type_hint, p_desc, p_extract, p_expected)
 	p.accepts(p_accepts)
-	if p_validate.is_valid():
-		p.validate(p_validate)
 	if p_suggest != null:
 		p.completions(p_suggest)
 	if p_why.is_valid():
@@ -192,7 +189,6 @@ static func _copy_hint(p: DCType.Part, h: DCType.Part) -> void:
 	p.type_hint = h.type_hint
 	if p.description.is_empty():
 		p.description = h.description
-	p.validator = h.validator
 	p.accepted_types = h.accepted_types
 	p.spec = h.spec
 

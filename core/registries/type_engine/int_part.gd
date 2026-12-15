@@ -33,19 +33,4 @@ static func extract(val: DCResult) -> Variant:
 
 
 static func part_hint(p_name: String, p_desc: String = "") -> DCType.Part:
-	return (
-		DCType
-		.Part
-		.new(p_name, "<int>", p_desc)
-		.validate(validator())
-		.accepts([TYPE_INT, TYPE_FLOAT, TYPE_STRING])
-	)
-
-
-static func validator() -> Callable:
-	return func(value: String) -> String:
-		if value.is_empty() or value.begins_with("$"):
-			return ""
-		if value.is_valid_int() or value.is_valid_float():
-			return ""
-		return "'%s' is not a number." % value
+	return (DCType.Part.new(p_name, "<int>", p_desc).accepts([TYPE_INT, TYPE_FLOAT, TYPE_STRING]))

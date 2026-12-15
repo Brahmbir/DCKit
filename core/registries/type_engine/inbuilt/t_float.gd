@@ -58,7 +58,6 @@ static func create() -> DCType:
 					DCFloat.extract,
 					"a number",
 					[TYPE_FLOAT, TYPE_INT, TYPE_STRING],
-					DCType.Part.float_validator(),
 				),
 			],
 			func(f):

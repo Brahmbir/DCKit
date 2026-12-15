@@ -58,7 +58,6 @@ static func part_hint(p_name: String, p_desc: String = "") -> DCType.Part:
 		DCType
 		.Part
 		.new(p_name, "<bool>", p_desc)
-		.validate(_bool_validator())
 		.completions(
 			func():
 				return Keywords.BOOLS,
@@ -90,7 +89,6 @@ static func create() -> DCType:
 					extract,
 					"a boolean (true/false, yes/no, 1/0)",
 					[TYPE_BOOL, TYPE_INT, TYPE_STRING],
-					_bool_validator(),
 					func():
 						return ["true", "false", "yes", "no", "1", "0", "on", "off"],
 				),
@@ -108,12 +106,3 @@ static func _parse_string(s: String) -> Variant:
 	if lower in _FALSY:
 		return false
 	return null
-
-
-static func _bool_validator() -> Callable:
-	return func(value: String) -> String:
-		if value.is_empty() or value.begins_with("$"):
-			return ""
-		if _parse_string(value) != null:
-			return ""
-		return "'%s' is not a boolean. Use true/false, yes/no, or 1/0." % value

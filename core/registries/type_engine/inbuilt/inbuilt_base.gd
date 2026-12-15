@@ -14,14 +14,13 @@ static func val_label(result: DCResult) -> String:
 
 
 # Part hint helpers
-# Named-constant slot — suggestor returns const_names, validator rejects unknowns.
+# Named-constant slot — suggestor returns const_names.
 # Case-insensitive. Skips variable references ($...).
 static func const_part(const_names: Array) -> DCType.Part:
 	return (
 		DCType
 		.Part
 		.new("name", "<const>", "One of: " + ", ".join(const_names))
-		.validate(DCType.Part.enum_validator(const_names))
 		.completions(
 			func() -> Array:
 				return const_names,
