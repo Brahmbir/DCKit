@@ -3,9 +3,15 @@ extends Node
 # Replaces the old, unused _request_connection_updates.
 # Emitted whenever a console is in the tree and ready to be wired up.
 signal console_visibility_changed(is_open: bool)
+signal console_changed(console: _DCKitNS.UI.ConsoleBase) # after every install/swap
+signal placement_changed(mode: DCUIConfig.ConsoleMode, edge: DCUIConfig.WindowEdge)
 
 
 func set_console_scene(scene: PackedScene) -> bool:
+	return false
+
+
+func reset_console_scene() -> bool:
 	return false
 
 

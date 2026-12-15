@@ -56,6 +56,20 @@ func _init() -> void:
 		add_child(_dc_kit_ui)
 
 
+func set_console_scene(scene: PackedScene) -> bool:
+	if not _dc_kit_ui:
+		return false
+	printerr("NOT IMPLEMENTED") # INFO functional is partial implemented and not stable
+	return false
+	#return _dc_kit_ui.set_console_scene(scene)
+
+
+func reset_console_scene() -> bool:
+	printerr("NOT IMPLEMENTED") # INFO functional is partial implemented and not stable
+	return false
+	#return _dc_kit_ui != null and _dc_kit_ui.reset_console_scene()
+
+
 func configure_ui(config: Dictionary) -> void:
 	if not _dc_kit_ui:
 		Utils.warn("DCKit.configure_ui()", "no UI present, config ignored")

@@ -1,9 +1,10 @@
 extends "./dckit_host_interface.gd"
 
-signal placement_changed(mode: DCUIConfig.ConsoleMode, edge: DCUIConfig.WindowEdge)
+const DEFAULT_CONSOLE_SCENE: PackedScene = preload("./simple_console/SimpleConsole.tscn")
 
 @export_group("Console Scene")
-@export var console_scene: PackedScene = preload("./simple_console/SimpleConsole.tscn")
+@export var console_scene: PackedScene = DEFAULT_CONSOLE_SCENE
+
 
 @export_group("Dock size")
 # Console's share of the screen. x: left/right dock, y: top/bottom dock.
@@ -62,6 +63,9 @@ func _ready() -> void:
 	_bind_core()
 
 	var new_console := _instantiate_console(console_scene)
+	if new_console == null and console_scene != DEFAULT_CONSOLE_SCENE:
+		console_scene = DEFAULT_CONSOLE_SCENE
+		new_console = _instantiate_console(console_scene)
 	if new_console == null:
 		return
 	_install_console(new_console)
@@ -88,12 +92,22 @@ func get_config_schema() -> Dictionary:
 #region console ownership
 ## Replaces the console. Returns false and keeps the current one if the scene is invalid.
 func set_console_scene(scene: PackedScene) -> bool:
+	if scene == null or not scene.can_instantiate():
+		_DCKitNS.error("DckitUiHost.set_console_scene()", "invalid or null console scene.")
+		return false
+	if not is_node_ready():
+		console_scene = scene # stored; _ready builds it
+		return true
 	var new_console := _instantiate_console(scene)
 	if new_console == null:
 		return false
 	console_scene = scene
 	_install_console(new_console)
 	return true
+
+
+func reset_console_scene() -> bool:
+	return set_console_scene(DEFAULT_CONSOLE_SCENE)
 
 
 func get_console_node() -> _DCKitNS.UI.ConsoleBase:
@@ -170,7 +184,7 @@ func set_connection_request_callback(callback: Callable) -> void:
 		_connection_request_callback = callback
 
 
-func _bind_core() -> void: # root keys only
+func _bind_core() -> void: # root keys + live write-back
 	_schema.bind("mode", set_mode)
 	_schema.bind("edge", set_edge)
 	_schema.bind(
@@ -179,6 +193,7 @@ func _bind_core() -> void: # root keys only
 			canvas_layer.layer = v,
 	)
 	_schema.bind("is_mobile", _DCKitNS.UI.mobile_layout.set_manual)
+
 	_config.is_mobile = _DCKitNS.UI.mobile_layout.manual
 	var s := _DCKitNS.UI.mobile_layout.get_scales()
 	s.font_changed.connect(
@@ -195,7 +210,7 @@ func _bind_core() -> void: # root keys only
 	)
 
 
-func _bind_console_base() -> void: # common console keys, backed by host-side state
+func _bind_console_base() -> void:
 	var s := _DCKitNS.UI.mobile_layout.get_scales()
 	_schema.bind(
 		"bg_color",
@@ -244,27 +259,38 @@ func _instantiate_console(scene: PackedScene) -> _DCKitNS.UI.ConsoleBase:
 	return new_console
 
 
+func _uninstall_console() -> void:
+	if _console == null:
+		return
+	_schema.remove_owner(_console)
+	_config.console = null
+	if _open:
+		_console.release_focus_on_input()
+	if _console.ui_close_requested.is_connected(hide_console):
+		_console.ui_close_requested.disconnect(hide_console)
+	var parent := _console.get_parent()
+	if parent:
+		parent.remove_child(_console)
+	_console.queue_free()
+	_console = null
+
+
 func _install_console(new_console: _DCKitNS.UI.ConsoleBase) -> void:
-	if _console:
-		_schema.remove_owner(_console)
-		if _open:
-			_console.release_focus_on_input()
-		_console.get_parent().remove_child(_console)
-		_console.queue_free()
+	_uninstall_console()
 	_console = new_console
-	_console.ui_close_requested.connect(hide_console) # once per console instance
+	_console.ui_close_requested.connect(hide_console)
 
 	_config.console = _console.create_config()
 	_seed_console_scales(_config.console)
-
 	_schema.register_console(_config.console, _console)
-	_bind_console_base()
+	_bind_console_base() # after register: overrides the setters register derived
 	_schema.apply_console_resource(_config.console)
 
 	_apply()
 	_update_connections()
 	if _open:
 		_console.grab_focus_on_input()
+	console_changed.emit(_console)
 
 
 # Attach everything the host owns, then ask the backend to attach the rest.
@@ -384,19 +410,26 @@ func _layout_stale(serial: int) -> bool:
 func _apply_default_ratio() -> void:
 	_ratio_serial += 1
 	var serial := _ratio_serial
-	# A hidden split has no layout to measure; _set_open() retries later.
+	split.modulate.a = 0.0 # stale offsets must not render while layout settles
 	await get_tree().process_frame
 	if _layout_stale(serial):
+		_reveal_split(serial)
 		return
 	split.split_offsets = PackedInt32Array([0])
 	await get_tree().process_frame
 	if _layout_stale(serial):
+		_reveal_split(serial)
 		return
 
 	_ratio_pending = false
 	var wanted := _total() * _axis(default_split_ratio)
 	var delta := wanted - _console_length()
-	# The offset moves the divider towards the second child, so it grows a
-	# first-placed console and shrinks a second-placed one.
 	split.split_offsets = PackedInt32Array([int(delta if _console_first() else -delta)])
+	_reveal_split(serial)
+
+
+# Only the newest request reveals; an older one finishing late mustn't unhide a layout still in flight.
+func _reveal_split(serial: int) -> void:
+	if serial == _ratio_serial:
+		split.modulate.a = 1.0
 #endregion
