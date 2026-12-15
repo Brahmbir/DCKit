@@ -42,6 +42,16 @@ func get_bg_color() -> Color:
 	return Color.TRANSPARENT
 
 
+## Override: return this console's typed config (a DCConsoleConfig subclass).
+func create_config() -> DCConsoleConfig:
+	return DCConsoleConfig.new()
+
+
+## Override: push one console-config value into the UI.
+func apply_config_key(_key: String, _value: Variant) -> void:
+	pass
+
+
 func grab_focus_on_input():
 	_DCKitNS.not_implemented("grab_focus_on_input")
 

@@ -39,5 +39,13 @@ func configure(config: Dictionary) -> void:
 	return
 
 
-func get_configure() -> Dictionary:
+func apply_config(_cfg: DCUIConfig) -> void:
+	return
+
+
+func get_config() -> DCUIConfig:
+	return null
+
+
+func get_config_schema() -> Dictionary:
 	return { }

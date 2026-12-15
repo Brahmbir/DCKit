@@ -12,9 +12,17 @@ signal placement_changed(mode: DCUIConfig.ConsoleMode, edge: DCUIConfig.WindowEd
 
 # State the host owns, so it outlives any one console.
 var cmd_history_obj: _DCKitNS.UI.CommandHistory = _DCKitNS.UI.CommandHistory.new()
-var _mode: DCUIConfig.ConsoleMode = DCUIConfig.ConsoleMode.DOCK
-
-var _edge: DCUIConfig.WindowEdge = DCUIConfig.WindowEdge.BOTTOM # remembered while in WINDOW mode
+var _mode: DCUIConfig.ConsoleMode:
+	get:
+		return _config.mode
+	set(v):
+		_config.mode = v
+var _edge: DCUIConfig.WindowEdge:
+	# remembered while in WINDOW mode
+	get:
+		return _config.edge
+	set(v):
+		_config.edge = v
 
 var _console: _DCKitNS.UI.ConsoleBase = null
 var _open := true # independent of mode: whichever host is active follows this
@@ -23,9 +31,8 @@ var _ratio_serial := 0 # bumped on every layout request; stale awaits bail out
 
 var _connection_request_callback: Callable
 
-var _config: DCUIConfig
-
-var _schema := { }
+var _config := DCUIConfig.new()
+var _schema: _DCKitNS.UI.ConfigSchema
 
 @onready var split: SplitContainer = $CanvasLayer/SplitContainer
 @onready var window: Window = $Window
@@ -34,11 +41,10 @@ var _schema := { }
 
 
 func _init() -> void:
-	_config = DCUIConfig.new()
 	_config.canvas_layer = _DCKitSetting.get_default_canvas_layer()
 	_config.edge = _DCKitSetting.get_window_edge()
 	_config.mode = _DCKitSetting.get_console_mode()
-	pass
+	_schema = _DCKitNS.UI.ConfigSchema.new(_config)
 
 
 func _ready() -> void:
@@ -53,7 +59,7 @@ func _ready() -> void:
 	_DCKitNS.UI.mobile_layout.manual_changed.connect(_on_mobile_manual_changed)
 	_on_mobile_manual_changed(_DCKitNS.UI.mobile_layout.manual)
 
-	_build_schema()
+	_bind_core()
 
 	var new_console := _instantiate_console(console_scene)
 	if new_console == null:
@@ -61,41 +67,22 @@ func _ready() -> void:
 	_install_console(new_console)
 
 
-func configure(config: Dictionary) -> void:
-	if not _console:
-		return
-	for key in config:
-		if not _schema.has(key):
-			_DCKitNS.error("DckitUiHost.configure('%s')" % key, "unknown config key, skipped")
-			continue
-		var entry: Dictionary = _schema[key]
-		var parsed = _validate(key, entry, config[key])
-		if parsed != null: # null means invalid; false and 0 are valid results
-			entry["set"].call(parsed)
+func configure(values: Dictionary) -> void:
+	if _console:
+		_schema.apply(values)
 
 
-func get_configure() -> Dictionary:
-	var result := { }
-	if not _console:
-		return result
+func apply_config(cfg: DCUIConfig) -> void:
+	if _console:
+		_schema.apply_resource(cfg)
 
-	for key in _schema:
-		var entry: Dictionary = _schema[key]
-		var current = entry["get"].call()
-		var info := { "type": entry["type"] }
-		if entry["type"] == "enum":
-			info["value"] = String(entry["enum"].find_key(current)).to_lower()
-			info["options"] = entry["enum"].keys().map(
-				func(k):
-					return String(k).to_lower(),
-			)
-		else:
-			info["value"] = current
-		for bound in ["min", "max"]:
-			if entry.has(bound):
-				info[bound] = entry[bound]
-		result[key] = info
-	return result
+
+func get_config() -> DCUIConfig:
+	return _config.duplicate_clean()
+
+
+func get_config_schema() -> Dictionary:
+	return _schema.snapshot() if _console else { }
 
 
 #region console ownership
@@ -183,120 +170,28 @@ func set_connection_request_callback(callback: Callable) -> void:
 		_connection_request_callback = callback
 
 
-func _build_schema() -> void:
-	var scales := _DCKitNS.UI.mobile_layout.get_scales()
-	_schema = {
-		"mode": _enum_entry(
-			DCUIConfig.ConsoleMode,
-			func():
-				return _mode,
-			set_mode,
-		),
-		"edge": _enum_entry(
-			DCUIConfig.WindowEdge,
-			func():
-				return _edge,
-			set_edge,
-		),
-		"canvas_layer": {
-			"type": "int",
-			"get": func():
-				return canvas_layer.layer,
-			"set": func(v):
-				canvas_layer.layer = v,
-		},
-		"bg_color": {
-			"type": "color",
-			"get": func():
-				return _console.get_bg_color(),
-			"set": func(v):
-				if v is String or v is StringName:
-					if not Color.html_is_valid(v):
-						return
-					v = Color.html(v)
-				if v is Color:
-					_console.set_bg_color(v),
-		},
-		"is_mobile": {
-			"type": "bool",
-			"get": func():
-				return _DCKitNS.UI.mobile_layout.manual,
-			"set": func(v):
-				_DCKitNS.UI.mobile_layout.set_manual(v),
-		},
-		"font_size": _scale_entry(
-			func():
-				return scales.font,
-			scales.set_font,
-		),
-		"space_size": _scale_entry(
-			func():
-				return scales.space,
-			scales.set_space,
-		),
-		"logger_font_size": _scale_entry(
-			func():
-				return scales.log_font,
-			scales.set_log_font,
-		),
-	}
-
-
-func _enum_entry(enum_dict: Dictionary, getter: Callable, setter: Callable) -> Dictionary:
-	return { "type": "enum", "enum": enum_dict, "get": getter, "set": setter }
-
-
-func _scale_entry(getter: Callable, setter: Callable) -> Dictionary:
-	return { "type": "float", "min": 0.5, "max": 3.0, "get": getter, "set": setter }
-
-
-# Returns the cleaned value (enum int, clamped number), or null after warning.
-func _validate(key: String, entry: Dictionary, value) -> Variant:
-	match entry["type"]:
-		"enum":
-			return _parse_enum(entry["enum"], key, value)
-		"bool":
-			if value is bool:
-				return value
-			_warn_bad_value(key, "bool", value)
-		"int", "float":
-			if not (value is int or value is float):
-				_warn_bad_value(key, entry["type"], value)
-				return null
-			var num := clampf(float(value), entry.get("min", -INF), entry.get("max", INF))
-			return int(num) if entry["type"] == "int" else num
-		"color":
-			if value is Color:
-				return value
-			if (value is String or value is StringName) and Color.html_is_valid(value):
-				return Color.html(value)
-			_warn_bad_value(key, "Color or HTML hex", value)
-	return null
-
-	return null
-
-
-#region configure helper logic
-func _parse_enum(enum_dict: Dictionary, key: String, value) -> Variant:
-	if not value is String:
-		_warn_bad_value(key, "String", value)
-		return null
-	var key_name := (value as String).to_upper()
-	if not enum_dict.has(key_name):
-		_DCKitNS.error(
-			"DckitUiHost.configure('%s')" % key,
-			"'%s' is not a valid value (expected one of %s), skipped" % [value, enum_dict.keys()],
-		)
-		return null
-	return enum_dict[key_name]
-
-
-func _warn_bad_value(key: String, expected: String, value) -> void:
-	_DCKitNS.error(
-		"DckitUiHost.configure('%s')" % key,
-		"expects %s, got %s, skipped" % [expected, type_string(typeof(value))],
+func _bind_core() -> void: # root keys only
+	_schema.bind("mode", set_mode)
+	_schema.bind("edge", set_edge)
+	_schema.bind(
+		"canvas_layer",
+		func(v):
+			canvas_layer.layer = v,
 	)
-#endregion
+	_schema.bind("is_mobile", _DCKitNS.UI.mobile_layout.set_manual)
+
+
+func _bind_console_base() -> void: # common console keys, backed by host-side state
+	var s := _DCKitNS.UI.mobile_layout.get_scales()
+	_schema.bind(
+		"bg_color",
+		func(v):
+			if _console:
+				_console.set_bg_color(v),
+	)
+	_schema.bind("font_scale", s.set_font)
+	_schema.bind("space_scale", s.set_space)
+	_schema.bind("log_font_scale", s.set_log_font)
 
 
 func _on_mobile_manual_changed(is_mobile: bool) -> void:
@@ -324,12 +219,22 @@ func _instantiate_console(scene: PackedScene) -> _DCKitNS.UI.ConsoleBase:
 
 func _install_console(new_console: _DCKitNS.UI.ConsoleBase) -> void:
 	if _console:
+		_schema.remove_owner(_console)
 		if _open:
 			_console.release_focus_on_input()
 		_console.get_parent().remove_child(_console)
 		_console.queue_free()
 	_console = new_console
 	_console.ui_close_requested.connect(hide_console) # once per console instance
+
+	var prev := _config.console
+	_config.console = _console.create_config()
+	if prev:
+		_config.console.copy_scales_from(prev)
+	_schema.register_console(_config.console, _console)
+	_bind_console_base()
+	_schema.apply_console_resource(_config.console)
+
 	_apply()
 	_update_connections()
 	if _open:

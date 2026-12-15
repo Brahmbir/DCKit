@@ -63,10 +63,17 @@ func configure_ui(config: Dictionary) -> void:
 	_dc_kit_ui.configure(config)
 
 
-func get_ui_config() -> Dictionary:
-	if not _dc_kit_ui:
-		return { }
-	return _dc_kit_ui.get_configure()
+func apply_ui_config(cfg: DCUIConfig) -> void:
+	if _dc_kit_ui:
+		_dc_kit_ui.apply_config(cfg)
+
+
+func get_ui_config() -> DCUIConfig:
+	return _dc_kit_ui.get_config() if _dc_kit_ui else null
+
+
+func get_ui_schema() -> Dictionary:
+	return _dc_kit_ui.get_config_schema() if _dc_kit_ui else { }
 
 
 func has_backend() -> bool:
