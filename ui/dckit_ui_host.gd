@@ -12,8 +12,6 @@ const DEFAULT_CONSOLE_SCENE: PackedScene = preload("./simple_console/SimpleConso
 
 # State the host owns, so it outlives any one console.
 var cmd_history_obj: _DCKitNS.UI.CommandHistory = _DCKitNS.UI.CommandHistory.new()
-var _mode: DCUIConfig.ConsoleMode
-var _edge: DCUIConfig.WindowEdge # remembered while in WINDOW mode
 
 var _console: _DCKitNS.UI.ConsoleBase = null
 var _open := true # independent of mode: whichever host is active follows this
@@ -23,6 +21,8 @@ var _ratio_serial := 0 # bumped on every layout request; stale awaits bail out
 var _connection_request_callback: Callable
 
 var _config := DCUIConfig.new()
+var _applied_mode: DCUIConfig.ConsoleMode # what is on screen now, not what was asked for
+var _applied_edge: DCUIConfig.WindowEdge
 
 @onready var split: SplitContainer = $CanvasLayer/SplitContainer
 @onready var window: Window = $Window
@@ -35,28 +35,21 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	canvas_layer.layer = _DCKitSetting.get_default_canvas_layer()
 	window.close_requested.connect(hide_console)
-
 	split.resized.connect(_update_min_size)
-
-	set_mode(_DCKitSetting.get_console_mode())
-	set_edge(_DCKitSetting.get_window_edge())
-
 	_DCKitNS.UI.mobile_layout.manual_changed.connect(_on_mobile_manual_changed)
 	_on_mobile_manual_changed(_DCKitNS.UI.mobile_layout.manual)
-
-	_connect_scales()
+	_sync_config() # single place that applies settings to the scene
 
 	var new_console := _instantiate_console(console_scene)
 	if new_console == null and console_scene != DEFAULT_CONSOLE_SCENE:
 		console_scene = DEFAULT_CONSOLE_SCENE
 		new_console = _instantiate_console(console_scene)
-	if new_console == null:
-		return
-	_install_console(new_console)
+	if new_console:
+		_install_console(new_console)
 
 
+#region config
 func get_config() -> DCUIConfig:
 	return _config
 
@@ -69,23 +62,40 @@ func _init_config() -> void:
 	_config.font_scale = s.font
 	_config.space_scale = s.space
 	_config.log_font_scale = s.log_font
+	s.font_changed.connect(
+		func(v):
+			_config.font_scale = v,
+	)
+	s.space_changed.connect(
+		func(v):
+			_config.space_scale = v,
+	)
+	s.log_font_changed.connect(
+		func(v):
+			_config.log_font_scale = v,
+	)
 	_config.changed.connect(_sync_config)
 
 
 func _sync_config() -> void:
+	if not is_node_ready():
+		return
 	canvas_layer.layer = _config.canvas_layer
 	_DCKitNS.UI.mobile_layout.set_manual(_config.is_mobile)
-	set_mode(_config.mode)
-	set_edge(_config.edge)
 	var s := _DCKitNS.UI.mobile_layout.get_scales()
 	s.set_font(_config.font_scale)
 	s.set_space(_config.space_scale)
 	s.set_log_font(_config.log_font_scale)
+	_apply_mode(_config.mode)
+	_apply_edge(_config.edge)
+	if _console and _config.console:
+		_console.apply_config(_config.console)
 
-	var c := _config.console
-	if _console == null or c == null:
-		return
-	_console.apply_config(c)
+
+func _on_mobile_manual_changed(is_mobile: bool) -> void:
+	_config.is_mobile = is_mobile
+	split.touch_dragger_enabled = is_mobile
+#endregion
 
 
 #region console ownership
@@ -115,45 +125,21 @@ func get_console_node() -> _DCKitNS.UI.ConsoleBase:
 
 
 #region placement API
-func set_mode(new_mode: DCUIConfig.ConsoleMode) -> void:
-	if new_mode == _mode:
-		return
-
-	if _console and _open:
-		_console.release_focus_on_input()
-
-	_mode = new_mode
-	_config.mode = new_mode
-	_apply()
-
-	if _console and _open:
-		_console.grab_focus_on_input()
+func set_mode(m: DCUIConfig.ConsoleMode) -> void:
+	_config.mode = m
 
 
-func set_edge(new_edge: DCUIConfig.WindowEdge) -> void:
-	if new_edge == _edge:
-		return
-	_edge = new_edge
-	_config.edge = new_edge
-	if _mode != DCUIConfig.ConsoleMode.DOCK:
-		placement_changed.emit(_mode, _edge) # kept for later, nothing visible changes
-		return
-	var refocus := _console != null and _open
-	if refocus:
-		_console.release_focus_on_input()
-	_apply()
-	if refocus:
-		_console.grab_focus_on_input()
+func set_edge(e: DCUIConfig.WindowEdge) -> void:
+	_config.edge = e
 
 
 func toggle_mode() -> void:
-	set_mode(
-		(
-			DCUIConfig.ConsoleMode.WINDOW
-			if _mode == DCUIConfig.ConsoleMode.DOCK
-			else DCUIConfig.ConsoleMode.DOCK
-		)
+	_config.mode = (
+		DCUIConfig.ConsoleMode.WINDOW
+		if _config.mode == DCUIConfig.ConsoleMode.DOCK
+		else DCUIConfig.ConsoleMode.DOCK
 	)
+
 #endregion
 
 
@@ -183,28 +169,6 @@ func request_connections() -> void:
 func set_connection_request_callback(callback: Callable) -> void:
 	if callback.is_valid():
 		_connection_request_callback = callback
-
-
-func _connect_scales() -> void:
-	var s := _DCKitNS.UI.mobile_layout.get_scales()
-	_config.is_mobile = _DCKitNS.UI.mobile_layout.manual
-	s.font_changed.connect(
-		func(v):
-			_config.font_scale = v,
-	)
-	s.space_changed.connect(
-		func(v):
-			_config.space_scale = v,
-	)
-	s.log_font_changed.connect(
-		func(v):
-			_config.log_font_scale = v,
-	)
-
-
-func _on_mobile_manual_changed(is_mobile: bool) -> void:
-	_config.is_mobile = is_mobile
-	split.touch_dragger_enabled = is_mobile
 
 
 #region console
@@ -246,10 +210,9 @@ func _install_console(new_console: _DCKitNS.UI.ConsoleBase) -> void:
 	_console = new_console
 	_console.ui_close_requested.connect(hide_console)
 
-	var cfg := _console.create_config()
-	_config.console = cfg # emits changed -> _sync_config pushes it to the console
+	_config.console = _console.create_config()
 
-	_apply()
+	_apply_placement()
 	_update_connections()
 	if _open:
 		_console.grab_focus_on_input()
@@ -269,7 +232,7 @@ func _set_open(open: bool) -> void:
 	if open == _open:
 		return
 	_open = open
-	match _mode:
+	match _applied_mode:
 		DCUIConfig.ConsoleMode.DOCK:
 			split.visible = _open
 			if _open and _ratio_pending:
@@ -287,10 +250,38 @@ func _set_open(open: bool) -> void:
 
 
 #region placement internals
-func _apply() -> void:
+
+func _apply_mode(m: DCUIConfig.ConsoleMode) -> void:
+	if m == _applied_mode:
+		return
+	var refocus := _console != null and _open
+	if refocus:
+		_console.release_focus_on_input()
+	_applied_mode = m
+	_apply_placement()
+	if refocus:
+		_console.grab_focus_on_input()
+
+
+func _apply_edge(e: DCUIConfig.WindowEdge) -> void:
+	if e == _applied_edge:
+		return
+	_applied_edge = e
+	if _applied_mode != DCUIConfig.ConsoleMode.DOCK:
+		placement_changed.emit(_applied_mode, _applied_edge) # remembered for later
+		return
+	var refocus := _console != null and _open
+	if refocus:
+		_console.release_focus_on_input()
+	_apply_placement()
+	if refocus:
+		_console.grab_focus_on_input()
+
+
+func _apply_placement() -> void:
 	if _console == null:
 		return
-	match _mode:
+	match _applied_mode:
 		DCUIConfig.ConsoleMode.DOCK:
 			_console.set_title_bar_visibility(true)
 			_place_in_dock()
@@ -298,14 +289,14 @@ func _apply() -> void:
 			_console.set_title_bar_visibility(false)
 			_place_in_window()
 
-	placement_changed.emit(_mode, _edge)
+	placement_changed.emit(_applied_mode, _applied_edge)
 
 
 func _place_in_dock() -> void:
 	window.hide()
 	_move_console_to(split)
 
-	split.vertical = _edge in [DCUIConfig.WindowEdge.TOP, DCUIConfig.WindowEdge.BOTTOM]
+	split.vertical = _applied_edge in [DCUIConfig.WindowEdge.TOP, DCUIConfig.WindowEdge.BOTTOM]
 
 	var index := 0 if _console_first() else 1
 	# Child order decides the side: console first = left/top.
@@ -336,7 +327,7 @@ func _move_console_to(new_parent: Node) -> void:
 
 #region split sizing
 func _console_first() -> bool:
-	return _edge in [DCUIConfig.WindowEdge.LEFT, DCUIConfig.WindowEdge.TOP]
+	return _applied_edge in [DCUIConfig.WindowEdge.LEFT, DCUIConfig.WindowEdge.TOP]
 
 
 func _axis(ratio: Vector2) -> float:
@@ -352,7 +343,7 @@ func _console_length() -> float:
 
 
 func _update_min_size() -> void:
-	if _mode != DCUIConfig.ConsoleMode.DOCK or _console == null:
+	if _applied_mode != DCUIConfig.ConsoleMode.DOCK or _console == null:
 		return
 	var min_length := _total() * _axis(min_split_ratio)
 	_console.custom_minimum_size = (
@@ -365,7 +356,7 @@ func _update_min_size() -> void:
 # A newer layout request (or a swap, _mode change, or hide) invalidates this one.
 func _layout_stale(serial: int) -> bool:
 	return (
-		serial != _ratio_serial or _mode != DCUIConfig.ConsoleMode.DOCK
+		serial != _ratio_serial or _applied_mode != DCUIConfig.ConsoleMode.DOCK
 		or not _open or _console == null
 	)
 
@@ -374,21 +365,24 @@ func _apply_default_ratio() -> void:
 	_ratio_serial += 1
 	var serial := _ratio_serial
 	split.modulate.a = 0.0 # stale offsets must not render while layout settles
-	await get_tree().process_frame
-	if _layout_stale(serial):
-		_reveal_split(serial)
+	if not await _wait_frame(serial):
 		return
 	split.split_offsets = PackedInt32Array([0])
+	if not await _wait_frame(serial):
+		return
+	_ratio_pending = false
+	var delta := _total() * _axis(default_split_ratio) - _console_length()
+	split.split_offsets = PackedInt32Array([int(delta if _console_first() else -delta)])
+	_reveal_split(serial)
+
+
+# False if this request went stale while waiting; reveals only if it is still the newest.
+func _wait_frame(serial: int) -> bool:
 	await get_tree().process_frame
 	if _layout_stale(serial):
 		_reveal_split(serial)
-		return
-
-	_ratio_pending = false
-	var wanted := _total() * _axis(default_split_ratio)
-	var delta := wanted - _console_length()
-	split.split_offsets = PackedInt32Array([int(delta if _console_first() else -delta)])
-	_reveal_split(serial)
+		return false
+	return true
 
 
 # Only the newest request reveals; an older one finishing late mustn't unhide a layout still in flight.
