@@ -477,7 +477,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.36910722, 0.3691074, 0.36910728, 0.61960787)
+color = Color(0.36862746, 0.36862746, 0.36862746, 0.84705883)
 
 [node name="CRTOverlay" type="Panel" parent="." unique_id=1011637646]
 material = SubResource("ShaderMaterial_4k44y")

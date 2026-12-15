@@ -38,7 +38,7 @@ const _AUTO := [
 ]
 
 @export_group("General")
-@export var theme_mode: ThemeMode = ThemeMode.DARK:
+@export var theme_mode: ThemeMode = ThemeMode.SYSTEM:
 	set(v):
 		if theme_mode != v:
 			theme_mode = v
