@@ -11,59 +11,58 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_type_variation = &"Surface_PanelContainer"
 theme_override_constants/margin_bottom = 0
 script = ExtResource("1_4tjp5")
-header_label = NodePath("MarginContainer/VBoxContainer/PanelContainer/MarginContainer/HBoxContainer/Label")
-header_texture_rect = NodePath("MarginContainer/VBoxContainer/PanelContainer/MarginContainer/HBoxContainer/TextureRect")
-header_button = NodePath("MarginContainer/VBoxContainer/PanelContainer/HeaderButton")
-content_root = NodePath("MarginContainer/VBoxContainer/ContentRoot")
-content_container = NodePath("MarginContainer/VBoxContainer/ContentRoot/ScrollContainer/ContentContainer")
-scroll_container = NodePath("MarginContainer/VBoxContainer/ContentRoot/ScrollContainer")
+header_label = NodePath("PanelContainer/VBoxContainer/PanelContainer/MarginContainer/HBoxContainer/Label")
+header_texture_rect = NodePath("PanelContainer/VBoxContainer/PanelContainer/MarginContainer/HBoxContainer/TextureRect")
+header_button = NodePath("PanelContainer/VBoxContainer/PanelContainer/HeaderButton")
+content_root = NodePath("PanelContainer/VBoxContainer/ContentRoot")
+content_container = NodePath("PanelContainer/VBoxContainer/ContentRoot/ScrollContainer/ContentContainer")
+scroll_container = NodePath("PanelContainer/VBoxContainer/ContentRoot/ScrollContainer")
 width_breakpoints_em = PackedFloat32Array(25, 50, 60, 70)
 
-[node name="MarginContainer" type="PanelContainer" parent="." unique_id=1019145210]
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=1019145210]
 layout_mode = 2
-theme_type_variation = &"ErrorList_PanelContainer"
+theme_type_variation = &"Surface_PanelContainer"
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=855075821]
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer" unique_id=855075821]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="PanelContainer" type="PanelContainer" parent="MarginContainer/VBoxContainer" unique_id=850924332]
+[node name="PanelContainer" type="PanelContainer" parent="PanelContainer/VBoxContainer" unique_id=850924332]
 layout_mode = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer/PanelContainer" unique_id=645071936]
+[node name="MarginContainer" type="MarginContainer" parent="PanelContainer/VBoxContainer/PanelContainer" unique_id=645071936]
 layout_mode = 2
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/PanelContainer/MarginContainer" unique_id=982400694]
+[node name="HBoxContainer" type="HBoxContainer" parent="PanelContainer/VBoxContainer/PanelContainer/MarginContainer" unique_id=982400694]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/PanelContainer/MarginContainer/HBoxContainer" unique_id=592805767]
+[node name="Label" type="Label" parent="PanelContainer/VBoxContainer/PanelContainer/MarginContainer/HBoxContainer" unique_id=592805767]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Sample command"
 text_overrun_behavior = 5
 
-[node name="TextureRect" type="TextureRect" parent="MarginContainer/VBoxContainer/PanelContainer/MarginContainer/HBoxContainer" unique_id=218195891]
+[node name="TextureRect" type="TextureRect" parent="PanelContainer/VBoxContainer/PanelContainer/MarginContainer/HBoxContainer" unique_id=218195891]
 layout_mode = 2
 texture = ExtResource("2_4tjp5")
 expand_mode = 2
 flip_h = true
 flip_v = true
 
-[node name="HeaderButton" type="Button" parent="MarginContainer/VBoxContainer/PanelContainer" unique_id=178865045]
+[node name="HeaderButton" type="Button" parent="PanelContainer/VBoxContainer/PanelContainer" unique_id=178865045]
 self_modulate = Color(1, 1, 1, 0)
 layout_mode = 2
 focus_mode = 0
 text = "disabled"
 
-[node name="ContentRoot" type="Control" parent="MarginContainer/VBoxContainer" unique_id=1151451764]
+[node name="ContentRoot" type="Control" parent="PanelContainer/VBoxContainer" unique_id=1151451764]
 clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/VBoxContainer/ContentRoot" unique_id=133444044]
+[node name="ScrollContainer" type="ScrollContainer" parent="PanelContainer/VBoxContainer/ContentRoot" unique_id=133444044]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -72,7 +71,7 @@ grow_horizontal = 2
 grow_vertical = 2
 horizontal_scroll_mode = 0
 
-[node name="ContentContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer/ContentRoot/ScrollContainer" unique_id=1602090130]
+[node name="ContentContainer" type="MarginContainer" parent="PanelContainer/VBoxContainer/ContentRoot/ScrollContainer" unique_id=1602090130]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
