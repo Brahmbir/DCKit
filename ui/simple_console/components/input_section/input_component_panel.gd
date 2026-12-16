@@ -154,6 +154,9 @@ func _on_focus_entered() -> void:
 
 func _on_focus_exited() -> void:
 	focus_changed.emit(false)
+	var suggestions := _suggestions()
+	if suggestions and suggestions.is_open():
+		suggestions.hide_popup()
 
 
 func _on_submit(raw: String) -> void:

@@ -22,6 +22,43 @@ var _items: Array = [] # Array[_DCKitNS.Core.AutoComplete.CompletionItem]
 var _end := 0
 
 
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_VISIBILITY_CHANGED:
+			# An ancestor (the console) was hidden while the popup was still open.
+			if visible and not is_visible_in_tree():
+				hide_popup()
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+			hide_popup()
+
+
+# Click / tap anywhere outside the popup dismisses it. The event is never consumed.
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	var mouse := event as InputEventMouseButton
+	var touch := event as InputEventScreenTouch
+	var pos: Vector2
+	if mouse and mouse.pressed:
+		pos = mouse.position
+	elif touch and touch.pressed:
+		pos = touch.position
+	else:
+		return
+	if not _popup_local_rect().has_point(get_global_transform_with_canvas().affine_inverse() * pos):
+		hide_popup()
+
+
+func _popup_local_rect() -> Rect2:
+	var rect := Rect2()
+	var first := true
+	for child in get_children():
+		if child is Control and child.visible:
+			rect = child.get_rect() if first else rect.merge(child.get_rect())
+			first = false
+	return rect
+
+
 func _ready() -> void:
 	if toggle_shortcut == null:
 		toggle_shortcut = _DCKitNS.UI.make_shortcut(KEY_SPACE, true)
@@ -76,12 +113,15 @@ func show_popup() -> bool:
 	item_list.select(_selected_index)
 	item_list.ensure_current_is_visible()
 
+	set_process_input(true)
 	opened.emit()
 	return true
 
 
 func hide_popup() -> void:
-	closed.emit()
+	set_process_input(false)
+	if visible:
+		closed.emit()
 	visible = false
 
 
