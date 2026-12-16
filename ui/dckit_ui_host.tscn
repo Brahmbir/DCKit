@@ -6,7 +6,7 @@
 script = ExtResource("1_a8uxx")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=97658836]
-layer = 9999
+layer = 4000
 
 [node name="SplitContainer" type="SplitContainer" parent="CanvasLayer" unique_id=1262113173]
 anchors_preset = 15

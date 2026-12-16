@@ -202,7 +202,7 @@ static func get_window_edge(
 
 
 static func get_default_canvas_layer() -> int:
-	return get_setting(DEFAULT_CANVAS_LAYER, 9999)
+	return get_setting(DEFAULT_CANVAS_LAYER, RenderingServer.CANVAS_ITEM_Z_MAX)
 #endregion
 
 

@@ -22,7 +22,7 @@ enum WindowEdge {
 		if edge != v:
 			edge = v
 			emit_changed()
-@export var canvas_layer: int = 1:
+@export var canvas_layer: int = RenderingServer.CANVAS_ITEM_Z_MAX:
 	set(v):
 		if canvas_layer != v:
 			canvas_layer = v
