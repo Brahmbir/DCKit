@@ -436,5 +436,3 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-
-[editable path="Body/Layout/InputMargin/InputStack/Input"]

@@ -44,7 +44,7 @@ enum Level {
 			return
 		contrast = v
 		emit_changed()
-@export_range(0, 100, 1, "suffix:%") var opacity := 35:
+@export_range(0, 100, 1, "suffix:%") var opacity := 75:
 	## console background only; every layer above stays solid
 	set(v):
 		if v == opacity:
