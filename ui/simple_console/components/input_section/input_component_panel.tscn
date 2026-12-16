@@ -41,11 +41,11 @@ size_flags_vertical = 3
 theme_type_variation = &"Overlay_PanelContainer"
 
 [node name="ItemList" type="ItemList" parent="Margin/Stack/Suggestions/Frame" unique_id=740209880]
-focus_mode = 0
 z_index = 1
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
+focus_mode = 0
 allow_search = false
 auto_height = true
 text_overrun_behavior = 5
@@ -69,7 +69,7 @@ theme_type_variation = &"HBoxContainer_LineEdit"
 [node name="Prompt" type="Label" parent="Margin/Stack/Row/Field/FieldRow" unique_id=1206481238]
 layout_mode = 2
 size_flags_vertical = 1
-theme_override_colors/font_color = Color(0.3019608, 0.53333336, 1, 1)
+theme_type_variation = &"Prompt_Label"
 text = " CMD :~$"
 vertical_alignment = 1
 

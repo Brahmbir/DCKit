@@ -15,6 +15,26 @@ const MAX_EM_FONT := 10
 @export var icon_value: Texture2D = preload("../../../../../assets/images/value.svg")
 @export var icon_key_hash: Texture2D = preload("../../../../../assets/images/hash.svg")
 
+
+func _icon_role(kind) -> String:
+	var Kind := _DCKitNS.Core.AutoComplete.CompletionItem.Kind
+	match kind:
+		Kind.COMMAND:
+			return "primary_soft"
+		Kind.COMMAND_ALIAS, Kind.VARIABLE:
+			return "special"
+		Kind.TYPE:
+			return "warning"
+		Kind.KEY:
+			return "info"
+	return "success"
+
+
+func _tint_icons() -> void:
+	for i in item_list.item_count:
+		item_list.set_item_icon_modulate(i, get_theme_color(_icon_role(_items[i].kind), "DCKit"))
+
+
 var _selected_index := 0
 var _start := 0
 var _items: Array = [] # Array[_DCKitNS.Core.AutoComplete.CompletionItem]
@@ -30,6 +50,9 @@ func _notification(what: int) -> void:
 				hide_popup()
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 			hide_popup()
+		NOTIFICATION_THEME_CHANGED:
+			if is_node_ready() and item_list:
+				_tint_icons()
 
 
 # Click / tap anywhere outside the popup dismisses it. The event is never consumed.
@@ -89,6 +112,7 @@ func populate() -> void:
 	if has_items():
 		item_list.select(_selected_index)
 		selection_changed.emit(_selected_index)
+	_tint_icons()
 
 
 func has_items() -> bool:
