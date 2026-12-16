@@ -30,6 +30,8 @@ const InfoCompInterface = preload("./info_panel_component/info_comp_base.gd")
 
 @onready var control: Control = $HBoxContainer/Control
 
+var _budget_queued := false
+
 
 func _enter_tree() -> void:
 	_DCKitNS.UI.mobile_layout.changed.connect(_change_layout)
@@ -37,12 +39,14 @@ func _enter_tree() -> void:
 	var parent := get_parent_control()
 	if parent and not Engine.is_editor_hint() and not parent.resized.is_connected(_refresh_width):
 		parent.resized.connect(_refresh_width)
+	if not Engine.is_editor_hint():
+		_link(parent.resized if parent else Signal(), _queue_budget)
+		_link(item_rect_changed, _queue_budget) # siblings below grew or shrank
 
 
 func _ready() -> void:
 	_change_layout()
-	if info_panel:
-		info_panel.sizing_parent = get_parent()
+	_queue_budget()
 
 
 func _exit_tree() -> void:
@@ -120,6 +124,54 @@ func _flow() -> Array[Control]:
 	return out
 
 
+# How tall the panel may be. Only this container knows the layout around it:
+# - overlay (skip): it grows upward from its bottom edge and may cover the part of the
+#   parent that stretches (the log), but not the fixed rows above it (the header);
+# - in flow: whatever the other rows leave free.
+func _queue_budget() -> void:
+	if _budget_queued:
+		return
+	_budget_queued = true
+	_update_budget.call_deferred()
+
+
+func _update_budget() -> void:
+	_budget_queued = false
+	var parent := get_parent_control()
+	if info_panel == null or parent == null:
+		return
+	var rows: Array[Control] = []
+	for c in parent.get_children():
+		var ctl := c as Control
+		if ctl and ctl.visible and not ctl.top_level:
+			rows.append(ctl)
+
+	var budget := 0.0
+	if skip:
+		var top := 0.0
+		for r in rows:
+			if r == self:
+				break
+			if r.size_flags_vertical & Control.SIZE_EXPAND:
+				top = r.position.y
+				break
+		budget = position.y + size.y - top
+	else:
+		var used := 0.0
+		for r in rows:
+			if r != self:
+				used += r.get_combined_minimum_size().y
+		if parent is BoxContainer and rows.size() > 1:
+			used += parent.get_theme_constant("separation") * (rows.size() - 1)
+		budget = parent.size.y - used
+	info_panel.max_height = maxf(budget, 0.0)
+
+
+func _link(sig: Signal, fn: Callable) -> void:
+	if not sig.is_null() and not sig.is_connected(fn):
+		sig.connect(fn)
+
+
 func _refresh_width() -> void:
 	if _DCKitNS.UI.mobile_layout.screen or not stretch_curve or not control:
 		return
@@ -140,3 +192,4 @@ func _change_layout(_val := false) -> void:
 			control.size_flags_stretch_ratio = 0.0
 	else:
 		_refresh_width()
+	_queue_budget()

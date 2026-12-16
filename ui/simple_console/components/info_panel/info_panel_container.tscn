@@ -1,7 +1,15 @@
 [gd_scene format=3 uid="uid://bsxhrm41boutj"]
 
-[ext_resource type="Script" uid="uid://cinb4766nn1fu" path="res://addons/dc_kit/ui/simple_console/components/info_panel/info_panel_container.gd" id="1_wyhx4"]
-[ext_resource type="PackedScene" uid="uid://dn7o3uci4pms3" path="res://addons/dc_kit/ui/simple_console/components/info_panel/info_panel_component/info_panel_component.tscn" id="2_gn10k"]
+[ext_resource type="Script" uid="uid://cinb4766nn1fu" path="res://addons/dckit/ui/simple_console/components/info_panel/info_panel_container.gd" id="1_wyhx4"]
+[ext_resource type="PackedScene" uid="uid://dn7o3uci4pms3" path="res://addons/dckit/ui/simple_console/components/info_panel/info_panel_component/info_panel_component.tscn" id="2_gn10k"]
+
+[sub_resource type="InputEventKey" id="InputEventKey_sffvp"]
+command_or_control_autoremap = true
+shift_pressed = true
+keycode = 32
+
+[sub_resource type="Shortcut" id="Shortcut_3jslf"]
+events = [SubResource("InputEventKey_sffvp")]
 
 [sub_resource type="Curve" id="Curve_qkedq"]
 _data = [Vector2(0, 0), 0.0, 20.347649, 0, 1, Vector2(0.018151816, 0.3693468), 1.4024067, 1.4024067, 0, 0, Vector2(1, 1), 0.26684943, 0.0, 0, 0]
@@ -16,6 +24,7 @@ grow_horizontal = 2
 grow_vertical = 0
 size_flags_horizontal = 3
 script = ExtResource("1_wyhx4")
+toggle_shortcut = SubResource("Shortcut_3jslf")
 info_panel = NodePath("HBoxContainer/InfoMarginContainer")
 alignment = 1
 skip = true

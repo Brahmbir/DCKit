@@ -29,5 +29,6 @@ selection_enabled = true
 [node name="PopupMenu" type="PopupMenu" parent="RichTextLabel" unique_id=2132148388]
 transparent_bg = false
 oversampling_override = 1.0
+size = Vector2i(237, 138)
 transparent = false
 force_native = true

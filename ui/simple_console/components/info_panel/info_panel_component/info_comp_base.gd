@@ -1,17 +1,15 @@
 @tool
 extends Container
-## Holds the state a panel needs from its host: where to size against,
+## Holds the state a panel needs from its host: how tall it may be,
 ## what data to show, and which row is active.
 
-var sizing_parent: Control = null:
+## Tallest the whole panel may be, header and padding included; 0 = no limit.
+## Set by the host, because only the host knows how much space is free.
+var max_height := 0.0:
 	set(v):
-		if v == sizing_parent:
+		if is_equal_approx(v, max_height):
 			return
-		if sizing_parent and sizing_parent.resized.is_connected(_refresh_height):
-			sizing_parent.resized.disconnect(_refresh_height)
-		sizing_parent = v
-		if sizing_parent and not Engine.is_editor_hint():
-			sizing_parent.resized.connect(_refresh_height)
+		max_height = v
 		_refresh_height()
 
 var info: _DCKitNS.UI.Signature.SignatureInfo = null:

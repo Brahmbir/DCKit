@@ -30,7 +30,11 @@ signal panel_collapsed
 @export var scroll_container: ScrollContainer
 
 @export_group("Layout")
-@export var max_content_height: float = 0.0
+## Share of the space the host allows (max_height) that the whole panel may use.
+@export_range(10.0, 100.0, 1.0, "suffix:%") var max_height_percent: float = 90.0:
+	set(v):
+		max_height_percent = clampf(v, 10.0, 100.0)
+		_refresh_height()
 
 ## Ascending breakpoints in em. The tier is how many the width has passed.
 @export var width_breakpoints_em: PackedFloat32Array = [25.0, 50.0, 60.0, 70.0]
@@ -123,7 +127,7 @@ func _tween_fold(to: float, ease_type: Tween.EaseType) -> void:
 	_fold_tween = _restart(_fold_tween)
 
 	# in _tween_fold, snap in the editor so there are no tweens running there
-	if not sizing_parent or Engine.is_editor_hint():
+	if Engine.is_editor_hint():
 		_fold_tween.kill()
 		_set_fold_progress(to)
 		_on_fold_finished()
@@ -201,14 +205,15 @@ func _target_height() -> float:
 	return minf(content_container.get_combined_minimum_size().y, _available_height())
 
 
+# The content gets what the host allows, minus everything the panel adds around it
+# (outer margin, panel border and padding, header). Measured, not guessed, so a theme or
+# scale change cannot make the panel taller than the space it was given.
 func _available_height() -> float:
-	var cap := INF
-	if sizing_parent and sizing_parent.size.y > 0.0:
-		var header_h := header_button.get_combined_minimum_size().y if header_button else 0.0
-		cap = maxf(sizing_parent.size.y - header_h, 0.0)
-	if max_content_height > 0.0:
-		cap = minf(cap, max_content_height)
-	return cap
+	if max_height <= 0.0 or not content_root:
+		return INF
+	var allowed := max_height * max_height_percent / 100.0
+	var chrome := get_combined_minimum_size().y - content_root.custom_minimum_size.y
+	return maxf(allowed - chrome, 0.0)
 
 
 func _restart(old: Tween) -> Tween:
