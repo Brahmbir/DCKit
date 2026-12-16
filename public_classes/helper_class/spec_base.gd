@@ -20,6 +20,12 @@ const KEYS := ["type", "items", "fields", "enum", "completions", "min", "max"]
 ## from its own frozen copy (see rules_of); the spec itself only describes the value to the editor.
 const RULE_KEYS := ["enum", "min", "max"]
 
+## Limits that keep a hostile or generated spec from crashing or stalling the console. A cycle is also
+## caught by MAX_DEPTH: it nests without end. Whatever exceeds a limit is ignored and reported.
+const MAX_DEPTH := 16
+const MAX_ENTRIES := 10000 # per `fields`, `enum` or `completions`
+const MAX_LABEL_LENGTH := 256 # an `enum` label
+
 const FLOAT_CONSTS := { "INF": INF, "NAN": NAN }
 
 ## What each packed array holds. A packed type implies this as its `items` spec (see of()).
@@ -208,20 +214,22 @@ static func at(spec: Dictionary, path: Array) -> Dictionary:
 
 ## The rules half of a spec: RULE_KEYS plus `type`, `items` and `fields` kept as the frame the rules hang on
 ## (completions are dropped). Independent of `spec`: later edits to either do not reach the other.
-static func rules_of(spec: Dictionary) -> Dictionary:
+static func rules_of(spec: Dictionary, depth := 0) -> Dictionary:
 	var out := { }
+	if depth > MAX_DEPTH:
+		return out
 	for k in RULE_KEYS:
 		if spec.has(k):
-			out[k] = spec[k].duplicate(true) if spec[k] is Dictionary else spec[k]
+			out[k] = spec[k].duplicate() if spec[k] is Dictionary else spec[k]
 	if spec.has("type"):
 		out["type"] = spec["type"]
 	if spec.get("items") is Dictionary:
-		out["items"] = rules_of(spec["items"])
+		out["items"] = rules_of(spec["items"], depth + 1)
 	if spec.get("fields") is Dictionary:
 		var fields := { }
 		for key in spec["fields"]:
 			if spec["fields"][key] is Dictionary:
-				fields[key] = rules_of(spec["fields"][key])
+				fields[key] = rules_of(spec["fields"][key], depth + 1)
 		out["fields"] = fields
 	return out
 
@@ -232,6 +240,17 @@ static func copy(spec: Dictionary) -> Dictionary:
 
 
 static func normalize(raw: Variant) -> Dictionary:
+	return _normalize(raw, 0, "spec")
+
+
+static func _normalize(raw: Variant, depth: int, path: String) -> Dictionary:
+	if depth > MAX_DEPTH:
+		Utils.error(
+			"Spec.normalize()",
+			"...%s: nested deeper than %d levels (a cycle does this too); the rest is ignored."
+			% [path.right(40), MAX_DEPTH],
+		)
+		return { }
 	if raw == null:
 		return { }
 	if raw is Callable or raw is Array:
@@ -243,11 +262,11 @@ static func normalize(raw: Variant) -> Dictionary:
 	if raw is Object and raw.get("spec") is Dictionary:
 		return copy(raw.get("spec")) # never alias another Param's live spec
 	if raw is Dictionary:
-		return _clean(raw)
+		return _clean(raw, depth, path)
 	Utils.error(
 		"Spec.normalize()",
-		"expected a Dictionary, Array, Callable or TYPE_* constant, got %s."
-		% type_string(typeof(raw)),
+		"%s: expected a Dictionary, Array, Callable or TYPE_* constant, got %s."
+		% [path, type_string(typeof(raw))],
 	)
 	return { }
 
@@ -260,6 +279,7 @@ static func merge(base: Dictionary, over: Dictionary) -> Dictionary:
 			out[k] = merge(out[k], over[k])
 		else:
 			out[k] = over[k]
+	_check_bounds(out, "spec")
 	return out
 
 
@@ -334,6 +354,8 @@ static func _range(out: Dictionary, type: int, hint_string: String) -> void:
 	var p := hint_string.split(",")
 	if p.size() < 2 or not (p[0].is_valid_float() and p[1].is_valid_float()):
 		return
+	if not (is_finite(p[0].to_float()) and is_finite(p[1].to_float())):
+		return
 	var whole := type == TYPE_INT
 	if not hint_string.contains("or_less"):
 		out["min"] = int(p[0].to_float()) if whole else p[0].to_float()
@@ -341,64 +363,119 @@ static func _range(out: Dictionary, type: int, hint_string: String) -> void:
 		out["max"] = int(p[1].to_float()) if whole else p[1].to_float()
 
 
-static func _clean(d: Dictionary) -> Dictionary:
+static func _clean(d: Dictionary, depth := 0, path := "spec") -> Dictionary:
 	var out := { }
 	for k in d:
 		var key := str(k)
 		var v = d[k]
 		match key:
 			"type":
-				if v is int:
+				if v is int and v >= 0 and v < TYPE_MAX:
 					out[key] = v
 				else:
-					Utils.error("Spec._clean()", "'type' must be a TYPE_* constant.")
+					_report(path, "'type' must be a valid TYPE_* constant, got %s." % _show(v))
 			"items":
-				out[key] = normalize(v)
+				out[key] = _normalize(v, depth + 1, path + ".items")
 			"fields":
-				if v is Dictionary:
+				if not v is Dictionary:
+					_report(path, "'fields' must be a Dictionary of key: spec.")
+				elif v.size() > MAX_ENTRIES:
+					_report(
+						path,
+						"'fields' has %d entries, the limit is %d." % [v.size(), MAX_ENTRIES],
+					)
+				else:
 					var fields := { }
 					for fk in v:
-						fields[str(fk)] = normalize(v[fk])
+						fields[str(fk)] = _normalize(v[fk], depth + 1, "%s.fields[%s]" % [path, fk])
 					out[key] = fields
-				else:
-					Utils.error("Spec._clean()", "'fields' must be a Dictionary of key: spec.")
 			"enum":
-				if v is Dictionary:
-					out[key] = copy(v)
-				elif v is Array or v is PackedStringArray:
-					var names := { }
-					for n in v:
-						names[str(n)] = str(n)
+				var names = _enum_of(v, path)
+				if names != null:
 					out[key] = names
-				else:
-					Utils.error(
-						"Spec._clean()",
-						"'enum' must be an enum, a { name: value } Dictionary or an Array of names.",
-					)
 			"completions":
-				if v is Callable or v is Array or v is Dictionary:
+				if v is Callable:
 					out[key] = v
-				elif v is PackedStringArray:
-					out[key] = Array(v)
+				elif v is Array or v is Dictionary or v is PackedStringArray:
+					if v.size() > MAX_ENTRIES:
+						_report(
+							path,
+							"'completions' has %d entries, the limit is %d."
+							% [v.size(), MAX_ENTRIES],
+						)
+					else:
+						out[key] = Array(v) if v is PackedStringArray else v
 				else:
-					Utils.error(
-						"Spec._clean()",
-						"'completions' must be an Array, a Dictionary or a Callable.",
-					)
+					_report(path, "'completions' must be an Array, a Dictionary or a Callable.")
 			"min", "max":
-				if v is int or v is float:
+				if v is int or (v is float and is_finite(v)):
 					out[key] = v
+				elif v is float:
+					_report(path, "'%s' must be a finite number, got %s." % [key, _show(v)])
 				else:
-					Utils.error("Spec._clean()", "'%s' must be a number." % key)
+					_report(path, "'%s' must be a number, got %s." % [key, _show(v)])
 			"choices":
-				Utils.error("Spec._clean()", "key 'choices' was renamed 'enum'.")
+				_report(path, "key 'choices' was renamed 'enum'.")
 			"suggest":
-				Utils.error("Spec._clean()", "key 'suggest' was renamed 'completions'.")
+				_report(path, "key 'suggest' was renamed 'completions'.")
 			"unique", "validate":
-				Utils.error("Spec._clean()", "key '%s' was removed: check it in the handler." % key)
+				_report(path, "key '%s' was removed: check it in the handler." % key)
 			_:
-				Utils.error(
-					"Spec._clean()",
-					"unknown key '%s' (expected one of: %s)." % [key, ", ".join(KEYS)],
-				)
+				_report(path, "unknown key '%s' (expected one of: %s)." % [key, ", ".join(KEYS)])
+	_check_bounds(out, path)
 	return out
+
+
+# { label: value } for an enum given as a Dictionary, an Array of names or a PackedStringArray; null when
+# the whole `enum` is unusable. A bad entry is dropped and reported, the rest still counts.
+static func _enum_of(v: Variant, path: String) -> Variant:
+	if not (v is Dictionary or v is Array or v is PackedStringArray):
+		_report(path, "'enum' must be an enum, a { name: value } Dictionary or an Array of names.")
+		return null
+	if v.size() > MAX_ENTRIES:
+		_report(path, "'enum' has %d entries, the limit is %d." % [v.size(), MAX_ENTRIES])
+		return null
+	var out := { }
+	var seen := { }
+	for entry in v:
+		var label := str(entry)
+		var value = v[entry] if v is Dictionary else label
+		var problem := ""
+		if label.is_empty():
+			problem = "has an empty label"
+		elif label.length() > MAX_LABEL_LENGTH:
+			problem = "has a label longer than %d characters" % MAX_LABEL_LENGTH
+		elif seen.has(label.to_lower()):
+			problem = "repeats the label '%s' (labels match ignoring case)" % label
+		elif value is Object or value is Callable or value is Signal:
+			problem = "maps '%s' to a %s, which cannot be written as text" % [
+				label,
+				type_string(typeof(value)),
+			]
+		if problem.is_empty():
+			seen[label.to_lower()] = true
+			out[label] = value
+		else:
+			_report(path, "'enum' %s; that entry is ignored." % problem)
+	return out
+
+
+# min above max: nothing could pass. Both are kept, so the command fails loudly instead of quietly
+# losing the rule.
+static func _check_bounds(spec: Dictionary, path: String) -> void:
+	if spec.has("min") and spec.has("max") and spec["min"] > spec["max"]:
+		_report(
+			path,
+			"'min' (%s) is greater than 'max' (%s): no value could pass."
+			% [spec["min"], spec["max"]],
+		)
+
+
+static func _report(path: String, problem: String) -> void:
+	Utils.error("Spec._clean()", "%s: %s" % [path, problem])
+
+
+static func _show(v: Variant) -> String:
+	if v is String:
+		return "String \"%s\"" % v
+	return "%s %s" % [type_string(typeof(v)), var_to_str(v)]
