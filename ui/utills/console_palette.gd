@@ -1,92 +1,83 @@
 extends RefCounted
 
-const Oklch := preload("./oklch.gd")
-const AutoColor := DCConsoleConfig.AutoColor
-const BG_L := 0.15
-const ALIAS_HUE := 300.0
-# Indexed by enum value: Level LOW/NORMAL/HIGH, Saturation MUTED/NORMAL/VIBRANT, Temperature NEUTRAL/COOL/WARM
+const Oklch := _DCKitNS.UI.Oklch
+const TYPE := &"DCKit"
+const SPECIAL_HUE := 300.0
 const CONTRAST := [0.8, 1.0, 1.25]
 const BORDER_STEP := [0.6, 1.0, 1.5]
-const SATURATION := [0.55, 1.0, 1.3]
-const TEMP_HUE := [0.0, 250.0, 60.0]
-const TEMP_CHROMA := [0.0, 0.012, 0.012]
+const TINT_HUE := [0.0, 250.0, 60.0]
+const TINT_CHROMA := [0.0, 0.012, 0.012]
+const BASE_L := 0.15
 
-static var _roles := { }
-
-
-static func col(role: String) -> Color:
-	return _roles.get(role, Color.MAGENTA) # magenta = missing role, loud on purpose
+# Only backdrop is translucent; each layer above is opaque and one step lighter.
+const ELEVATION := { "backdrop": 0.15, "surface": 0.21, "field": 0.26, "overlay": 0.30 }
 
 
 static func build(t: DCConsoleConfig) -> Dictionary:
-	var ac := _tone(t, t.accent_color)
-	var hue: float = Oklch.from_color(ac).z
-	var sat: float = SATURATION[t.saturation]
-	var surf := t.surface_opacity / 100.0
-	var sel := t.selection
-	_roles = {
-		# neutrals; base L measured from simple_console_default.tres
-		"tooltip": _n(t, 0.08, surf),
-		"panel": _n(t, 0.15, t.panel_opacity / 100.0),
-		"surface": _n(t, 0.22, surf),
-		"input": _n(t, 0.255, surf),
-		"border": _n(t, 0.37, 1.0, BORDER_STEP[t.border_visibility]),
+	var hue: float = Oklch.from_color(t.primary).z
+	var r := {
+		# layers
+		"backdrop": _n(t, ELEVATION.backdrop, t.opacity / 100.0), # console background
+		"surface": _n(t, ELEVATION.surface), # info panel, error list, header
+		"field": _n(t, ELEVATION.field), # input, rows inside surfaces
+		"overlay": _n(t, ELEVATION.overlay), # popups, autosuggest, tooltip
+		"border": _n(t, 0.37, 1.0, BORDER_STEP[t.borders]),
+		# text
+		"text_strong": _n(t, 0.95),
+		"text": _n(t, 0.86),
+		"text_dim": _n(t, 0.68),
+		"text_muted": _n(t, 0.52),
+		# primary family
+		"primary": t.primary,
+		"primary_hover": Oklch.adjust(t.primary, 0.06),
+		"primary_active": Oklch.adjust(t.primary, -0.08),
+		"primary_soft": Oklch.to_color(_m(t, 0.80), 0.09, hue), # accent text
+		"primary_bg": Oklch.to_color(_m(t, 0.24), 0.05, hue), # active row background
+		"select": Oklch.to_color(_m(t, 0.38), 0.07, hue), # list hover / selected
+		"selection": Color(t.primary, 0.35), # text selection
+		# status
+		"success": t.success,
+		"warning": t.warning,
+		"danger": t.danger,
+		"info": t.info,
+		"special": Oklch.to_color(_m(t, 0.75), 0.12, SPECIAL_HUE), # variables / aliases
+		# solid button fills derived from status
+		"success_fill": _fill(t.success, 0.45),
+		"success_fill_hover": _fill(t.success, 0.57),
+		"success_fill_active": _fill(t.success, 0.70),
+		"danger_fill": _fill(t.danger, 0.22),
+		"danger_fill_hover": _fill(t.danger, 0.33),
+		"danger_fill_active": _fill(t.danger, 0.42),
+		# widgets
+		"caret": _n(t, 0.90, 0.69),
 		"grabber": _n(t, 0.68),
 		"grabber_hot": _n(t, 0.91),
 		"track": Color(0, 0, 0, 0.14) if _dark(t) else Color(1, 1, 1, 0.14),
-		"caret": _n(t, 0.90, 0.69),
-		# selection + text
-		"select": AutoColor.pick(sel, _n(t, 0.41)),
-		"selection": Color(sel.color, 0.45) if sel and sel.custom else _n(t, 0.60, 0.45),
-		"title": AutoColor.pick(t.text_primary, _n(t, 0.95)),
-		"text": AutoColor.pick(t.text_primary, _n(t, 0.86)),
-		"dim": AutoColor.pick(t.text_secondary, _n(t, 0.68)),
-		"muted": AutoColor.pick(t.text_muted, _n(t, 0.52)),
-		# accent family
-		"accent": ac,
-		"accent_hover": AutoColor.pick(t.accent_hover, Oklch.adjust(ac, 0.06)),
-		"accent_pressed": AutoColor.pick(t.accent_pressed, Oklch.adjust(ac, -0.08)),
-		"accent_bg": AutoColor.pick(
-			t.accent_background,
-			Oklch.to_color(_m(t, 0.24), 0.05 * sat, hue),
-		),
-		"accent_soft": Oklch.to_color(_m(t, 0.80), 0.09 * sat, hue),
-		# semantic
-		"success": _tone(t, t.success_color),
-		"warn": _tone(t, t.warning_color),
-		"error": _tone(t, t.error_color),
-		"info": _tone(t, t.info_color),
-		"debug": _tone(t, t.debug_color),
-		"alias": Oklch.to_color(_m(t, 0.75), 0.12 * sat, ALIAS_HUE),
 	}
-	return _roles
+	for k in t.overrides:
+		if r.has(k) and t.overrides[k] is Color:
+			r[k] = t.overrides[k]
+	return r
 
 
 static func _dark(t: DCConsoleConfig) -> bool:
-	match t.theme_mode:
-		DCConsoleConfig.ThemeMode.DARK:
+	match t.mode:
+		DCConsoleConfig.Mode.DARK:
 			return true
-		DCConsoleConfig.ThemeMode.LIGHT:
+		DCConsoleConfig.Mode.LIGHT:
 			return false
 	return not DisplayServer.is_dark_mode_supported() or DisplayServer.is_dark_mode()
 
 
-# Light mode mirrors lightness around 0.5.
 static func _m(t: DCConsoleConfig, l: float) -> float:
 	return l if _dark(t) else 1.0 - l
 
 
-# Neutral: contrast stretches lightness away from the panel; temperature tints it.
 static func _n(t: DCConsoleConfig, l: float, a := 1.0, step := 1.0) -> Color:
-	l = clampf(BG_L + (l - BG_L) * CONTRAST[t.contrast] * step, 0.0, 1.0)
-	var i := t.background_temperature
-	return Oklch.to_color(_m(t, l), TEMP_CHROMA[i], TEMP_HUE[i], a)
+	l = clampf(BASE_L + (l - BASE_L) * CONTRAST[t.contrast] * step, 0.0, 1.0)
+	return Oklch.to_color(_m(t, l), TINT_CHROMA[t.neutral], TINT_HUE[t.neutral], a)
 
 
-# Chosen colours stay exact at Normal; Muted/Vibrant only scale chroma.
-static func _tone(t: DCConsoleConfig, c: Color) -> Color:
-	var s: float = SATURATION[t.saturation]
-	if is_equal_approx(s, 1.0):
-		return c
+static func _fill(c: Color, l: float) -> Color:
 	var v := Oklch.from_color(c)
-	return Oklch.to_color(v.x, v.y * s, v.z, c.a)
+	return Oklch.to_color(l, v.y, v.z)

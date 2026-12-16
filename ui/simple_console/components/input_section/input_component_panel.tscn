@@ -6,11 +6,6 @@
 [ext_resource type="Script" uid="uid://b1glficv4wjxv" path="res://addons/dckit/ui/simple_console/components/input_section/text_edit.gd" id="3_7jkh5"]
 [ext_resource type="SyntaxHighlighter" uid="uid://c0uerobqlpf7s" path="res://addons/dckit/ui/utills/cmd_syntax_highlighter/cmd_syntax_highlighter.tres" id="3_twl5e"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3a2tr"]
-bg_color = Color(0.13498849, 0.13498849, 0.13498849, 1)
-border_width_left = 1
-border_width_bottom = 1
-
 [node name="InputComponentPanel" type="PanelContainer" unique_id=283857201 node_paths=PackedStringArray("button", "text_edit", "auto_complete_comp", "prompt_label")]
 anchors_preset = 10
 anchor_right = 1.0
@@ -43,7 +38,7 @@ layout = 1
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_type_variation = &"Black_PanelContainer"
+theme_type_variation = &"Overlay_PanelContainer"
 
 [node name="ItemList" type="ItemList" parent="Margin/Stack/Suggestions/Frame" unique_id=740209880]
 z_index = 1
@@ -64,7 +59,7 @@ layout_mode = 2
 [node name="Field" type="PanelContainer" parent="Margin/Stack/Row" unique_id=331150238]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_3a2tr")
+theme_type_variation = &"Field_PanelContainer"
 
 [node name="FieldRow" type="HBoxContainer" parent="Margin/Stack/Row/Field" unique_id=419283469]
 layout_mode = 2

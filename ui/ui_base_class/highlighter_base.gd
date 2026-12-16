@@ -2,18 +2,18 @@ extends SyntaxHighlighter
 ## Paints from token roles only: the parser decides what every token is, this class maps roles to
 ## colours. The controller pushes its analysis through set_analysis(); if nothing was pushed for the
 ## current text (feedback disabled, signal order) the highlighter analyses the text itself.
+const Role := _DCKitNS.Analyzer.Token.Role
+const TT := _DCKitNS.Analyzer.Token.Type
 
+const Oklch := _DCKitNS.UI.Oklch
 enum ColorScheme {
 	TOKYO_NIGHT,
 	CUBER,
 	NORD,
 	CATPPUCCIN_MOCHA,
+	AUTO,
 }
-
-const Role := _DCKitNS.Analyzer.Token.Role
-const TT := _DCKitNS.Analyzer.Token.Type
-
-@export var palette := ColorScheme.NORD:
+@export var palette := ColorScheme.AUTO:
 	set(value):
 		palette = value
 		_rebuild_colors()
@@ -73,6 +73,25 @@ var color_dict := {
 	},
 }
 var _colors := PackedColorArray() # indexed by Role
+
+
+func sync_theme(ctl: Control) -> void:
+	var g := func(n: String) -> Color:
+		return ctl.get_theme_color(n, "DCKit")
+	color_dict[ColorScheme.AUTO] = {
+		"color_default": g.call("text"),
+		"color_command": g.call("primary_soft"),
+		"color_ctor_type": g.call("warning"),
+		"color_string": g.call("success"),
+		"color_number": Oklch.adjust(g.call("warning"), 0.0, 0.0, -25.0),
+		"color_variable": g.call("special"),
+		"color_var_sigil": Oklch.adjust(g.call("special"), 0.1),
+		"color_key": g.call("info"),
+		"color_error": g.call("danger"),
+		"color_comment": g.call("text_muted"),
+		"color_escape": g.call("warning"),
+	}
+	_rebuild_colors()
 
 
 #region PUBLIC

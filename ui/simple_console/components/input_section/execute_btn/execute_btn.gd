@@ -10,18 +10,29 @@ signal pressed
 @export var btn_icon: TextureRect
 @export var btn_label: Label
 
-@export_group("Style")
-@export var execute_color := Color("1c6629")
-@export var abort_color := Color("3a1111")
-
-@export var execute_hover_color := Color("268c39")
-@export var abort_hover_color := Color("631d1d")
-
-@export var execute_pressed_color := Color("26bf42")
-@export var abort_pressed_color := Color("8b2828")
-
-@export var focus_color := Color("454545")
 @export var transition_duration := 0.15
+
+var execute_color: Color:
+	get:
+		return get_theme_color("success_fill", "DCKit")
+var execute_hover_color: Color:
+	get:
+		return get_theme_color("success_fill_hover", "DCKit")
+var execute_pressed_color: Color:
+	get:
+		return get_theme_color("success_fill_active", "DCKit")
+var abort_color: Color:
+	get:
+		return get_theme_color("danger_fill", "DCKit")
+var abort_hover_color: Color:
+	get:
+		return get_theme_color("danger_fill_hover", "DCKit")
+var abort_pressed_color: Color:
+	get:
+		return get_theme_color("danger_fill_active", "DCKit")
+var focus_color: Color:
+	get:
+		return get_theme_color("border", "DCKit")
 
 var state: _DCKitNS.UI.State = _DCKitNS.UI.State.EXECUTE
 

@@ -25,11 +25,21 @@ const MAX_SHOWN := 5
 
 @export var label: RichTextLabel
 
-@export_color_no_alpha var col_error := Color("ff6b6b")
-@export_color_no_alpha var col_warn := Color("ffd166")
-@export_color_no_alpha var col_hint := Color("4dabf7")
-@export_color_no_alpha var col_text := Color("E6E6E6")
-@export_color_no_alpha var col_sub := Color("858585")
+var col_error: Color:
+	get:
+		return get_theme_color("danger", "DCKit")
+var col_warn: Color:
+	get:
+		return get_theme_color("warning", "DCKit")
+var col_hint: Color:
+	get:
+		return get_theme_color("info", "DCKit")
+var col_text: Color:
+	get:
+		return get_theme_color("text", "DCKit")
+var col_sub: Color:
+	get:
+		return get_theme_color("text_dim", "DCKit")
 
 var expanded_height := 0.0:
 	set(h):
@@ -69,6 +79,11 @@ func _ready() -> void:
 	modulate.a = 0.0
 	custom_minimum_size.y = 0.0
 	_apply(_pending_expanded)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and is_node_ready():
+		_rebuild_text()
 
 
 func _exit_tree() -> void:

@@ -12,7 +12,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 0
 size_flags_vertical = 0
-theme_type_variation = &"ErrorList_PanelContainer"
+theme_type_variation = &"Surface_PanelContainer"
 script = ExtResource("1_r5n8t")
 label = NodePath("MarginContainer/RichTextLabel")
 

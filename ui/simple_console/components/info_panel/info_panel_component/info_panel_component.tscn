@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dn7o3uci4pms3"]
 
-[ext_resource type="Script" uid="uid://b60waa8bda51f" path="res://addons/dc_kit/ui/simple_console/components/info_panel/info_panel_component/info_panel_component.gd" id="1_4tjp5"]
-[ext_resource type="Texture2D" uid="uid://b6p1jlgpski2g" path="res://addons/dc_kit/assets/images/arrow-down-right.svg" id="2_4tjp5"]
+[ext_resource type="Script" uid="uid://b60waa8bda51f" path="res://addons/dckit/ui/simple_console/components/info_panel/info_panel_component/info_panel_component.gd" id="1_4tjp5"]
+[ext_resource type="Texture2D" uid="uid://b6p1jlgpski2g" path="res://addons/dckit/assets/images/arrow-down-right.svg" id="2_4tjp5"]
 
 [node name="InfoMarginContainer" type="MarginContainer" unique_id=218382473 node_paths=PackedStringArray("header_label", "header_texture_rect", "header_button", "content_root", "content_container", "scroll_container")]
 anchors_preset = -1
@@ -11,7 +11,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_type_variation = &"Info_MarginContainer"
+theme_type_variation = &"Surface_PanelContainer"
 theme_override_constants/margin_bottom = 0
 script = ExtResource("1_4tjp5")
 header_label = NodePath("MarginContainer/VBoxContainer/PanelContainer/MarginContainer/HBoxContainer/Label")

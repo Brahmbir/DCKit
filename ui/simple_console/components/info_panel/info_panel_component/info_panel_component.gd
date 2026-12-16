@@ -3,18 +3,44 @@ extends "./collapsible_info_base.gd"
 
 const Sig = _DCKitNS.UI.Signature
 
-# TODO: old hardcoded colors, to move into the theme during the styling pass.
-const TITLE_COLOR := Color("#e5eefb")
-const TEXT_COLOR := Color("#c7d2e1")
-const DIM_COLOR := Color("#8b9ab0")
-const ACCENT_COLOR := Color("#8be9fd")
-const ACTIVE_BG := Color("#172233")
-const ACTIVE_BORDER := Color("#3b82f6")
-const HINT_COLOR := Color("#50fa7b")
-const DIM_BG := Color("#0f1824")
-const PANEL_BORDER := Color("#243041")
-const WARN_COLOR := Color("#f59e0b")
-const ALIAS_COLOR := Color("#bd93f9")
+
+func _c(role: String) -> Color:
+	return get_theme_color(role, "DCKit")
+
+
+var TITLE_COLOR: Color:
+	get:
+		return _c("text_strong")
+var TEXT_COLOR: Color:
+	get:
+		return _c("text")
+var DIM_COLOR: Color:
+	get:
+		return _c("text_dim")
+var ACCENT_COLOR: Color:
+	get:
+		return _c("primary_soft")
+var ACTIVE_BG: Color:
+	get:
+		return _c("primary_bg")
+var ACTIVE_BORDER: Color:
+	get:
+		return _c("primary")
+var HINT_COLOR: Color:
+	get:
+		return _c("success")
+var DIM_BG: Color:
+	get:
+		return _c("field")
+var PANEL_BORDER: Color:
+	get:
+		return _c("border")
+var WARN_COLOR: Color:
+	get:
+		return _c("warning")
+var ALIAS_COLOR: Color:
+	get:
+		return _c("special")
 
 var _param_rows: Array[ParamRow] = []
 var _sig_blocks: Array[SigBlock] = []
@@ -22,6 +48,10 @@ var _count_label: RichTextLabel = null
 var _scroll_tween: Tween = null
 var _focus: Sig.SpecInfo = null
 var _focus_label := ""
+
+#func _notification(what: int) -> void: # TODO when i refact the component
+#if what == NOTIFICATION_THEME_CHANGED and is_node_ready():
+#_rebuild_text()
 
 
 func set_focus(spec: Sig.SpecInfo, label: String) -> void:
@@ -332,7 +362,7 @@ func _make_part_detail(part: Sig.PartInfo) -> Control:
 
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var style := _flat(Color("#0d1829"), ACTIVE_BORDER, 4)
+	var style := _flat(ACTIVE_BG, ACTIVE_BORDER, 4)
 	style.border_width_left = 3
 	panel.add_theme_stylebox_override("panel", style)
 	panel.add_child(_boxed(root, 1.0, .6, 1.0, .6))

@@ -61,18 +61,21 @@ const _RB := "\uE001"
 @export var icon_unchecked: Texture2D = preload("../../../../assets/images/unchecked.svg")
 @export var _label: RichTextLabel
 
-var COLOR_MAP := {
-	"OK": Color("4EC9B0"),
-	"FAIL": Color("F28B82"),
-	"WARN": Color("FFD166"),
-	"ERROR": Color("FF6B6B"),
-	"INFO": Color("89B4FA"),
-	"CMD": Color("89DCEB"),
-	"HELP": Color("6C7086"),
-	"SYS": Color("6C7086"),
-	"muted": Color("6C7086"),
-	"plain": Color("CDD6F4"),
+var COLOR_MAP := { }
+
+const _TAGS := {
+	"OK": "success",
+	"FAIL": "danger",
+	"WARN": "warning",
+	"ERROR": "danger",
+	"INFO": "info",
+	"CMD": "primary_soft",
+	"HELP": "text_muted",
+	"SYS": "text_muted",
+	"muted": "text_muted",
+	"plain": "text",
 }
+
 var _menu_meta: Variant = null
 var _bbtag_re := RegEx.create_from_string(
 	"\\[/?(?:color|bgcolor|fgcolor|font|font_size|outline_size|outline_color|u|url|img|hint|center|left|right|fill|indent|p|ul|ol|table|cell|wave|shake|rainbow|tornado|fade|pulse)(?:[= ][^\\]]*)?\\]"
@@ -92,14 +95,25 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	_refresh_colors()
 	if not _label:
 		_DCKitNS.error("RichLogLabel._ready()", "_label is null")
 		return
 	_setup_menu()
 
 
+func _refresh_colors() -> void:
+	for k in _TAGS:
+		COLOR_MAP[k] = get_theme_color(_TAGS[k], "DCKit")
+
+
 func _exit_tree() -> void:
 	_detach()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and is_node_ready():
+		_refresh_colors()
 
 
 func set_colour_map(data := { }):

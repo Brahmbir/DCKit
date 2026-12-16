@@ -198,9 +198,9 @@ func _apply_palette() -> void:
 		return
 	var p := Palette.build(_config)
 	ThemeBinding.apply(theme, p)
-	theme.default_font = _config.font_family if _config.font_family else default_theme.default_font
+	theme.default_font = _config.font if _config.font else default_theme.default_font
 	if background:
-		background.color = p.panel
+		background.color = p.get("backdrop", Color(0.5, 0.5, 0.5, 1.0))
 
 
 # Builds a scaled copy of default_theme, then re-applies the active palette on top of it.

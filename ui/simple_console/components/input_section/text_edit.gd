@@ -27,6 +27,14 @@ func _ready() -> void:
 				child.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
 
 
+func _notification(what: int) -> void:
+	if (
+		what == NOTIFICATION_THEME_CHANGED and syntax_highlighter
+		and syntax_highlighter.has_method("sync_theme")
+	):
+		syntax_highlighter.sync_theme(self)
+
+
 func _exit_tree() -> void:
 	text_changed.disconnect(_on_user_edited)
 
