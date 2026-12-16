@@ -176,13 +176,33 @@ static func element(hint_string: String, obj: Object = null) -> Dictionary:
 
 ## "res://x.gd.Cmds.Mode" → the enum { name: value } declared in obj's script, or {}.
 static func enum_by_path(path: String, obj: Object) -> Dictionary:
-	if obj == null or path.is_empty():
+	if path.is_empty():
 		return { }
-	var script: Script = obj.get_script()
-	if script == null:
+	var parts := path.split(".")
+	var host: Script = null
+	if parts.size() == 1:
+		host = obj.get_script() if obj != null else null
+	else:
+		host = _global_script(parts[0])
+		for i in range(1, parts.size() - 1): # nested classes: A.B.Enum
+			host = host.get_script_constant_map().get(parts[i]) as Script if host != null else null
+	if host == null:
 		return { }
-	var found = script.get_script_constant_map().get(path.split(".")[-1])
+	var found = host.get_script_constant_map().get(parts[-1])
 	return found if found is Dictionary else { }
+
+
+static var _global_scripts: Dictionary = { }
+
+
+static func _global_script(cls: String) -> Script:
+	if _global_scripts.has(cls):
+		return _global_scripts[cls]
+	for entry in ProjectSettings.get_global_class_list():
+		if entry.get("class") == cls:
+			_global_scripts[cls] = load(entry["path"]) as Script
+			return _global_scripts[cls]
+	return null
 
 
 ## "int" → TYPE_INT, "Vector2" → TYPE_VECTOR2 …; -1 when the name is not a built-in type (e.g. a class).

@@ -323,15 +323,8 @@ static func _coerce_enum(v: Variant, enum_map: Dictionary) -> DCResult:
 	return DCResult.fail("expected one of: %s." % ", ".join(PackedStringArray(enum_map.keys())))
 
 
-# Best effort: resolves an enum-typed arg through the owning script's constants.
+# Best effort: resolves an enum-typed arg (`Mode` or `Class.Mode`) through the owner script or global classes.
 static func _detect_enum(obj: Object, meta: Dictionary) -> Dictionary:
-	if obj == null or meta.get("type") != TYPE_INT:
+	if meta.get("type") != TYPE_INT or not (meta.get("usage", 0) & PROPERTY_USAGE_CLASS_IS_ENUM):
 		return { }
-	if not (meta.get("usage", 0) & PROPERTY_USAGE_CLASS_IS_ENUM):
-		return { }
-	var script: Script = obj.get_script()
-	if script == null:
-		return { }
-	var key: String = String(meta.get("class_name", "")).split(".")[-1]
-	var found = script.get_script_constant_map().get(key)
-	return found if found is Dictionary else { }
+	return Spec.enum_by_path(String(meta.get("class_name", "")), obj)

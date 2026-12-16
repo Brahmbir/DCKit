@@ -365,7 +365,7 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 						near,
 					)
 				out.append(d)
-				return
+			return # a valid enum name is fully checked; the int rules below would reject it
 		var rules := { }
 		for k in ["type", "min", "max"]:
 			if spec.has(k):
