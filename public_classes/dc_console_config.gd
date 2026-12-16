@@ -4,7 +4,6 @@ extends Resource
 enum ThemeMode {
 	DARK,
 	LIGHT,
-	SYSTEM,
 }
 enum Level {
 	LOW,
@@ -38,7 +37,7 @@ const _AUTO := [
 ]
 
 @export_group("General")
-@export var theme_mode: ThemeMode = ThemeMode.SYSTEM:
+@export var theme_mode: ThemeMode = ThemeMode.DARK:
 	set(v):
 		if theme_mode != v:
 			theme_mode = v
@@ -60,7 +59,7 @@ const _AUTO := [
 			emit_changed()
 
 @export_group("Background & Appearance")
-@export_range(0, 100, 1, "suffix:%") var panel_opacity := 90:
+@export_range(0, 100, 1, "suffix:%") var panel_opacity := 35:
 	set(v):
 		if panel_opacity != v:
 			panel_opacity = v

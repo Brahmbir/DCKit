@@ -62,10 +62,7 @@ func set_title_bar_visibility(visibility: bool) -> void:
 
 func apply_config(cfg: DCConsoleConfig) -> void:
 	_config = cfg
-	if theme == null or theme == default_theme:
-		_rebuild_theme() # also applies the palette
-	else:
-		_apply_palette()
+	_apply_palette()
 
 
 func grab_focus_on_input() -> void:
@@ -194,8 +191,10 @@ func _on_scale_changed(_v) -> void:
 
 
 #region Theme
+# Colours, font family and background. Touches only the runtime theme copy, never rescales.
 func _apply_palette() -> void:
-	if _config == null or theme == null:
+	# While the theme is still the shared default, the first rebuild applies the palette.
+	if _config == null or theme == null or theme == default_theme:
 		return
 	var p := Palette.build(_config)
 	ThemeBinding.apply(theme, p)
@@ -204,24 +203,35 @@ func _apply_palette() -> void:
 		background.color = p.panel
 
 
-# Builds a scaled copy of default_theme, then re-applies the active config on top of it.
+# Builds a scaled copy of default_theme, then re-applies the active palette on top of it.
 func _default_theme_changed() -> void:
 	var s := _DCKitNS.UI.mobile_layout.get_scales()
 	var t: Theme = default_theme.duplicate()
+	_scale_fonts(t, s)
+	_scale_controls(t, s)
+	_scale_spacing(t, s)
+	_scale_scrollbar(t, s)
+	set_theme(t)
+	_apply_palette()
 
+
+func _scale_fonts(t: Theme, s: _DCKitNS.UI.MobileLayout.Scales) -> void:
 	t.default_font_size = s.em_font(1)
 	t.set_font_size("font_size", "Header_Label", s.em_font(0.8))
 	_set_font_sizes(t, "Logger_RichTextLabel", s.em_log_font(1))
 	_set_font_sizes(t, "RichTextLabel", s.em_font(0.75))
-
-	t.set_constant("caret_width", "TextEdit", s.em_font(0.5))
-	t.set_constant("icon_max_width", "Button", s.em_font(0.9))
-
 	t.set_font_size("font_separator_size", "PopupMenu", s.em_font(0.95))
 	t.set_font_size("font_size", "PopupMenu", s.em_font(0.825))
+
+
+func _scale_controls(t: Theme, s: _DCKitNS.UI.MobileLayout.Scales) -> void:
+	t.set_constant("caret_width", "TextEdit", s.em_font(0.5))
+	t.set_constant("icon_max_width", "Button", s.em_font(0.9))
 	t.set_constant("icon_max_width", "PopupMenu", s.em_font(0.95))
 	t.set_constant("resize_margin", "PopupMenu", s.em_font(5))
 
+
+func _scale_spacing(t: Theme, s: _DCKitNS.UI.MobileLayout.Scales) -> void:
 	for side in ["margin_bottom", "margin_left", "margin_right", "margin_top"]:
 		t.set_constant(side, "MarginContainer", s.em_space(1))
 	t.set_constant("margin_top", "Info_MarginContainer", s.em_space(0.5))
@@ -236,13 +246,12 @@ func _default_theme_changed() -> void:
 	t.set_constant("v_separation", "ItemList", s.em_space(1))
 	t.set_constant("scrollbar_v_separation", "ItemList", 0)
 
+
+func _scale_scrollbar(t: Theme, s) -> void:
 	var scroll := t.get_stylebox("scroll", "VScrollBar").duplicate()
 	scroll.content_margin_left = s.em_space(0.275)
 	scroll.content_margin_right = s.em_space(0.275)
 	t.set_stylebox("scroll", "VScrollBar", scroll)
-
-	set_theme(t)
-	_apply_palette()
 
 
 func _set_font_sizes(t: Theme, type: String, value: int) -> void:
