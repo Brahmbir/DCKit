@@ -6,7 +6,11 @@ const ThemeBinding := preload("../utills/theme_binding.gd")
 
 @export var background: ColorRect
 
-var _config: DCConsoleConfig
+# Never null: an unset or unusable config falls back to the default look.
+var _config := DCConsoleConfig.new()
+var _roles := { } # last palette applied; an identical rebuild is skipped
+var _font_applied: Font = null
+var _palette_queued := false
 
 
 #region Lifecycle
@@ -24,7 +28,7 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
-	_rebuild_theme() # synchronous: apply_config must never touch the shared default theme
+	_rebuild_theme() # synchronous: the palette is applied to the copy, never to the shared default theme
 
 	if header_component:
 		_link(header_component.ui_close_requested, ui_close_requested.emit)
@@ -48,9 +52,21 @@ func set_title_bar_visibility(visibility: bool) -> void:
 		header_component.set_title_bar_visibility(visibility)
 
 
-func bind_config(_cfg: Resource) -> void:
-	_config = _cfg as DCConsoleConfig
-	_apply_palette()
+## Watches the given config itself. null (or a resource of another type) means the default look.
+func bind_config(cfg: Resource) -> void:
+	if _config.changed.is_connected(_queue_palette):
+		_config.changed.disconnect(_queue_palette)
+	_config = cfg as DCConsoleConfig
+	if _config == null:
+		if cfg != null:
+			_DCKitNS.warn(
+				"SimpleConsole.bind_config()",
+				"'%s' is not a DCConsoleConfig; using defaults." % cfg,
+			)
+		_config = DCConsoleConfig.new()
+	_config.changed.connect(_queue_palette)
+	_roles = { } # force the next apply
+	_queue_palette()
 
 
 func grab_focus_on_input() -> void:
@@ -180,19 +196,38 @@ func _on_scale_changed(_v) -> void:
 
 
 #region Theme
-# Colours, font family and background. Touches only the runtime theme copy, never rescales.
-func _apply_palette() -> void:
-	# While the theme is still the shared default, the first rebuild applies the palette.
-	if _config == null or theme == null or theme == default_theme:
+# Colours, font family and background. Never rescales; at most one run per frame.
+func _queue_palette() -> void:
+	if _palette_queued:
 		return
-	var p := Palette.build(_config)
-	ThemeBinding.apply(theme, p)
-	theme.default_font = _config.font if _config.font else default_theme.default_font
+	_palette_queued = true
+	_flush_palette.call_deferred()
+
+
+func _flush_palette() -> void:
+	_palette_queued = false
+	# Still on the shared default: the full rebuild that is queued will apply the palette.
+	if theme == null or theme == default_theme:
+		return
+	var roles := Palette.build(_config)
+	if roles == _roles and _config.font == _font_applied:
+		return
+	var t: Theme = theme.duplicate() # detached: one propagation when it is swapped in
+	_style_theme(t, roles)
+	set_theme(t)
+
+
+# Applies the palette to a theme that is not in use yet.
+func _style_theme(t: Theme, roles: Dictionary) -> void:
+	ThemeBinding.apply(t, roles)
+	t.default_font = _config.font if _config.font else default_theme.default_font
 	if background:
-		background.color = p.get("backdrop", Color(0.5, 0.5, 0.5, 1.0))
+		background.color = roles.get("backdrop", Color(0.5, 0.5, 0.5, 1.0))
+	_roles = roles
+	_font_applied = _config.font
 
 
-# Builds a scaled copy of default_theme, then re-applies the active palette on top of it.
+# Builds a scaled copy of default_theme with the palette already on it, then swaps it in once.
 func _default_theme_changed() -> void:
 	var s := _DCKitNS.UI.mobile_layout.get_scales()
 	var t: Theme = default_theme.duplicate()
@@ -200,8 +235,8 @@ func _default_theme_changed() -> void:
 	_scale_controls(t, s)
 	_scale_spacing(t, s)
 	_scale_scrollbar(t, s)
+	_style_theme(t, Palette.build(_config))
 	set_theme(t)
-	_apply_palette()
 
 
 func _scale_fonts(t: Theme, s: _DCKitNS.UI.MobileLayout.Scales) -> void:

@@ -30,6 +30,7 @@ var _connection_request_callback: Callable
 
 var _config := DCUIConfig.new()
 var _applied_mode: DCUIConfig.ConsoleMode # what is on screen now, not what was asked for
+var _bound_console_config: Resource = null
 var _applied_edge: DCUIConfig.WindowEdge
 
 @onready var split: SplitContainer = $CanvasLayer/SplitContainer
@@ -88,6 +89,7 @@ func _init_config() -> void:
 func _sync_config() -> void:
 	if not is_node_ready():
 		return
+	_bind_console_config()
 
 	if canvas_layer.layer != _config.canvas_layer:
 		canvas_layer.layer = _config.canvas_layer
@@ -217,7 +219,7 @@ func _instantiate_console(scene: PackedScene) -> _DCKitNS.UI.ConsoleBase:
 func _uninstall_console() -> void:
 	if _console == null:
 		return
-	_config.console = null
+	_bound_console_config = null # the config stays; the next console binds it again
 	if _open:
 		_console.release_focus_on_input()
 	if _console.ui_close_requested.is_connected(hide_console):
@@ -234,14 +236,27 @@ func _install_console(new_console: _DCKitNS.UI.ConsoleBase) -> void:
 	_console = new_console
 	_console.ui_close_requested.connect(hide_console)
 
-	_config.console = _console.create_config()
-	_console.bind_config(_config.console)
+	# Keep a config the user already set if it is the kind this console makes.
+	var fresh := _console.create_config()
+	var current := _config.console
+	if current == null or current.get_script() != fresh.get_script():
+		_config.console = fresh
+	_bind_console_config()
 
 	_apply_placement()
 	_update_connections()
 	if _open:
 		_console.grab_focus_on_input()
 	console_changed.emit(_console)
+
+
+# Idempotent: runs on every config change but only binds when the resource was swapped
+# (null and the user's own resource included); edits to it are followed by the console itself.
+func _bind_console_config() -> void:
+	if _console == null or _config.console == _bound_console_config:
+		return
+	_bound_console_config = _config.console
+	_console.bind_config(_bound_console_config)
 
 
 # Attach everything the host owns, then ask the backend to attach the rest.

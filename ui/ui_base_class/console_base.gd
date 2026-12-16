@@ -36,7 +36,8 @@ func create_config() -> DCConsoleConfig:
 	return DCConsoleConfig.new()
 
 
-## Override: push the console config into the UI. Called on every config change.
+## Override: take this config and watch it. Called when the host sets or replaces the config
+## resource (null = defaults); later edits to that resource are the console's own to follow.
 func bind_config(_cfg: Resource) -> void:
 	pass
 
