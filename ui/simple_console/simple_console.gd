@@ -16,31 +16,33 @@ const ThemeBinding := preload("../utills/theme_binding.gd")
 	"muted": Color("858aa0"),
 	"plain": Color("CDD6F4"),
 }
-@export var color_rect: ColorRect
+@export var background: ColorRect
+
+var _config: DCConsoleConfig
 
 
+#region Lifecycle
 func _enter_tree() -> void:
-	var s := _DCKitNS.UI.mobile_layout.get_scales()
-	s.font_changed.connect(_on_scale_changed)
-	s.log_font_changed.connect(_on_scale_changed)
-	s.space_changed.connect(_on_scale_changed)
-
-	if header_component:
-		header_component.ui_close_requested.connect(ui_close_requested.emit)
-	resized.connect(_on_resize)
+	for sig in _scale_signals():
+		_link(sig, _on_scale_changed)
+	_link(resized, _on_resize)
 	_on_resize()
 
 
+func _exit_tree() -> void:
+	for sig in _scale_signals():
+		if sig.is_connected(_on_scale_changed):
+			sig.disconnect(_on_scale_changed)
+
+
 func _ready() -> void:
-	_queue_theme_rebuild()
+	_rebuild_theme() # synchronous: apply_config must never touch the shared default theme
 
-	if not input_component:
-		_DCKitNS.error("SimpleConsole.connect_executor()", "input_component must be assigned.")
+	if header_component:
+		_link(header_component.ui_close_requested, ui_close_requested.emit)
+
+	if not _require(input_component, "input_component", "_ready"):
 		return
-
-	if info_component:
-		info_component.shortcut_context = input_component
-		pass
 
 	if error_component:
 		var input_node: TextEdit = input_component.get_input_node()
@@ -49,124 +51,88 @@ func _ready() -> void:
 				input_node.grab_focus.call_deferred()
 				input_node.set_caret_column(pos),
 		)
-		pass
+#endregion
 
 
-func _exit_tree() -> void:
-	var s := _DCKitNS.UI.mobile_layout.get_scales()
-	s.font_changed.disconnect(_on_scale_changed)
-	s.log_font_changed.disconnect(_on_scale_changed)
-	s.space_changed.disconnect(_on_scale_changed)
-
-	if resized.is_connected(_on_resize):
-		resized.disconnect(_on_resize)
-	if header_component:
-		header_component.ui_close_requested.disconnect(ui_close_requested.emit)
-
-
-func set_title_bar_visibility(visibility: bool):
+#region Public API
+func set_title_bar_visibility(visibility: bool) -> void:
 	if header_component:
 		header_component.set_title_bar_visibility(visibility)
 
 
-func set_bg_color(color: Color):
-	if color_rect:
-		color_rect.color = color
-
-
-func create_config() -> DCConsoleConfig:
-	return DCConsoleConfig.new()
-
-
-var _base_font: Font
-var _base_font_cached := false
-
-
 func apply_config(cfg: DCConsoleConfig) -> void:
-	var p := Palette.build(cfg)
-	if theme:
-		if not _base_font_cached:
-			_base_font = theme.default_font
-			_base_font_cached = true
-		ThemeBinding.apply(theme, p)
-		theme.default_font = cfg.font_family if cfg.font_family else _base_font
-	set_bg_color(p.panel)
-	#input_component.apply_palette(p)
+	_config = cfg
+	if theme == null or theme == default_theme:
+		_rebuild_theme() # also applies the palette
+	else:
+		_apply_palette()
 
 
-func grab_focus_on_input():
+func grab_focus_on_input() -> void:
 	var node := _get_input_node("grab_focus_on_input")
 	if node:
 		node.grab_focus()
 
 
-func release_focus_on_input():
+func release_focus_on_input() -> void:
 	var node := _get_input_node("release_focus_on_input")
 	if node:
 		node.release_focus()
 
 
-func connect_cmd_history(history: _DCKitNS.UI.CommandHistory):
-	if not input_component:
-		_DCKitNS.error("SimpleConsole.connect_executor()", "input_component must be assigned.")
-		return
-	input_component.connect_history_obj(history)
+func connect_cmd_history(history: _DCKitNS.UI.CommandHistory) -> void:
+	if _require(input_component, "input_component", "connect_cmd_history"):
+		input_component.connect_history_obj(history)
 
 
-func connect_executor(executor: _DCKitNS.Executor.Executor):
-	if not input_component:
-		_DCKitNS.error("SimpleConsole.connect_executor()", "input_component must be assigned.")
-		return
-
-	input_component.connect_executor(executor)
+func connect_executor(executor: _DCKitNS.Executor.Executor) -> void:
+	if _require(input_component, "input_component", "connect_executor"):
+		input_component.connect_executor(executor)
 
 
-func connect_tracer(tracer: _DCKitNS.Core.Tracer):
-	if not log_component:
-		_DCKitNS.error("SimpleConsole.connect_executor()", "log_component must be assigned.")
-		return
-
-	log_component.connect_logger(tracer)
-	log_component.set_colour_map(LOGGER_COLOR_MAP)
+func connect_tracer(tracer: _DCKitNS.Core.Tracer) -> void:
+	if _require(log_component, "log_component", "connect_tracer"):
+		log_component.connect_logger(tracer)
+		log_component.set_colour_map(LOGGER_COLOR_MAP)
 
 
-func connect_feedback_controller(controller: _DCKitNS.UI.InputFeedbackController):
-	if not input_component:
-		_DCKitNS.error(
-			"SimpleConsole.connect_feedback_controller()",
-			"input_component must be assigned.",
-		)
-		return
-
-	if not controller:
-		_DCKitNS.error(
-			"SimpleConsole.connect_feedback_controller()",
-			"variable `controller` is null.",
-		)
+func connect_feedback_controller(controller: _DCKitNS.UI.InputFeedbackController) -> void:
+	var caller := "connect_feedback_controller"
+	if not (
+		_require(input_component, "input_component", caller)
+		and _require(controller, "controller", caller)
+	):
 		return
 
 	_set_panel_active(info_component, controller.signature_help_enabled)
 	_set_panel_active(error_component, controller.diagnostics_enabled)
 
-	_link(controller.diagnostics_view.diagnostics_changed, _on_diagnostics_changed)
-
-	_link(controller.signature_help_view.definition_changed, _on_definition_changed)
-	_link(controller.signature_help_view.active_changed, _on_active_changed)
-	_link(controller.signature_help_view.focus_changed, _on_focus_changed)
-
-	input_component.connect_autocomplete_obj(controller.completion_provider)
-
-	input_component.cmd_text_changed.connect(controller.handle_text_changed)
-	input_component.cmd_caret_location_changed.connect(controller.handle_cursor_moved)
-
-	var highlighter: HighlighterBase = input_component.get_input_node().syntax_highlighter as HighlighterBase
-	if highlighter != null:
-		_link(controller.analysis_changed, highlighter.set_analysis)
-
 	if error_component:
+		_link(controller.diagnostics_view.diagnostics_changed, error_component.show_diagnostic)
 		_link(error_component.action_requested, _apply_fix.bind(controller))
 
+	if info_component:
+		var sig := controller.signature_help_view
+		_link(sig.definition_changed, info_component.show_info)
+		_link(sig.active_changed, info_component.set_active)
+		_link(sig.focus_changed, info_component.set_focus)
+
+	input_component.connect_autocomplete_obj(controller.completion_provider)
+	_link(input_component.cmd_text_changed, controller.handle_text_changed)
+	_link(input_component.cmd_caret_location_changed, controller.handle_cursor_moved)
+
+	var highlighter := input_component.get_input_node().syntax_highlighter as HighlighterBase
+	if highlighter:
+		_link(controller.analysis_changed, highlighter.set_analysis)
+
 	controller.handle_text_changed("", 0)
+#endregion
+
+
+#region Helpers
+func _scale_signals() -> Array[Signal]:
+	var s := _DCKitNS.UI.mobile_layout.get_scales()
+	return [s.font_changed, s.log_font_changed, s.space_changed]
 
 
 func _link(sig: Signal, fn: Callable) -> void:
@@ -174,8 +140,29 @@ func _link(sig: Signal, fn: Callable) -> void:
 		sig.connect(fn)
 
 
-# Applies one quick fix to the input as a single undo step. Stale fixes (text changed since the
-# analysis) are ignored.
+func _require(obj: Object, what: String, caller: String) -> bool:
+	if obj == null:
+		_DCKitNS.error("SimpleConsole.%s()" % caller, "%s must be assigned." % what)
+		return false
+	return true
+
+
+func _get_input_node(caller: String) -> Control:
+	if not _require(input_component, "input_component", caller):
+		return null
+	return input_component.get_input_node()
+
+
+# A switched-off panel is hidden and stops processing, shortcuts included
+# (the info panel listens to _shortcut_input).
+func _set_panel_active(panel: Control, active: bool) -> void:
+	if panel == null:
+		return
+	panel.visible = active
+	panel.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+
+
+# Applies one quick fix as a single undo step. Stale fixes (text changed since analysis) are ignored.
 func _apply_fix(diag, fix_index: int, controller) -> void:
 	var te: TextEdit = input_component.get_input_node()
 	if fix_index < 0 or fix_index >= diag.fixes.size() or not controller.is_current(te.text):
@@ -197,112 +184,68 @@ func _apply_fix(diag, fix_index: int, controller) -> void:
 	te.grab_focus()
 
 
-# A switched-off panel is hidden and stops processing, shortcuts included
-# (the info panel listens to _shortcut_input).
-func _set_panel_active(panel: Control, active: bool) -> void:
-	if panel == null:
-		return
-	panel.visible = active
-	panel.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
-
-
-func _on_resize():
+func _on_resize() -> void:
 	_DCKitNS.UI.mobile_layout.set_screen_width(size.x)
-
-
-func _on_definition_changed(info: _DCKitNS.UI.Signature.SignatureInfo) -> void:
-	if not info_component:
-		_DCKitNS.error(
-			"SimpleConsole.connect_feedback_controller()",
-			"info_component must be assigned.",
-		)
-		return
-	info_component.show_info(info)
-
-
-func _on_focus_changed(spec: _DCKitNS.UI.Signature.SpecInfo, label: String) -> void:
-	if info_component:
-		info_component.set_focus(spec, label)
-
-
-func _on_active_changed(index: int) -> void:
-	if not info_component:
-		_DCKitNS.error(
-			"SimpleConsole.connect_feedback_controller()",
-			"info_component must be assigned.",
-		)
-		return
-	info_component.set_active(index)
 
 
 func _on_scale_changed(_v) -> void:
 	_queue_theme_rebuild()
+#endregion
 
 
-func _on_diagnostics_changed(diagnostics):
-	if not error_component:
-		_DCKitNS.error(
-			"SimpleConsole.connect_feedback_controller()",
-			"error_component must be assigned.",
-		)
+#region Theme
+func _apply_palette() -> void:
+	if _config == null or theme == null:
 		return
-	error_component.show_diagnostic(diagnostics)
+	var p := Palette.build(_config)
+	ThemeBinding.apply(theme, p)
+	theme.default_font = _config.font_family if _config.font_family else default_theme.default_font
+	if background:
+		background.color = p.panel
 
 
-func _get_input_node(caller: String) -> Control:
-	if not input_component:
-		_DCKitNS.error("SimpleConsole.%s()" % caller, "input_component is not assigned.")
-		return null
-	var node: Control = input_component.get_input_node()
-	if not node:
-		_DCKitNS.error("SimpleConsole.%s()" % caller, "input_component returned no input node.")
-	return node
+# Builds a scaled copy of default_theme, then re-applies the active config on top of it.
+func _default_theme_changed() -> void:
+	var s := _DCKitNS.UI.mobile_layout.get_scales()
+	var t: Theme = default_theme.duplicate()
+
+	t.default_font_size = s.em_font(1)
+	t.set_font_size("font_size", "Header_Label", s.em_font(0.8))
+	_set_font_sizes(t, "Logger_RichTextLabel", s.em_log_font(1))
+	_set_font_sizes(t, "RichTextLabel", s.em_font(0.75))
+
+	t.set_constant("caret_width", "TextEdit", s.em_font(0.5))
+	t.set_constant("icon_max_width", "Button", s.em_font(0.9))
+
+	t.set_font_size("font_separator_size", "PopupMenu", s.em_font(0.95))
+	t.set_font_size("font_size", "PopupMenu", s.em_font(0.825))
+	t.set_constant("icon_max_width", "PopupMenu", s.em_font(0.95))
+	t.set_constant("resize_margin", "PopupMenu", s.em_font(5))
+
+	for side in ["margin_bottom", "margin_left", "margin_right", "margin_top"]:
+		t.set_constant(side, "MarginContainer", s.em_space(1))
+	t.set_constant("margin_top", "Info_MarginContainer", s.em_space(0.5))
+	t.set_constant("margin_top", "CMD_MarginContainer", s.em_space(0.5))
+	t.set_constant("margin_right", "LoggerComponentPanel_Margin", s.em_space(0.5))
+
+	t.set_constant("separation", "HBoxContainer", s.em_space(0.9))
+	t.set_constant("separation", "VBoxContainer", s.em_space(0.9))
+	t.set_constant("separation", "HBoxContainer_LineEdit", s.em_font(0.5))
+
+	t.set_constant("h_separation", "ItemList", s.em_space(1))
+	t.set_constant("v_separation", "ItemList", s.em_space(1))
+	t.set_constant("scrollbar_v_separation", "ItemList", 0)
+
+	var scroll := t.get_stylebox("scroll", "VScrollBar").duplicate()
+	scroll.content_margin_left = s.em_space(0.275)
+	scroll.content_margin_right = s.em_space(0.275)
+	t.set_stylebox("scroll", "VScrollBar", scroll)
+
+	set_theme(t)
+	_apply_palette()
 
 
-#region UI Response
-func _default_theme_changed():
-	var new_theme: Theme = default_theme.duplicate()
-
-	var scales = _DCKitNS.UI.mobile_layout.get_scales()
-
-	new_theme.default_font_size = scales.em_font(1)
-
-	new_theme.set_font_size("font_size", "Header_Label", scales.em_font(0.8))
-	for property in new_theme.get_font_size_list("Looger_RichTextLabel"):
-		new_theme.set_font_size(property, "Looger_RichTextLabel", scales.em_log_font(1))
-
-	for property in new_theme.get_font_size_list("RichTextLabel"):
-		new_theme.set_font_size(property, "RichTextLabel", scales.em_font(.75))
-
-	new_theme.set_constant("caret_width", "TextEdit", scales.em_font(0.5))
-
-	new_theme.set_font_size("font_separator_size", "PopupMenu", scales.em_font(0.95))
-	new_theme.set_font_size("font_size", "PopupMenu", scales.em_font(0.825))
-	new_theme.set_constant("icon_max_width", "PopupMenu", scales.em_font(0.95))
-	new_theme.set_constant("resize_margin", "PopupMenu", scales.em_font(5))
-
-	new_theme.set_constant("icon_max_width", "Button", scales.em_font(0.9))
-
-	for property in ["margin_bottom", "margin_left", "margin_right", "margin_top"]:
-		new_theme.set_constant(property, "MarginContainer", scales.em_space(1))
-
-	new_theme.set_constant("margin_top", "Info_MarginContainer", scales.em_space(0.5))
-	new_theme.set_constant("margin_top", "CMD_MarginContainer", scales.em_space(0.5))
-
-	new_theme.set_constant("separation", "HBoxContainer", scales.em_space(.9))
-	new_theme.set_constant("separation", "VBoxContainer", scales.em_space(.9))
-
-	new_theme.set_constant("h_separation", "ItemList", scales.em_space(1))
-	new_theme.set_constant("v_separation", "ItemList", scales.em_space(1))
-	new_theme.set_constant("scrollbar_v_separation", "ItemList", scales.em_space(0))
-
-	new_theme.set_constant("separation", "HBoxContainer_LineEdit", scales.em_font(.5))
-
-	var new_scroll_VScrollBar := new_theme.get_stylebox("scroll", "VScrollBar").duplicate()
-	for property in ["content_margin_left", "content_margin_right"]:
-		new_scroll_VScrollBar.set(property, scales.em_space(.275))
-	new_theme.set_stylebox("scroll", "VScrollBar", new_scroll_VScrollBar)
-	new_theme.set_constant("margin_right", "LoggerComponentPanel_Margin", scales.em_space(.5))
-
-	set_theme(new_theme)
+func _set_font_sizes(t: Theme, type: String, value: int) -> void:
+	for item in t.get_font_size_list(type):
+		t.set_font_size(item, type, value)
 #endregion

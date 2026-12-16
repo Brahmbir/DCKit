@@ -8,26 +8,6 @@ bg_color = Color(0.043137256, 0.043137256, 0.043137256, 0.93333334)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ooera"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_2v68d"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hfuff"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_5jp6g"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_savn3"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_2t7b6"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_7cbjf"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_45o6f"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_er2vm"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_34r5h"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_dlema"]
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hfuff"]
 bg_color = Color(0.10124103, 0.10124097, 0.101241015, 1)
 
@@ -47,8 +27,6 @@ bg_color = Color(0, 0, 0, 0.14117648)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ooera"]
 bg_color = Color(0.28974146, 0.2897415, 0.2897414, 1)
 corner_detail = 1
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_s3qfw"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_i8vlo"]
 content_margin_left = 4.0
@@ -84,12 +62,6 @@ variation_opentype = {
 [sub_resource type="FontVariation" id="FontVariation_1ug5i"]
 base_font = ExtResource("2_ooera")
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_0x88e"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_7jkh5"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_4jtcb"]
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_62p4c"]
 bg_color = Color(0.006466695, 0.0064666974, 0.0064666937, 1)
 
@@ -119,16 +91,16 @@ Black_PanelContainer/base_type = &"PanelContainer"
 Black_PanelContainer/styles/panel = SubResource("StyleBoxFlat_6pdhr")
 Button/constants/icon_max_width = 12
 Button/styles/disabled = SubResource("StyleBoxEmpty_ooera")
-Button/styles/disabled_mirrored = SubResource("StyleBoxEmpty_2v68d")
-Button/styles/focus = SubResource("StyleBoxEmpty_hfuff")
-Button/styles/hover = SubResource("StyleBoxEmpty_5jp6g")
-Button/styles/hover_mirrored = SubResource("StyleBoxEmpty_savn3")
-Button/styles/hover_pressed = SubResource("StyleBoxEmpty_2t7b6")
-Button/styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_7cbjf")
-Button/styles/normal = SubResource("StyleBoxEmpty_45o6f")
-Button/styles/normal_mirrored = SubResource("StyleBoxEmpty_er2vm")
-Button/styles/pressed = SubResource("StyleBoxEmpty_34r5h")
-Button/styles/pressed_mirrored = SubResource("StyleBoxEmpty_dlema")
+Button/styles/disabled_mirrored = SubResource("StyleBoxEmpty_ooera")
+Button/styles/focus = SubResource("StyleBoxEmpty_ooera")
+Button/styles/hover = SubResource("StyleBoxEmpty_ooera")
+Button/styles/hover_mirrored = SubResource("StyleBoxEmpty_ooera")
+Button/styles/hover_pressed = SubResource("StyleBoxEmpty_ooera")
+Button/styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_ooera")
+Button/styles/normal = SubResource("StyleBoxEmpty_ooera")
+Button/styles/normal_mirrored = SubResource("StyleBoxEmpty_ooera")
+Button/styles/pressed = SubResource("StyleBoxEmpty_ooera")
+Button/styles/pressed_mirrored = SubResource("StyleBoxEmpty_ooera")
 CMD_MarginContainer/base_type = &"MarginContainer"
 ErrorList_PanelContainer/base_type = &"PanelContainer"
 ErrorList_PanelContainer/styles/panel = SubResource("StyleBoxFlat_hfuff")
@@ -151,17 +123,17 @@ ItemList/styles/focus = SubResource("StyleBoxFlat_ooera")
 ItemList/styles/hovered = SubResource("StyleBoxFlat_ooera")
 ItemList/styles/hovered_selected = SubResource("StyleBoxFlat_ooera")
 ItemList/styles/hovered_selected_focus = SubResource("StyleBoxFlat_ooera")
-ItemList/styles/panel = SubResource("StyleBoxEmpty_s3qfw")
+ItemList/styles/panel = SubResource("StyleBoxEmpty_ooera")
 ItemList/styles/selected = SubResource("StyleBoxFlat_ooera")
 ItemList/styles/selected_focus = SubResource("StyleBoxFlat_ooera")
 LoggerComponentPanel_Margin/base_type = &"MarginContainer"
 LoggerComponentPanel_Margin/constants/margin_right = 8
-Looger_RichTextLabel/base_type = &"RichTextLabel"
-Looger_RichTextLabel/font_sizes/bold_font_size = 16
-Looger_RichTextLabel/font_sizes/bold_italics_font_size = 16
-Looger_RichTextLabel/font_sizes/italics_font_size = 16
-Looger_RichTextLabel/font_sizes/mono_font_size = 16
-Looger_RichTextLabel/font_sizes/normal_font_size = 16
+Logger_RichTextLabel/base_type = &"RichTextLabel"
+Logger_RichTextLabel/font_sizes/bold_font_size = 16
+Logger_RichTextLabel/font_sizes/bold_italics_font_size = 16
+Logger_RichTextLabel/font_sizes/italics_font_size = 16
+Logger_RichTextLabel/font_sizes/mono_font_size = 16
+Logger_RichTextLabel/font_sizes/normal_font_size = 16
 MarginContainer/constants/margin_bottom = 16
 MarginContainer/constants/margin_left = 16
 MarginContainer/constants/margin_right = 16
@@ -184,9 +156,9 @@ TextEdit/colors/selection_color = Color(0.5019608, 0.5019608, 0.5019608, 0.45098
 TextEdit/constants/caret_width = 10
 TextEdit/constants/line_spacing = -1
 TextEdit/constants/outline_size = 2
-TextEdit/styles/focus = SubResource("StyleBoxEmpty_0x88e")
-TextEdit/styles/normal = SubResource("StyleBoxEmpty_7jkh5")
-TextEdit/styles/read_only = SubResource("StyleBoxEmpty_4jtcb")
+TextEdit/styles/focus = SubResource("StyleBoxEmpty_ooera")
+TextEdit/styles/normal = SubResource("StyleBoxEmpty_ooera")
+TextEdit/styles/read_only = SubResource("StyleBoxEmpty_ooera")
 TooltipPanel/colors/title_color = Color(0, 0, 0, 1)
 TooltipPanel/colors/title_outline_modulate = Color(0, 0, 0, 1)
 TooltipPanel/styles/embedded_border = null

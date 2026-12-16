@@ -1,39 +1,20 @@
 [gd_scene format=3 uid="uid://diuuuu04kjo0b"]
 
-[ext_resource type="Script" uid="uid://di6fuf24actgn" path="res://addons/dckit/ui/simple_console/simple_console.gd" id="1_0wgy3"]
+[ext_resource type="Script" uid="uid://di6fuf24actgn" path="res://addons/dckit/ui/simple_console/simple_console.gd" id="1_script"]
 [ext_resource type="FontFile" uid="uid://0bs703x6reir" path="res://addons/dckit/assets/fonts/Roboto_Mono/RobotoMono-Italic-VariableFont_wght.ttf" id="2_0x88e"]
+[ext_resource type="Theme" uid="uid://bed2ko8wcdjjh" path="res://addons/dckit/ui/simple_console/utils/simple_console_default.tres" id="2_theme"]
 [ext_resource type="FontFile" uid="uid://6gunmtyx1g7e" path="res://addons/dckit/assets/fonts/Roboto_Mono/RobotoMono-VariableFont_wght.ttf" id="2_vwtn4"]
-[ext_resource type="Theme" uid="uid://bed2ko8wcdjjh" path="res://addons/dckit/ui/simple_console/utils/simple_console_default.tres" id="4_gasbt"]
-[ext_resource type="PackedScene" uid="uid://bb4iiog4ixxsc" path="res://addons/dckit/ui/simple_console/components/header_bar/header_component.tscn" id="5_gasbt"]
-[ext_resource type="PackedScene" uid="uid://bihuh3740pvx3" path="res://addons/dckit/ui/simple_console/components/input_section/input_component_panel.tscn" id="5_v1qrv"]
-[ext_resource type="PackedScene" uid="uid://bokp0qrlc3y04" path="res://addons/dckit/ui/simple_console/components/rich_log_label/rich_log_label.tscn" id="5_vwtn4"]
-[ext_resource type="PackedScene" uid="uid://bsxhrm41boutj" path="res://addons/dckit/ui/simple_console/components/info_panel/info_panel_container.tscn" id="6_0x88e"]
-[ext_resource type="PackedScene" uid="uid://chm4u3x5uk6g5" path="res://addons/dckit/ui/simple_console/components/error_list/error_list.tscn" id="6_i6iku"]
+[ext_resource type="Shader" uid="uid://briksahl17t4i" path="res://addons/dckit/ui/simple_console/utils/crt_overlay.gdshader" id="3_crt"]
+[ext_resource type="PackedScene" uid="uid://bb4iiog4ixxsc" path="res://addons/dckit/ui/simple_console/components/header_bar/header_component.tscn" id="4_header"]
+[ext_resource type="PackedScene" uid="uid://bokp0qrlc3y04" path="res://addons/dckit/ui/simple_console/components/rich_log_label/rich_log_label.tscn" id="5_log"]
+[ext_resource type="PackedScene" uid="uid://bsxhrm41boutj" path="res://addons/dckit/ui/simple_console/components/info_panel/info_panel_container.tscn" id="6_info"]
+[ext_resource type="PackedScene" uid="uid://chm4u3x5uk6g5" path="res://addons/dckit/ui/simple_console/components/error_list/error_list.tscn" id="7_error"]
+[ext_resource type="PackedScene" uid="uid://bihuh3740pvx3" path="res://addons/dckit/ui/simple_console/components/input_section/input_component_panel.tscn" id="8_input"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6pdhr"]
 bg_color = Color(0.043137256, 0.043137256, 0.043137256, 0.93333334)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ooera"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_2v68d"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hfuff"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_5jp6g"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_savn3"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_2t7b6"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_7cbjf"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_45o6f"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_er2vm"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_34r5h"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_dlema"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hfuff"]
 bg_color = Color(0.10124103, 0.10124097, 0.101241015, 1)
@@ -54,8 +35,6 @@ bg_color = Color(0, 0, 0, 0.14117648)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ooera"]
 bg_color = Color(0.28974146, 0.2897415, 0.2897414, 1)
 corner_detail = 1
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_s3qfw"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_i8vlo"]
 content_margin_left = 4.0
@@ -91,16 +70,10 @@ variation_opentype = {
 [sub_resource type="FontVariation" id="FontVariation_1ug5i"]
 base_font = ExtResource("2_0x88e")
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_0x88e"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_7jkh5"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_4jtcb"]
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_62p4c"]
 bg_color = Color(0.006466695, 0.0064666974, 0.0064666937, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4k44y"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qtt5o"]
 content_margin_left = 4.0
 content_margin_top = 3.0
 content_margin_right = 4.0
@@ -127,23 +100,23 @@ expand_margin_bottom = 6.0
 fallbacks = Array[Font]([SubResource("SystemFont_0nc27")])
 base_font = ExtResource("2_vwtn4")
 
-[sub_resource type="Theme" id="Theme_qtt5o"]
+[sub_resource type="Theme" id="Theme_ilb7x"]
 default_font = SubResource("FontVariation_l7cum")
 default_font_size = 24
 Black_PanelContainer/base_type = &"PanelContainer"
 Black_PanelContainer/styles/panel = SubResource("StyleBoxFlat_6pdhr")
 Button/constants/icon_max_width = 21
 Button/styles/disabled = SubResource("StyleBoxEmpty_ooera")
-Button/styles/disabled_mirrored = SubResource("StyleBoxEmpty_2v68d")
-Button/styles/focus = SubResource("StyleBoxEmpty_hfuff")
-Button/styles/hover = SubResource("StyleBoxEmpty_5jp6g")
-Button/styles/hover_mirrored = SubResource("StyleBoxEmpty_savn3")
-Button/styles/hover_pressed = SubResource("StyleBoxEmpty_2t7b6")
-Button/styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_7cbjf")
-Button/styles/normal = SubResource("StyleBoxEmpty_45o6f")
-Button/styles/normal_mirrored = SubResource("StyleBoxEmpty_er2vm")
-Button/styles/pressed = SubResource("StyleBoxEmpty_34r5h")
-Button/styles/pressed_mirrored = SubResource("StyleBoxEmpty_dlema")
+Button/styles/disabled_mirrored = SubResource("StyleBoxEmpty_ooera")
+Button/styles/focus = SubResource("StyleBoxEmpty_ooera")
+Button/styles/hover = SubResource("StyleBoxEmpty_ooera")
+Button/styles/hover_mirrored = SubResource("StyleBoxEmpty_ooera")
+Button/styles/hover_pressed = SubResource("StyleBoxEmpty_ooera")
+Button/styles/hover_pressed_mirrored = SubResource("StyleBoxEmpty_ooera")
+Button/styles/normal = SubResource("StyleBoxEmpty_ooera")
+Button/styles/normal_mirrored = SubResource("StyleBoxEmpty_ooera")
+Button/styles/pressed = SubResource("StyleBoxEmpty_ooera")
+Button/styles/pressed_mirrored = SubResource("StyleBoxEmpty_ooera")
 CMD_MarginContainer/base_type = &"MarginContainer"
 CMD_MarginContainer/constants/margin_top = 8
 ErrorList_PanelContainer/base_type = &"PanelContainer"
@@ -169,17 +142,17 @@ ItemList/styles/focus = SubResource("StyleBoxFlat_ooera")
 ItemList/styles/hovered = SubResource("StyleBoxFlat_ooera")
 ItemList/styles/hovered_selected = SubResource("StyleBoxFlat_ooera")
 ItemList/styles/hovered_selected_focus = SubResource("StyleBoxFlat_ooera")
-ItemList/styles/panel = SubResource("StyleBoxEmpty_s3qfw")
+ItemList/styles/panel = SubResource("StyleBoxEmpty_ooera")
 ItemList/styles/selected = SubResource("StyleBoxFlat_ooera")
 ItemList/styles/selected_focus = SubResource("StyleBoxFlat_ooera")
 LoggerComponentPanel_Margin/base_type = &"MarginContainer"
 LoggerComponentPanel_Margin/constants/margin_right = 8
-Looger_RichTextLabel/base_type = &"RichTextLabel"
-Looger_RichTextLabel/font_sizes/bold_font_size = 20
-Looger_RichTextLabel/font_sizes/bold_italics_font_size = 20
-Looger_RichTextLabel/font_sizes/italics_font_size = 20
-Looger_RichTextLabel/font_sizes/mono_font_size = 20
-Looger_RichTextLabel/font_sizes/normal_font_size = 20
+Logger_RichTextLabel/base_type = &"RichTextLabel"
+Logger_RichTextLabel/font_sizes/bold_font_size = 20
+Logger_RichTextLabel/font_sizes/bold_italics_font_size = 20
+Logger_RichTextLabel/font_sizes/italics_font_size = 20
+Logger_RichTextLabel/font_sizes/mono_font_size = 20
+Logger_RichTextLabel/font_sizes/normal_font_size = 20
 MarginContainer/constants/margin_bottom = 16
 MarginContainer/constants/margin_left = 16
 MarginContainer/constants/margin_right = 16
@@ -204,9 +177,9 @@ TextEdit/colors/selection_color = Color(0.5019608, 0.5019608, 0.5019608, 0.45098
 TextEdit/constants/caret_width = 12
 TextEdit/constants/line_spacing = -1
 TextEdit/constants/outline_size = 2
-TextEdit/styles/focus = SubResource("StyleBoxEmpty_0x88e")
-TextEdit/styles/normal = SubResource("StyleBoxEmpty_7jkh5")
-TextEdit/styles/read_only = SubResource("StyleBoxEmpty_4jtcb")
+TextEdit/styles/focus = SubResource("StyleBoxEmpty_ooera")
+TextEdit/styles/normal = SubResource("StyleBoxEmpty_ooera")
+TextEdit/styles/read_only = SubResource("StyleBoxEmpty_ooera")
 TooltipPanel/colors/title_color = Color(0, 0, 0, 1)
 TooltipPanel/colors/title_outline_modulate = Color(0, 0, 0, 1)
 TooltipPanel/styles/embedded_border = null
@@ -216,220 +189,10 @@ VBoxContainer/constants/separation = 14
 VScrollBar/styles/grabber = SubResource("StyleBoxFlat_6u0a8")
 VScrollBar/styles/grabber_highlight = SubResource("StyleBoxFlat_0mlb5")
 VScrollBar/styles/grabber_pressed = SubResource("StyleBoxFlat_dlema")
-VScrollBar/styles/scroll = SubResource("StyleBoxFlat_4k44y")
+VScrollBar/styles/scroll = SubResource("StyleBoxFlat_qtt5o")
 Window/styles/embedded_border = SubResource("StyleBoxFlat_0x88e")
 
-[sub_resource type="Shader" id="Shader_6pdhr"]
-code = "shader_type canvas_item;
-
-uniform sampler2D screen_texture : hint_screen_texture, filter_linear;
-
-//
-// Overall effect
-//
-uniform float effect_strength : hint_range(0.0, 1.0) = 0.65;
-
-//
-// Horizontal scanlines
-//
-uniform float scanline_size = 4.0;
-uniform float scanline_strength : hint_range(0.0, 1.0) = 0.16;
-
-//
-// Vertical phosphor structure
-//
-uniform float phosphor_size = 12.0;
-uniform float phosphor_strength : hint_range(0.0, 1.0) = 0.055;
-
-//
-// RGB displacement
-//
-uniform float chromatic_shift = 0.45;
-
-//
-// Fine noise
-//
-uniform float noise_strength : hint_range(0.0, 0.1) = 0.008;
-
-
-// ------------------------------------------------------------
-// Small procedural noise
-// ------------------------------------------------------------
-
-float hash(vec2 p) {
-    return fract(
-        sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123
-    );
-}
-
-
-// ------------------------------------------------------------
-// Fragment
-// ------------------------------------------------------------
-
-void fragment() {
-
-    vec2 uv = SCREEN_UV;
-
-    vec2 pixel = 1.0 / vec2(textureSize(screen_texture, 0));
-
-    // --------------------------------------------------------
-    // Chromatic screen sampling
-    // --------------------------------------------------------
-
-    float r = texture(
-        screen_texture,
-        uv + vec2(-chromatic_shift * pixel.x, 0.0)
-    ).r;
-
-    float g = texture(
-        screen_texture,
-        uv
-    ).g;
-
-    float b = texture(
-        screen_texture,
-        uv + vec2(chromatic_shift * pixel.x, 0.0)
-    ).b;
-
-    vec3 screen = vec3(r, g, b);
-
-
-    // --------------------------------------------------------
-    // Screen pixel coordinates
-    // --------------------------------------------------------
-
-    vec2 p = uv / pixel;
-
-
-    // --------------------------------------------------------
-    // Horizontal scanlines
-    // --------------------------------------------------------
-
-    float scan_pos = mod(p.y, scanline_size);
-
-    float scanline =
-        smoothstep(
-            scanline_size * 0.15,
-            scanline_size * 0.50,
-            scan_pos
-        );
-
-    // Darken alternating horizontal lines.
-    float scan_mask =
-        1.0 - scanline_strength * (1.0 - scanline);
-
-
-    // --------------------------------------------------------
-    // Vertical phosphor pattern
-    // --------------------------------------------------------
-
-    float x = mod(p.x, phosphor_size);
-
-    float phosphor_r =
-        smoothstep(0.0, phosphor_size * 0.33, x) *
-        (1.0 - smoothstep(
-            phosphor_size * 0.33,
-            phosphor_size * 0.40,
-            x
-        ));
-
-    float phosphor_g =
-        smoothstep(
-            phosphor_size * 0.33,
-            phosphor_size * 0.40,
-            x
-        ) *
-        (1.0 - smoothstep(
-            phosphor_size * 0.66,
-            phosphor_size * 0.73,
-            x
-        ));
-
-    float phosphor_b =
-        smoothstep(
-            phosphor_size * 0.66,
-            phosphor_size * 0.73,
-            x
-        );
-
-
-    // Very subtle RGB modulation.
-    vec3 phosphor = vec3(
-        phosphor_r,
-        phosphor_g,
-        phosphor_b
-    );
-
-
-    // --------------------------------------------------------
-    // Dark vertical grid
-    // --------------------------------------------------------
-
-    float vertical_line =
-        smoothstep(
-            phosphor_size * 0.90,
-            phosphor_size,
-            x
-        );
-
-
-    vec3 grid_effect =
-        phosphor * phosphor_strength;
-
-    grid_effect -=
-        vertical_line * phosphor_strength * 0.45;
-
-
-    // --------------------------------------------------------
-    // Combine
-    // --------------------------------------------------------
-
-    vec3 result = screen;
-
-    // Scanlines affect everything, including text.
-    result *= scan_mask;
-
-    // Add the extremely subtle RGB phosphor structure.
-    result += grid_effect * result;
-
-
-    // --------------------------------------------------------
-    // Fine texture
-    // --------------------------------------------------------
-
-    float n = hash(floor(p));
-
-    result +=
-        (n - 0.5) *
-        noise_strength;
-
-
-    // --------------------------------------------------------
-    // Blend effect
-    // --------------------------------------------------------
-
-    result = mix(
-        screen,
-        result,
-        effect_strength
-    );
-
-
-    COLOR = vec4(result, 1.0);
-}"
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_4k44y"]
-shader = SubResource("Shader_6pdhr")
-shader_parameter/effect_strength = 0.65
-shader_parameter/scanline_size = 4.0
-shader_parameter/scanline_strength = 0.16
-shader_parameter/phosphor_size = 12.0
-shader_parameter/phosphor_strength = 0.055
-shader_parameter/chromatic_shift = 0.45
-shader_parameter/noise_strength = 0.008
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4jtcb"]
+[sub_resource type="StyleBoxFlat" id="Body_style"]
 content_margin_left = 0.0
 content_margin_top = 0.0
 content_margin_right = 0.0
@@ -441,17 +204,25 @@ corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 corner_detail = 5
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pvttc"]
-
-[sub_resource type="InputEventKey" id="InputEventKey_xq4su"]
+[sub_resource type="InputEventKey" id="InfoToggle_key"]
 command_or_control_autoremap = true
 shift_pressed = true
 keycode = 32
 
-[sub_resource type="Shortcut" id="Shortcut_rvqqf"]
-events = [SubResource("InputEventKey_xq4su")]
+[sub_resource type="Shortcut" id="InfoToggle_shortcut"]
+events = [SubResource("InfoToggle_key")]
 
-[node name="SimpleConsole" type="Control" unique_id=1038064920 node_paths=PackedStringArray("color_rect", "header_component", "input_component", "log_component", "error_component", "info_component")]
+[sub_resource type="ShaderMaterial" id="CRT_material"]
+shader = ExtResource("3_crt")
+shader_parameter/effect_strength = 0.65
+shader_parameter/scanline_size = 4.0
+shader_parameter/scanline_strength = 0.16
+shader_parameter/phosphor_size = 12.0
+shader_parameter/phosphor_strength = 0.055
+shader_parameter/chromatic_shift = 0.45
+shader_parameter/noise_strength = 0.008
+
+[node name="SimpleConsole" type="Control" unique_id=1038064920 node_paths=PackedStringArray("background", "header_component", "input_component", "log_component", "error_component", "info_component")]
 process_mode = 3
 clip_contents = true
 layout_mode = 3
@@ -460,17 +231,17 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = SubResource("Theme_qtt5o")
-script = ExtResource("1_0wgy3")
-color_rect = NodePath("ColorRect")
-header_component = NodePath("CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/HeaderComponentPanel")
-input_component = NodePath("CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/MarginContainer/VBoxContainer/InputComponentPanel")
-log_component = NodePath("CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/VBoxContainer/MarginContainer/LoggerComponentPanel/RichLogLabel")
-error_component = NodePath("CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/MarginContainer/VBoxContainer/ErrorList")
-info_component = NodePath("CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/VBoxContainer/InfoPanelContainer")
-default_theme = ExtResource("4_gasbt")
+theme = SubResource("Theme_ilb7x")
+script = ExtResource("1_script")
+background = NodePath("Background")
+header_component = NodePath("Body/Layout/Header")
+input_component = NodePath("Body/Layout/InputMargin/InputStack/Input")
+log_component = NodePath("Body/Layout/Log")
+error_component = NodePath("Body/Layout/InputMargin/InputStack/ErrorList")
+info_component = NodePath("Body/Layout/InfoPanel")
+default_theme = ExtResource("2_theme")
 
-[node name="ColorRect" type="ColorRect" parent="." unique_id=1714166222]
+[node name="Background" type="ColorRect" parent="." unique_id=1714166222]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -479,8 +250,51 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.36862746, 0.36862746, 0.36862746, 0.84705883)
 
-[node name="CRTOverlay" type="Panel" parent="." unique_id=1011637646]
-material = SubResource("ShaderMaterial_4k44y")
+[node name="Body" type="PanelContainer" parent="." unique_id=720670149]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Body_style")
+
+[node name="Layout" type="VBoxContainer" parent="Body" unique_id=1522221045]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Header" parent="Body/Layout" unique_id=482206471 instance=ExtResource("4_header")]
+layout_mode = 2
+
+[node name="Log" parent="Body/Layout" unique_id=1540644517 instance=ExtResource("5_log")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="InfoPanel" parent="Body/Layout" unique_id=257336466 node_paths=PackedStringArray("shortcut_context") instance=ExtResource("6_info")]
+layout_mode = 2
+shortcut_context = NodePath("../InputMargin/InputStack/Input")
+toggle_shortcut = SubResource("InfoToggle_shortcut")
+
+[node name="InputMargin" type="MarginContainer" parent="Body/Layout" unique_id=1754807055]
+layout_mode = 2
+theme_type_variation = &"CMD_MarginContainer"
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="InputStack" type="VBoxContainer" parent="Body/Layout/InputMargin" unique_id=392904884]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="ErrorList" parent="Body/Layout/InputMargin/InputStack" unique_id=1140330670 instance=ExtResource("7_error")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Input" parent="Body/Layout/InputMargin/InputStack" unique_id=283857201 instance=ExtResource("8_input")]
+layout_mode = 2
+
+[node name="CRTOverlay" type="ColorRect" parent="." unique_id=1011637646]
+material = SubResource("CRT_material")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -488,72 +302,3 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-
-[node name="MarginContainer" type="MarginContainer" parent="CRTOverlay" unique_id=188025356]
-show_behind_parent = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/margin_left = 0
-theme_override_constants/margin_top = 0
-theme_override_constants/margin_right = 0
-theme_override_constants/margin_bottom = 0
-
-[node name="PanelContainer" type="PanelContainer" parent="CRTOverlay/MarginContainer" unique_id=720670149]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_4jtcb")
-
-[node name="VBoxContainer" type="VBoxContainer" parent="CRTOverlay/MarginContainer/PanelContainer" unique_id=1522221045]
-layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="HeaderComponentPanel" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer" unique_id=482206471 instance=ExtResource("5_gasbt")]
-layout_mode = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer" unique_id=1272229247]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 0
-
-[node name="MarginContainer" type="MarginContainer" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/VBoxContainer" unique_id=1419785639]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/margin_left = 0
-theme_override_constants/margin_top = 0
-theme_override_constants/margin_right = 0
-theme_override_constants/margin_bottom = 0
-
-[node name="LoggerComponentPanel" type="PanelContainer" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/VBoxContainer/MarginContainer" unique_id=482121523]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBoxEmpty_pvttc")
-
-[node name="RichLogLabel" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/VBoxContainer/MarginContainer/LoggerComponentPanel" unique_id=1540644517 instance=ExtResource("5_vwtn4")]
-layout_mode = 2
-
-[node name="InfoPanelContainer" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/VBoxContainer" unique_id=257336466 node_paths=PackedStringArray("shortcut_context") instance=ExtResource("6_0x88e")]
-layout_mode = 2
-shortcut_context = NodePath("../../MarginContainer/VBoxContainer/InputComponentPanel")
-toggle_shortcut = SubResource("Shortcut_rvqqf")
-
-[node name="MarginContainer" type="MarginContainer" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer" unique_id=1754807055]
-layout_mode = 2
-theme_type_variation = &"CMD_MarginContainer"
-theme_override_constants/margin_left = 0
-theme_override_constants/margin_right = 0
-theme_override_constants/margin_bottom = 0
-
-[node name="VBoxContainer" type="VBoxContainer" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/MarginContainer" unique_id=392904884]
-layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="ErrorList" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=1140330670 instance=ExtResource("6_i6iku")]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="InputComponentPanel" parent="CRTOverlay/MarginContainer/PanelContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=283857201 instance=ExtResource("5_v1qrv")]
-layout_mode = 2

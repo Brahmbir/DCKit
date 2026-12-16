@@ -124,7 +124,7 @@ func _ensure_label() -> void:
 	_label.fit_content = false
 	_label.focus_mode = Control.FOCUS_ACCESSIBILITY
 	_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_label.theme_type_variation = &"Looger_RichTextLabel"
+	_label.theme_type_variation = &"Logger_RichTextLabel"
 	add_child(_label)
 
 
