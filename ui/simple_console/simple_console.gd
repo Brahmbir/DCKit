@@ -221,7 +221,7 @@ func _scale_fonts(t: Theme, s: _DCKitNS.UI.MobileLayout.Scales) -> void:
 	_set_font_sizes(t, "Logger_RichTextLabel", s.em_log_font(1))
 	_set_font_sizes(t, "RichTextLabel", s.em_font(0.75))
 	t.set_font_size("font_separator_size", "PopupMenu", s.em_font(0.95))
-	t.set_font_size("font_size", "PopupMenu", s.em_font(0.825))
+	t.set_font_size("font_size", "PopupMenu", s.em_font(1))
 
 
 func _scale_controls(t: Theme, s: _DCKitNS.UI.MobileLayout.Scales) -> void:
@@ -245,6 +245,8 @@ func _scale_spacing(t: Theme, s: _DCKitNS.UI.MobileLayout.Scales) -> void:
 	t.set_constant("h_separation", "ItemList", s.em_space(1))
 	t.set_constant("v_separation", "ItemList", s.em_space(1))
 	t.set_constant("scrollbar_v_separation", "ItemList", 0)
+	t.set_constant("h_separation", "PopupMenu", s.em_space(1))
+	t.set_constant("v_separation", "PopupMenu", s.em_space(1))
 
 
 func _scale_scrollbar(t: Theme, s) -> void:

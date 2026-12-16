@@ -28,20 +28,6 @@ bg_color = Color(0, 0, 0, 0.14117648)
 bg_color = Color(0.28974146, 0.2897415, 0.2897414, 1)
 corner_detail = 1
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_i8vlo"]
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(0.4, 0.4, 0.4, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1ug5i"]
-bg_color = Color(0.072842635, 0.072842635, 0.072842635, 1)
-expand_margin_left = 4.0
-expand_margin_top = 4.0
-expand_margin_right = 4.0
-expand_margin_bottom = 4.0
-
 [sub_resource type="SystemFont" id="SystemFont_0nc27"]
 font_names = PackedStringArray("Monospace")
 subpixel_positioning = 0
@@ -138,10 +124,12 @@ MarginContainer/constants/margin_bottom = 16
 MarginContainer/constants/margin_left = 16
 MarginContainer/constants/margin_right = 16
 MarginContainer/constants/margin_top = 16
+PopupMenu/constants/h_separation = 0
+PopupMenu/constants/v_separation = 0
 PopupMenu/font_sizes/font_separator_size = 12
 PopupMenu/font_sizes/font_size = 12
-PopupMenu/styles/hover = SubResource("StyleBoxFlat_i8vlo")
-PopupMenu/styles/panel = SubResource("StyleBoxFlat_1ug5i")
+PopupMenu/styles/hover = SubResource("StyleBoxFlat_ooera")
+PopupMenu/styles/panel = SubResource("StyleBoxFlat_6pdhr")
 RichTextLabel/font_sizes/bold_font_size = 16
 RichTextLabel/font_sizes/bold_italics_font_size = 16
 RichTextLabel/font_sizes/italics_font_size = 16

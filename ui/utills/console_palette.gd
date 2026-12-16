@@ -28,11 +28,9 @@ static func build(t: DCConsoleConfig) -> Dictionary:
 		# neutrals; base L measured from simple_console_default.tres
 		"tooltip": _n(t, 0.08, surf),
 		"panel": _n(t, 0.15, t.panel_opacity / 100.0),
-		"popup": _n(t, 0.185, surf),
 		"surface": _n(t, 0.22, surf),
 		"input": _n(t, 0.255, surf),
 		"border": _n(t, 0.37, 1.0, BORDER_STEP[t.border_visibility]),
-		"hover": _n(t, 0.51),
 		"grabber": _n(t, 0.68),
 		"grabber_hot": _n(t, 0.91),
 		"track": Color(0, 0, 0, 0.14) if _dark(t) else Color(1, 1, 1, 0.14),
