@@ -290,6 +290,8 @@ PopupMenu/font_sizes/font_separator_size = 22
 PopupMenu/font_sizes/font_size = 24
 PopupMenu/styles/hover = SubResource("StyleBoxFlat_0v4c8")
 PopupMenu/styles/panel = SubResource("StyleBoxFlat_vavi6")
+Prompt_Label/base_type = &"Label"
+Prompt_Label/colors/font_color = Color(0.3019608, 0.53333336, 1, 1)
 RichTextLabel/colors/default_color = Color(0.81872654, 0.81872654, 0.81872654, 1)
 RichTextLabel/font_sizes/bold_font_size = 18
 RichTextLabel/font_sizes/bold_italics_font_size = 18
@@ -434,3 +436,5 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[editable path="Body/Layout/InputMargin/InputStack/Input"]

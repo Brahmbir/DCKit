@@ -76,6 +76,7 @@ vertical_alignment = 1
 [node name="TextMargin" type="MarginContainer" parent="Margin/Stack/Row/Field/FieldRow" unique_id=32537712]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/margin_left = 0
 
 [node name="TextEdit" type="TextEdit" parent="Margin/Stack/Row/Field/FieldRow/TextMargin" unique_id=1249874399]
 layout_mode = 2

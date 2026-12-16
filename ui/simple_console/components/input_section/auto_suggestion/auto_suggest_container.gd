@@ -15,26 +15,6 @@ const MAX_EM_FONT := 10
 @export var icon_value: Texture2D = preload("../../../../../assets/images/value.svg")
 @export var icon_key_hash: Texture2D = preload("../../../../../assets/images/hash.svg")
 
-
-func _icon_role(kind) -> String:
-	var Kind := _DCKitNS.Core.AutoComplete.CompletionItem.Kind
-	match kind:
-		Kind.COMMAND:
-			return "primary_soft"
-		Kind.COMMAND_ALIAS, Kind.VARIABLE:
-			return "special"
-		Kind.TYPE:
-			return "warning"
-		Kind.KEY:
-			return "info"
-	return "success"
-
-
-func _tint_icons() -> void:
-	for i in item_list.item_count:
-		item_list.set_item_icon_modulate(i, get_theme_color(_icon_role(_items[i].kind), "DCKit"))
-
-
 var _selected_index := 0
 var _start := 0
 var _items: Array = [] # Array[_DCKitNS.Core.AutoComplete.CompletionItem]
@@ -42,17 +22,18 @@ var _items: Array = [] # Array[_DCKitNS.Core.AutoComplete.CompletionItem]
 var _end := 0
 
 
-func _notification(what: int) -> void:
-	match what:
-		NOTIFICATION_VISIBILITY_CHANGED:
-			# An ancestor (the console) was hidden while the popup was still open.
-			if visible and not is_visible_in_tree():
-				hide_popup()
-		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-			hide_popup()
-		NOTIFICATION_THEME_CHANGED:
-			if is_node_ready() and item_list:
-				_tint_icons()
+func _ready() -> void:
+	if toggle_shortcut == null:
+		toggle_shortcut = _DCKitNS.UI.make_shortcut(KEY_SPACE, true)
+
+	hide_popup()
+	item_list.item_activated.connect(_on_item_activated)
+
+	_DCKitNS.UI.mobile_layout.get_scales().font_changed.connect(_on_scale_change)
+	_DCKitNS.UI.mobile_layout.get_scales().space_changed.connect(_on_scale_change)
+
+	_on_scale_change()
+	_apply_layout_to_child()
 
 
 # Click / tap anywhere outside the popup dismisses it. The event is never consumed.
@@ -72,28 +53,17 @@ func _input(event: InputEvent) -> void:
 		hide_popup()
 
 
-func _popup_local_rect() -> Rect2:
-	var rect := Rect2()
-	var first := true
-	for child in get_children():
-		if child is Control and child.visible:
-			rect = child.get_rect() if first else rect.merge(child.get_rect())
-			first = false
-	return rect
-
-
-func _ready() -> void:
-	if toggle_shortcut == null:
-		toggle_shortcut = _DCKitNS.UI.make_shortcut(KEY_SPACE, true)
-
-	hide_popup()
-	item_list.item_activated.connect(_on_item_activated)
-
-	_DCKitNS.UI.mobile_layout.get_scales().font_changed.connect(_on_scale_change)
-	_DCKitNS.UI.mobile_layout.get_scales().space_changed.connect(_on_scale_change)
-
-	_on_scale_change()
-	_apply_layout_to_child()
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_VISIBILITY_CHANGED:
+			# An ancestor (the console) was hidden while the popup was still open.
+			if visible and not is_visible_in_tree():
+				hide_popup()
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+			hide_popup()
+		NOTIFICATION_THEME_CHANGED:
+			if is_node_ready() and item_list:
+				_tint_icons()
 
 
 # Data
@@ -222,6 +192,35 @@ func input_handler(event: InputEvent) -> bool:
 				return true
 
 	return false
+
+
+func _icon_role(kind) -> String:
+	var Kind := _DCKitNS.Core.AutoComplete.CompletionItem.Kind
+	match kind:
+		Kind.COMMAND:
+			return "primary_soft"
+		Kind.COMMAND_ALIAS, Kind.VARIABLE:
+			return "special"
+		Kind.TYPE:
+			return "warning"
+		Kind.KEY:
+			return "info"
+	return "success"
+
+
+func _tint_icons() -> void:
+	for i in item_list.item_count:
+		item_list.set_item_icon_modulate(i, get_theme_color(_icon_role(_items[i].kind), "DCKit"))
+
+
+func _popup_local_rect() -> Rect2:
+	var rect := Rect2()
+	var first := true
+	for child in get_children():
+		if child is Control and child.visible:
+			rect = child.get_rect() if first else rect.merge(child.get_rect())
+			first = false
+	return rect
 
 
 func _on_autocomplete_need_update() -> void:

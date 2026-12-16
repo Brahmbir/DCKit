@@ -9,8 +9,8 @@ enum Look {
 	FOCUS,
 }
 
-@export var btn_icon_exe: Texture2D
-@export var btn_icon_abo: Texture2D
+@export var btn_icon_exe: Texture2D = preload("../../../../../assets/images/play.svg")
+@export var btn_icon_abo: Texture2D = preload("../../../../../assets/images/octagon-minus.svg")
 @export_group("Nodes")
 @export var hidden_btn: Button
 @export var btn_icon: TextureRect
@@ -87,8 +87,6 @@ func _color(look: Look) -> Color:
 			return get_theme_color(fill + "_hover", "DCKit")
 		Look.PRESSED:
 			return get_theme_color(fill + "_active", "DCKit")
-		Look.FOCUS:
-			return get_theme_color("border", "DCKit")
 	return get_theme_color(fill, "DCKit")
 
 

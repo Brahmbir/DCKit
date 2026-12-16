@@ -2,12 +2,9 @@
 
 [ext_resource type="Script" uid="uid://b3fg6x38y7ir0" path="res://addons/dckit/ui/simple_console/components/input_section/execute_btn/execute_btn.gd" id="1_hkaxy"]
 [ext_resource type="Texture2D" uid="uid://6k2ri4r72f8i" path="res://addons/dckit/assets/images/play.svg" id="1_i1cju"]
-[ext_resource type="Texture2D" uid="uid://b5lj7546kavby" path="res://addons/dckit/assets/images/octagon-minus.svg" id="3_r2viy"]
 
 [node name="ExecuteBtn_PanelContainer" type="PanelContainer" unique_id=1822304569 node_paths=PackedStringArray("hidden_btn", "btn_icon", "btn_label")]
 script = ExtResource("1_hkaxy")
-btn_icon_exe = ExtResource("1_i1cju")
-btn_icon_abo = ExtResource("3_r2viy")
 hidden_btn = NodePath("Button")
 btn_icon = NodePath("MarginContainer/HBoxContainer/TextureRect")
 btn_label = NodePath("MarginContainer/HBoxContainer/Label")
