@@ -55,6 +55,7 @@ static func build(t: DCConsoleConfig) -> Dictionary:
 		"select": Oklch.to_color(_m(t, 0.38), 0.07, hue), # list hover / selected
 		"selection": Color(t.primary, 0.35), # text selection
 		# status
+		# success, warning, danger, danger_hover, danger_active, info, special
 		"success": t.success,
 		"warning": t.warning,
 		"danger": t.danger,

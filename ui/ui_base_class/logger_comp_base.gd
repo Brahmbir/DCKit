@@ -2,18 +2,18 @@ extends Container
 
 var _logger_ref: WeakRef = null
 
-var _hint := """[b][color=gray]Keyboard shortcuts:[/color][/b]
-[color=#858aa0][color=gray]Autocomplete[/color]
+var _hint := """[b]Keyboard shortcuts[/b]
+[i]Autocomplete[/i]
 		[b]Ctrl+Space[/b] — toggle autocomplete
 		[b]Up[/b] / [b]Down[/b] / [b]Tab[/b] — navigate suggestions (when open)
 		[b]Enter[/b] — accept highlighted suggestion (when open)
 		[b]Esc[/b] — close autocomplete (when open)
-[color=gray]History[/color]
+[i]History[/i]
 		[b]Up[/b] / [b]Down[/b] — navigate history
 		[b]Ctrl+Up[/b] / [b]Ctrl+Down[/b] — navigate prefix-matched history
-[color=gray]Misc[/color]
+[i]Misc[/i]
 		[b]Enter[/b] — submit
-		[b]Ctrl+Shift+Space[/b] — expand/collapse info panel[/color]"""
+		[b]Ctrl+Shift+Space[/b] — expand/collapse info panel"""
 
 
 func connect_logger(logger: _DCKitNS.Core.Tracer) -> void:
