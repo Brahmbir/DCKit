@@ -26,20 +26,26 @@ func _init() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_SORT_CHILDREN:
 		_sort_children()
+	elif what == NOTIFICATION_THEME_CHANGED:
+		update_minimum_size()
 
 
 func _get_minimum_size() -> Vector2:
+	# The popup floats above the row and reserves no space at all, otherwise the
+	# parent's separation/margin would open a gap whenever it becomes visible.
+	if layout == Layout.PopUp:
+		return Vector2(_popup_width(), 0.0)
 	var result := Vector2.ZERO
 	for child in get_children():
-		if not (child is Control) or not child.visible:
-			continue
-		var child_min: Vector2 = child.get_combined_minimum_size()
-		result.x = maxf(result.x, child_min.x)
-		# Popup reserves no height, so the bottom container ignores it.
-		if layout != Layout.PopUp:
-			result.x = maxf(result.x, child_min.x)
-			result.y = maxf(result.y, child_min.y)
+		if child is Control and child.visible:
+			result = result.max(child.get_combined_minimum_size())
+	result.y += _bar_gap()
 	return result
+
+
+## Bar mode only: spacing between the bar and the input row (the parent no longer adds it).
+func _bar_gap() -> float:
+	return get_theme_constant("separation", "VBoxContainer")
 
 
 ## PopUp only. x is in the slot's local space; clamped so the popup stays inside the row.
@@ -122,4 +128,4 @@ func _sort_children() -> void:
 			var x := clampf(_popup_x, 0.0, maxf(size.x - w, 0.0))
 			fit_child_in_rect(child, Rect2(x, -cm.y, w, cm.y))
 		else:
-			fit_child_in_rect(child, Rect2(Vector2.ZERO, size))
+			fit_child_in_rect(child, Rect2(0.0, 0.0, size.x, maxf(size.y - _bar_gap(), 0.0)))

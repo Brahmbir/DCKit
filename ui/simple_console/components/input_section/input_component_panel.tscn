@@ -11,43 +11,41 @@ bg_color = Color(0.13498849, 0.13498849, 0.13498849, 1)
 border_width_left = 1
 border_width_bottom = 1
 
-[node name="InputComponentPanel" type="PanelContainer" unique_id=283857201 node_paths=PackedStringArray("button", "text_edit", "auto_complete_comp", "label")]
-anchors_preset = 12
-anchor_top = 1.0
+[node name="InputComponentPanel" type="PanelContainer" unique_id=283857201 node_paths=PackedStringArray("button", "text_edit", "auto_complete_comp", "prompt_label")]
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -32.0
+offset_bottom = 36.0
 grow_horizontal = 2
-grow_vertical = 0
 theme_type_variation = &"Black_PanelContainer"
 script = ExtResource("1_37qa2")
-label_perfix = " CMD"
-button = NodePath("MarginContainer/VBoxContainer/HBoxContainer/ExecuteBtn_PanelContainer")
-text_edit = NodePath("MarginContainer/VBoxContainer/HBoxContainer/PanelContainer/HBoxContainer/MarginContainer/TextEdit")
-auto_complete_comp = NodePath("MarginContainer/VBoxContainer/Container")
-label = NodePath("MarginContainer/VBoxContainer/HBoxContainer/PanelContainer/HBoxContainer/Label")
+label_prefix = " CMD"
+button = NodePath("Margin/Stack/Row/ExecuteBtn")
+text_edit = NodePath("Margin/Stack/Row/Field/FieldRow/TextMargin/TextEdit")
+auto_complete_comp = NodePath("Margin/Stack/Suggestions")
+prompt_label = NodePath("Margin/Stack/Row/Field/FieldRow/Prompt")
 
-[node name="MarginContainer" type="MarginContainer" parent="." unique_id=220905979]
+[node name="Margin" type="MarginContainer" parent="." unique_id=220905979]
 layout_mode = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=518905148]
+[node name="Stack" type="VBoxContainer" parent="Margin" unique_id=518905148]
 layout_mode = 2
+theme_override_constants/separation = 0
 
-[node name="Container" type="Container" parent="MarginContainer/VBoxContainer" unique_id=107498824 node_paths=PackedStringArray("item_list")]
+[node name="Suggestions" type="Container" parent="Margin/Stack" unique_id=107498824 node_paths=PackedStringArray("item_list")]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 script = ExtResource("2_7jkh5")
-item_list = NodePath("PanelContainer/ItemList")
+item_list = NodePath("Frame/ItemList")
 layout = 1
 
-[node name="PanelContainer" type="PanelContainer" parent="MarginContainer/VBoxContainer/Container" unique_id=163211306]
+[node name="Frame" type="PanelContainer" parent="Margin/Stack/Suggestions" unique_id=163211306]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_type_variation = &"Black_PanelContainer"
 
-[node name="ItemList" type="ItemList" parent="MarginContainer/VBoxContainer/Container/PanelContainer" unique_id=740209880]
+[node name="ItemList" type="ItemList" parent="Margin/Stack/Suggestions/Frame" unique_id=740209880]
 z_index = 1
 layout_mode = 2
 size_flags_horizontal = 3
@@ -60,30 +58,30 @@ max_columns = 0
 fixed_column_width = 134
 fixed_icon_size = Vector2i(16, 16)
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1579906345]
+[node name="Row" type="HBoxContainer" parent="Margin/Stack" unique_id=1579906345]
 layout_mode = 2
 
-[node name="PanelContainer" type="PanelContainer" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=331150238]
+[node name="Field" type="PanelContainer" parent="Margin/Stack/Row" unique_id=331150238]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_3a2tr")
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/HBoxContainer/PanelContainer" unique_id=419283469]
+[node name="FieldRow" type="HBoxContainer" parent="Margin/Stack/Row/Field" unique_id=419283469]
 layout_mode = 2
 theme_type_variation = &"HBoxContainer_LineEdit"
 
-[node name="Label" type="Label" parent="MarginContainer/VBoxContainer/HBoxContainer/PanelContainer/HBoxContainer" unique_id=1206481238]
+[node name="Prompt" type="Label" parent="Margin/Stack/Row/Field/FieldRow" unique_id=1206481238]
 layout_mode = 2
 size_flags_vertical = 1
 theme_override_colors/font_color = Color(0.3019608, 0.53333336, 1, 1)
 text = " CMD :~$"
 vertical_alignment = 1
 
-[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer/HBoxContainer/PanelContainer/HBoxContainer" unique_id=32537712]
+[node name="TextMargin" type="MarginContainer" parent="Margin/Stack/Row/Field/FieldRow" unique_id=32537712]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="TextEdit" type="TextEdit" parent="MarginContainer/VBoxContainer/HBoxContainer/PanelContainer/HBoxContainer/MarginContainer" unique_id=1249874399]
+[node name="TextEdit" type="TextEdit" parent="Margin/Stack/Row/Field/FieldRow/TextMargin" unique_id=1249874399]
 layout_mode = 2
 placeholder_text = "Write the Command ..."
 context_menu_enabled = false
@@ -94,5 +92,5 @@ caret_multiple = false
 syntax_highlighter = ExtResource("3_twl5e")
 script = ExtResource("3_7jkh5")
 
-[node name="ExecuteBtn_PanelContainer" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=1822304569 instance=ExtResource("1_g5k4r")]
+[node name="ExecuteBtn" parent="Margin/Stack/Row" unique_id=1822304569 instance=ExtResource("1_g5k4r")]
 layout_mode = 2
