@@ -37,7 +37,7 @@ func create_config() -> DCConsoleConfig:
 
 
 ## Override: push the console config into the UI. Called on every config change.
-func apply_config(_cfg: DCConsoleConfig) -> void:
+func bind_config(_cfg: Resource) -> void:
 	pass
 
 

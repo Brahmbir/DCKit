@@ -48,8 +48,8 @@ func set_title_bar_visibility(visibility: bool) -> void:
 		header_component.set_title_bar_visibility(visibility)
 
 
-func apply_config(cfg: DCConsoleConfig) -> void:
-	_config = cfg
+func bind_config(_cfg: Resource) -> void:
+	_config = _cfg as DCConsoleConfig
 	_apply_palette()
 
 

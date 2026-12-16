@@ -57,11 +57,7 @@ enum WindowEdge {
 	set(v):
 		if console == v:
 			return
-		if console:
-			console.changed.disconnect(emit_changed)
 		console = v
-		if console:
-			console.changed.connect(emit_changed)
 		emit_changed()
 
 

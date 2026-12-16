@@ -23,6 +23,9 @@ var _open := true # independent of mode: whichever host is active follows this
 var _ratio_pending := false # default ratio still owed (it couldn't be measured while closed)
 var _ratio_serial := 0 # bumped on every layout request; stale awaits bail out
 
+var _seen_ratio := Vector2(-1, -1) # last values applied; -1 forces the first run
+var _seen_min_ratio := Vector2(-1, -1)
+
 var _connection_request_callback: Callable
 
 var _config := DCUIConfig.new()
@@ -85,21 +88,33 @@ func _init_config() -> void:
 func _sync_config() -> void:
 	if not is_node_ready():
 		return
-	canvas_layer.layer = _config.canvas_layer
 
-	_update_min_size()
-	if _applied_mode == DCUIConfig.ConsoleMode.DOCK and _console:
-		_apply_default_ratio()
+	if canvas_layer.layer != _config.canvas_layer:
+		canvas_layer.layer = _config.canvas_layer
 
+	# set_manual / set_font / set_space / set_log_font already ignore equal values.
 	_DCKitNS.UI.mobile_layout.set_manual(_config.is_mobile)
 	var s := _DCKitNS.UI.mobile_layout.get_scales()
 	s.set_font(_config.font_scale)
 	s.set_space(_config.space_scale)
 	s.set_log_font(_config.log_font_scale)
+
+	# Both already return early when the value is unchanged. A mode or edge change
+	# goes through _apply_placement, which re-lays the split out by itself.
+	var placement_changed := _config.mode != _applied_mode or _config.edge != _applied_edge
 	_apply_mode(_config.mode)
 	_apply_edge(_config.edge)
-	if _console and _config.console:
-		_console.apply_config(_config.console)
+
+	if _config.min_split_ratio != _seen_min_ratio:
+		_seen_min_ratio = _config.min_split_ratio
+		_update_min_size()
+
+	# Only a ratio change re-lays the split out here. A colour edit no longer hides
+	# the split for two frames, and a ratio the user dragged is left alone.
+	if _config.default_split_ratio != _seen_ratio:
+		_seen_ratio = _config.default_split_ratio
+		if not placement_changed and _applied_mode == DCUIConfig.ConsoleMode.DOCK and _console:
+			_apply_default_ratio()
 
 
 func _on_mobile_manual_changed(is_mobile: bool) -> void:
@@ -220,6 +235,7 @@ func _install_console(new_console: _DCKitNS.UI.ConsoleBase) -> void:
 	_console.ui_close_requested.connect(hide_console)
 
 	_config.console = _console.create_config()
+	_console.bind_config(_config.console)
 
 	_apply_placement()
 	_update_connections()
