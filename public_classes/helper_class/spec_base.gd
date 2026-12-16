@@ -178,18 +178,32 @@ static func element(hint_string: String, obj: Object = null) -> Dictionary:
 static func enum_by_path(path: String, obj: Object) -> Dictionary:
 	if path.is_empty():
 		return { }
-	var parts := path.split(".")
 	var host: Script = null
-	if parts.size() == 1:
-		host = obj.get_script() if obj != null else null
+	var chain := PackedStringArray()
+	var file_end := path.find(".gd.") # script without class_name: "res://a.gd.Enum"
+	if file_end >= 0:
+		host = load(path.left(file_end + 3)) as Script
+		chain = path.substr(file_end + 4).split(".")
 	else:
-		host = _global_script(parts[0])
-		for i in range(1, parts.size() - 1): # nested classes: A.B.Enum
-			host = host.get_script_constant_map().get(parts[i]) as Script if host != null else null
-	if host == null:
-		return { }
-	var found = host.get_script_constant_map().get(parts[-1])
-	return found if found is Dictionary else { }
+		var parts := path.split(".")
+		if parts.size() > 1:
+			host = _global_script(parts[0])
+		chain = parts.slice(1) if parts.size() > 1 else parts
+	var found := _enum_in(host, chain)
+	if found.is_empty() and obj != null: # owner script fallback (bare name, or the owner itself)
+		found = _enum_in(obj.get_script() as Script, chain.slice(chain.size() - 1))
+	return found
+
+
+static func _enum_in(host: Script, chain: PackedStringArray) -> Dictionary:
+	for i in chain.size():
+		if host == null:
+			return { }
+		var c = host.get_script_constant_map().get(chain[i])
+		if i == chain.size() - 1:
+			return c if c is Dictionary else { }
+		host = c as Script
+	return { }
 
 
 static var _global_scripts: Dictionary = { }

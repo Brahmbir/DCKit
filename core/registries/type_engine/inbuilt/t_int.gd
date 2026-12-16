@@ -21,7 +21,7 @@
 #   var i = DCInt.extract(parts[0])
 #   if i == null:
 #       return DCResult.fail("part 'n': expected an integer, got %s." % ...)
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 
 static func create() -> DCType:

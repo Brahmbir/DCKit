@@ -8,7 +8,7 @@
 # Element parts: Byte / Int32 / Int64 take integers (range-checked), Float32 / Float64 take numbers,
 # String takes anything (string form), Vector2 / Vector3 / Vector4 / Color take nested values:
 #   PackedVector2Array(Vector2(1, 2), Vector2(up))
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 const _Str = preload("./t_string.gd")
 

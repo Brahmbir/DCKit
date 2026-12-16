@@ -28,7 +28,7 @@
 #   var b = DCBool.extract(parts[0])
 #   if b == null:
 #       return DCResult.fail("part 'flag': expected true/false, got %s." % ...)
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 const Keywords := _DCKitNS.Keywords
 const _TRUTHY := [Keywords.TRUE, "yes", "1", "on"]

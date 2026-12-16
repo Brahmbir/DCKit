@@ -5,7 +5,7 @@
 # Supported forms:
 #   StringName()       → &""
 #   StringName(value)  → any value, converted through its string form
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 const _Str = preload("./t_string.gd")
 

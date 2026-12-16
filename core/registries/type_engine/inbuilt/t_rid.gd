@@ -6,7 +6,7 @@
 #   RID(rid)   → a copy of an existing RID, e.g. one returned by a command
 #
 # Godot has no way to build a RID from a number, so real RIDs come from commands or variables.
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 
 static func create() -> DCType:

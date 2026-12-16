@@ -143,7 +143,7 @@ func validate() -> String:
 			)
 		var seen := { }
 		for p: Part in s.parts:
-			if p.kind != "constant" and seen.has(p.name):
+			if p.kind != Part.Kind.CONSTANT and seen.has(p.name):
 				return "signature '%s': part '%s' is listed twice." % [s.description, p.name]
 			seen[p.name] = true
 	return ""
@@ -201,10 +201,16 @@ class Signature extends RefCounted:
 		return "%s(%s)" % [type_name, ", ".join(labels)]
 
 
-	# True when this signature could match the given committed part count.
-	# Used by the autocomplete/info panel to decide which signatures remain viable.
+	# True when `count` parts are a complete call of this signature (a variadic one takes any
+	# count from its part count up). The one arity rule — engine, analyzer and hints share it.
+	func accepts_arity(count: int) -> bool:
+		return count == parts.size() or (variadic and count >= parts.size())
+
+
+	# True when this signature could still match after `count` committed parts (room left to type,
+	# or a repeating last part). Used by the autocomplete/info panel to keep signatures viable.
 	func matches_count(count: int) -> bool:
-		return count <= parts.size()
+		return variadic or count <= parts.size()
 
 
 	func _to_string() -> String:
@@ -239,9 +245,8 @@ class Signature extends RefCounted:
 #   The kind decides it: number / integer / constant / custom each convert the value themselves
 #   (custom through `extract`). A Part's spec and accepted_types only help the user typing.
 #
-#   accepted_types — checked when the slot receives a non-literal value
-#                    (from a nested type or command).
-#                    Purely advisory for the hint UI — not enforced at runtime.
+#   accepted_types — Purely advisory for the hint UI: it labels the info panel when a non-literal
+#                    value (a nested type or command) fills the slot. Never enforced at runtime.
 #
 # Usage:
 #   Part.new("x", "<float>", "World-space X component")
@@ -273,7 +278,14 @@ class Part extends RefCounted:
 			_spec = Spec.normalize(value)
 	var _spec: Dictionary = { }
 	var accepted_types: Array # Array[int] TYPE_* constants — hint system only, never enforced
-	var kind := "custom" # number | integer | of | constant | custom — what the engine does with it
+	enum Kind {
+		NUMBER,
+		INTEGER,
+		OF,
+		CONSTANT,
+		CUSTOM,
+	}
+	var kind := Kind.CUSTOM # what the engine does with it
 	var type_name := "" # kind "of": registered type this part accepts, looked up by name on first use
 	var target_type := -1 # kind "of": Variant type; -1 = take it from the named type's returns()
 	var extract: Callable # kind "custom": (DCResult) -> value, or null when it does not fit
@@ -319,14 +331,14 @@ class Part extends RefCounted:
 	## A float: numbers and numeric text.
 	static func number(p_name: String, p_desc := "") -> Part:
 		var p := Part.new(p_name, "", p_desc)
-		p.kind = "number"
+		p.kind = Kind.NUMBER
 		return p
 
 
 	## An integer: whole numbers, hex text, range-checked.
 	static func integer(p_name: String, p_desc := "") -> Part:
 		var p := Part.new(p_name, "", p_desc)
-		p.kind = "integer"
+		p.kind = Kind.INTEGER
 		return p
 
 
@@ -334,7 +346,7 @@ class Part extends RefCounted:
 	## The name is looked up when the part is first used; an unknown name fails at that point.
 	static func of(p_type_name: String, p_name: String, p_desc := "") -> Part:
 		var p := Part.new(p_name, "<%s>" % p_type_name, p_desc)
-		p.kind = "of"
+		p.kind = Kind.OF
 		p.type_name = p_type_name
 		return p
 
@@ -342,7 +354,7 @@ class Part extends RefCounted:
 	## One of the type's own constants, typed literally by the user (Vector2(UP)).
 	static func constant() -> Part:
 		var p := Part.new("name", "", "")
-		p.kind = "constant"
+		p.kind = Kind.CONSTANT
 		return p
 
 
@@ -356,7 +368,7 @@ class Part extends RefCounted:
 		p_expected: String,
 	) -> Part:
 		var p := Part.new(p_name, p_type_hint, p_desc)
-		p.kind = "custom"
+		p.kind = Kind.CUSTOM
 		p.extract = p_extract
 		p.expected = p_expected
 		return p
@@ -364,15 +376,6 @@ class Part extends RefCounted:
 	#endregion
 
 	#region Hint helpers
-
-	# Returns true when the given Godot type constant is in accepted_types.
-	# Always returns true when accepted_types is empty (= accept anything).
-	# Used by the hint provider — not the executor.
-	func hints_accepts_type(godot_type: int) -> bool:
-		if accepted_types.is_empty():
-			return true
-		return godot_type in accepted_types
-
 
 	# Human-readable label for the accepted types — shown in the info panel
 	# when the user passes a non-literal value into this slot.

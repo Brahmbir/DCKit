@@ -27,7 +27,7 @@
 #   var f = DCFloat.extract(parts[0])
 #   if f == null:
 #       return DCResult.fail("part 'x': expected a number, got %s." % ...)
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 
 static func create() -> DCType:

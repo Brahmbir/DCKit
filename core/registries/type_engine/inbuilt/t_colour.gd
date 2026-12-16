@@ -12,7 +12,7 @@
 # Color(r8, g8, b8, a8) → 8-bit RGBA (0–255)
 #
 # Auto-detection: If all values are whole numbers and any > 1.0 → treated as 8-bit.
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 const NAMED_COLORS := {
 	"black": Color.BLACK,

@@ -205,14 +205,24 @@ func _check_type(node: Nodes.TypeNode, out: Array) -> void:
 	if def.signatures.is_empty():
 		return
 	var accepted: Array = []
+	var first_errors: Array = []
+	var viable := false
 	for sig in def.signatures:
 		var n: int = sig.parts.size()
-		if n == count or (sig.variadic and count >= n):
+		if sig.accepts_arity(count):
+			var errors: Array = []
 			for i in count if n > 0 else 0:
-				_check_spec(node.parts[i], sig.parts[mini(i, n - 1)].spec, out)
-			return
-		if not accepted.has(n):
+				_check_spec(node.parts[i], sig.parts[mini(i, n - 1)].spec, errors)
+			if errors.is_empty():
+				return # some signature of this arity accepts the literals
+			if not viable:
+				first_errors = errors
+				viable = true
+		elif not accepted.has(n):
 			accepted.append(n)
+	if viable:
+		out.append_array(first_errors)
+		return
 	accepted.sort()
 	out.append(
 		_diag(

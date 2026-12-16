@@ -1,4 +1,4 @@
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 
 static func create() -> DCType:

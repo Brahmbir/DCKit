@@ -1,7 +1,7 @@
 # Vector2/3/4 and their integer twins, built from one table:
 #   Vector3()            → Vector3.ZERO          Vector3(UP)         → a named constant
 #   Vector3(v)           → another Vector3/3i    Vector3(x, y, z)    → components
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 # [Variant type, its float/int twin, components, integer?]
 const _KINDS := [

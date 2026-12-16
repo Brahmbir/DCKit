@@ -12,7 +12,7 @@
 #   nested type  Vector2(1, 2), Str(42), [command]  → used as-is
 # Quotes are stripped before the type sees the text, so Array("1") holds the int 1;
 # write Array(Str(1)) to keep a string. Nested arrays stay nested (no flattening).
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 const Keywords := _DCKitNS.Keywords
 const Spec = _DCKitNS.Registries.Spec

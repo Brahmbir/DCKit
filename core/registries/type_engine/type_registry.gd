@@ -9,45 +9,17 @@
 # The executor calls resolve(name, parts) → value.
 # The analyzer and autocomplete call get_definition(name) → DCType and has(name).
 #
-# Built-in type definitions live in ./inbuilt/.
-# Each file exposes static func create() -> DCType, or create_all() -> Array[DCType] when one table
-# builds several (vectors, rects, packed arrays).
-# Add a new built-in by:
-#   1. Creating ./inbuilt/<type_name>.gd
-#   2. Adding a preload constant below
-#   3. Calling _add_builtin(<Const>.create()) inside _seed_builtins()
+# Built-in definitions are listed in ./builtin_types.gd (add a new one there).
+# Writing values back as source text lives in ./type_writer.gd.
 #
 extends "../registry_base.gd"
 
-# Built-in type files
-const _Engine = preload("./type_engine.gd")
-const Keywords := _DCKitNS.Keywords
-const _TypeStr = preload("./inbuilt/t_string.gd")
-const _TypeInt = preload("./inbuilt/t_int.gd")
-const _TypeFloat = preload("./inbuilt/t_float.gd")
-const _TypeBool = preload("./inbuilt/t_bool.gd")
+const _Finalizer = preload("./type_finalizer.gd")
+const _Runtime = preload("./type_runtime.gd")
+const _Writer = preload("./type_writer.gd")
+const _Builtins = preload("./builtin_types.gd")
 
-const _TypeVector = preload("./inbuilt/t_vector.gd")
-const _TypeColour = preload("./inbuilt/t_colour.gd")
-const _TypeRect = preload("./inbuilt/t_rect.gd")
-const _TypeAABB = preload("./inbuilt/t_aabb.gd")
-const _TypeQuaternion = preload("./inbuilt/t_quaternion.gd")
-const _TypePlane = preload("./inbuilt/t_plane.gd")
-const _TypeBasis = preload("./inbuilt/t_basis.gd")
-const _TypeTransform2D = preload("./inbuilt/t_transform2d.gd")
-const _TypeTransform3D = preload("./inbuilt/t_transform3d.gd")
-const _TypeProjection = preload("./inbuilt/t_projection.gd")
-
-const _TypeStringName = preload("./inbuilt/t_string_name.gd")
-const _TypeNodePath = preload("./inbuilt/t_node_path.gd")
-const _TypePacked = preload("./inbuilt/t_packed.gd")
-const _TypeRID = preload("./inbuilt/t_rid.gd")
-const _TypeArray = preload("./inbuilt/t_array.gd")
-const _TypeDictionary = preload("./inbuilt/t_dictionary.gd")
-const _TypeKeyValue = preload("./inbuilt/t_key_value.gd")
-const _TypeTypedArray = preload("./inbuilt/t_typed_array.gd")
-const _TypeTypedDictionary = preload("./inbuilt/t_typed_dictionary.gd")
-const _TypeObject = preload("./inbuilt/t_object.gd")
+var _writer := _Writer.new()
 
 
 func _init() -> void:
@@ -86,80 +58,10 @@ func unregister(name: String) -> bool:
 	return true
 
 
-#region Writing values back as source
-# Types that can write a value back, by the Variant type they return.
-var _writers := { } # int → Array[DCType]
-
-
 ## `value` as source text a command line can read back (Vector2(1, 0), Color(1, 0, 0, 1) ...),
 ## or "" when it has no written form (null, a Callable, a RID...). Numbers are always numeric.
 func format(value: Variant) -> String:
-	var text = _write(value, 0)
-	return text if text != null else ""
-
-
-# → String, or null when the value cannot be written.
-func _write(v: Variant, depth: int) -> Variant:
-	if depth > 24:
-		return null
-	if v is DCType.Call:
-		return _write_call(v.type_name, v.parts, depth)
-	match typeof(v):
-		TYPE_BOOL:
-			return Keywords.TRUE if v else Keywords.FALSE
-		TYPE_INT:
-			return str(v)
-		TYPE_FLOAT:
-			return _number(v)
-		TYPE_STRING:
-			return _text(v)
-		TYPE_NIL:
-			return null
-	var def: DCType = null
-	for candidate: DCType in _writers.get(typeof(v), []):
-		if not candidate.canonical_when.is_valid() or candidate.canonical_when.call(v):
-			def = candidate
-			break
-	if def == null:
-		return null
-	var parts = def.canonical_fn.call(v)
-	return _write_call(def.name, parts, depth) if parts is Array else null
-
-
-func _write_call(type_name: String, parts: Array, depth: int) -> Variant:
-	var texts: PackedStringArray = []
-	for p in parts:
-		var t = _write(p, depth + 1)
-		if t == null:
-			return null
-		texts.append(t)
-	return "%s(%s)" % [type_name, ", ".join(texts)]
-
-
-# The shortest text that reads back as the same number. Vector and Color parts are 32-bit floats
-# held in a 64-bit value, so 0.1 must not become 0.10000000149012.
-static func _number(f: float) -> String:
-	var word := Keywords.float_word(f)
-	if not word.is_empty():
-		return word
-	var text := str(f)
-	if Vector2(f, 0.0).x == f: # a value 32 bits can hold exactly
-		for decimals in 10:
-			var short := String.num(f, decimals)
-			if Vector2(short.to_float(), 0.0).x == f:
-				text = short
-				break
-	if not text.contains(".") and not text.contains("e"):
-		text += ".0" # keep it a float
-	return text
-
-
-# Bare when a bare word reads back unchanged, otherwise quoted.
-static func _text(s: String) -> String:
-	if s.is_valid_ascii_identifier() and not Keywords.ALL.has(s.to_lower()):
-		return s
-	return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
-#endregion
+	return _writer.format(value)
 
 
 ## Resolves names and aliases, case-insensitively; null when unknown.
@@ -199,35 +101,8 @@ static func _checked(def: DCType, result: Variant) -> Variant:
 
 # BUILT-IN SEEDING
 func _seed_builtins() -> void:
-	_add_builtin(_TypeStr.create())
-	_add_builtin(_TypeInt.create())
-	_add_builtin(_TypeFloat.create())
-	_add_builtin(_TypeBool.create())
-
-	for def in _TypeVector.create_all():
+	for def in _Builtins.all():
 		_add_builtin(def)
-	_add_builtin(_TypeColour.create())
-	for def in _TypeRect.create_all():
-		_add_builtin(def)
-	_add_builtin(_TypeAABB.create())
-	_add_builtin(_TypeQuaternion.create())
-	_add_builtin(_TypePlane.create())
-	_add_builtin(_TypeBasis.create())
-	_add_builtin(_TypeTransform2D.create())
-	_add_builtin(_TypeTransform3D.create())
-	_add_builtin(_TypeProjection.create())
-
-	_add_builtin(_TypeStringName.create())
-	_add_builtin(_TypeNodePath.create())
-	for def in _TypePacked.create_all():
-		_add_builtin(def)
-	_add_builtin(_TypeRID.create())
-	_add_builtin(_TypeArray.create())
-	_add_builtin(_TypeDictionary.create())
-	_add_builtin(_TypeKeyValue.create())
-	_add_builtin(_TypeTypedArray.create())
-	_add_builtin(_TypeTypedDictionary.create())
-	_add_builtin(_TypeObject.create())
 
 
 func _add_builtin(def: DCType) -> void:
@@ -256,8 +131,7 @@ func _describe(def) -> String:
 
 
 func _removed(def) -> void:
-	if _writers.has(def.return_type):
-		_writers[def.return_type].erase(def)
+	_writer.remove(def)
 	def.unseal()
 
 
@@ -283,12 +157,9 @@ func _admit(def: DCType, owner: String = "") -> bool:
 	_insert(def, owner)
 	for akey in seen:
 		_link_alias(key, akey)
-	_Engine.finalize(def, get_definition)
+	_Finalizer.finalize(def, get_definition)
 	if not def.handler.is_valid():
-		def.handler = _Engine.make_handler(def, get_definition)
+		def.handler = _Runtime.make_handler(def, get_definition)
 	def.seal()
-	if def.canonical_fn.is_valid():
-		if not _writers.has(def.return_type):
-			_writers[def.return_type] = []
-		_writers[def.return_type].append(def)
+	_writer.add(def)
 	return true

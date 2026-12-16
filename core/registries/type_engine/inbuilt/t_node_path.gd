@@ -5,7 +5,7 @@
 # Supported forms:
 #   NodePath()       → NodePath("")
 #   NodePath(path)   → e.g. NodePath(Player/Sprite2D:position)
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 const _Str = preload("./t_string.gd")
 

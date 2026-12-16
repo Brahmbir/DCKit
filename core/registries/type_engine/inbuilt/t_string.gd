@@ -29,7 +29,7 @@
 #   const DCString = preload("./t_string.gd")
 #
 #   var s : String = DCString.extract(parts[0])  # always a String, never null
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 
 static func create() -> DCType:

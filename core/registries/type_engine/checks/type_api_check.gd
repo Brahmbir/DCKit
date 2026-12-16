@@ -239,6 +239,29 @@ func _initialize() -> void:
 		),
 	)
 
+	# Arity rules shared by the engine, analyzer and hints
+	var arr: DCType = _kit.get_type("Array")
+	var many: DCType.Signature = arr.signatures.filter(
+		func(x):
+			return x.variadic,
+	)[0]
+	_expect(
+		"variadic accepts any count from its parts",
+		many.accepts_arity(1) and many.accepts_arity(9),
+	)
+	_expect("variadic stays viable past its last part", many.matches_count(9))
+	var v3: DCType = _kit.get_type("Vector3")
+	var fixed: DCType.Signature = v3.signatures.filter(
+		func(x):
+			return x.parts.size() == 3,
+	)[0]
+	_expect("fixed signature is exact", fixed.accepts_arity(3) and not fixed.accepts_arity(4))
+	_expect(
+		"fixed signature runs out of room",
+		fixed.matches_count(3) and not fixed.matches_count(4),
+	)
+	_expect("two same-arity forms: the second is accepted", _kit.analyze("echo Vector3(UP)").ok())
+
 	print(
 		"\n%s"
 		% ("all type API checks passed" if _fails == 0 else "%d type API checks FAILED" % _fails)

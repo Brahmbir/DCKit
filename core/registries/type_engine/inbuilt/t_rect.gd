@@ -1,5 +1,5 @@
 # Rect2 and Rect2i:  Rect2()  ·  Rect2(rect)  ·  Rect2(position, size)  ·  Rect2(x, y, w, h)
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 
 static func create_all() -> Array[DCType]:

@@ -1,0 +1,58 @@
+# builtin_types.gd — every built-in type definition, in registration order.
+# Each ./inbuilt file exposes static create() -> DCType, or create_all() -> Array[DCType].
+# Add a built-in: create ./inbuilt/<type>.gd, add a preload below and list it in all().
+extends RefCounted
+
+const _TypeStr = preload("./inbuilt/t_string.gd")
+const _TypeInt = preload("./inbuilt/t_int.gd")
+const _TypeFloat = preload("./inbuilt/t_float.gd")
+const _TypeBool = preload("./inbuilt/t_bool.gd")
+const _TypeVector = preload("./inbuilt/t_vector.gd")
+const _TypeColour = preload("./inbuilt/t_colour.gd")
+const _TypeRect = preload("./inbuilt/t_rect.gd")
+const _TypeAABB = preload("./inbuilt/t_aabb.gd")
+const _TypeQuaternion = preload("./inbuilt/t_quaternion.gd")
+const _TypePlane = preload("./inbuilt/t_plane.gd")
+const _TypeBasis = preload("./inbuilt/t_basis.gd")
+const _TypeTransform2D = preload("./inbuilt/t_transform2d.gd")
+const _TypeTransform3D = preload("./inbuilt/t_transform3d.gd")
+const _TypeProjection = preload("./inbuilt/t_projection.gd")
+const _TypeStringName = preload("./inbuilt/t_string_name.gd")
+const _TypeNodePath = preload("./inbuilt/t_node_path.gd")
+const _TypePacked = preload("./inbuilt/t_packed.gd")
+const _TypeRID = preload("./inbuilt/t_rid.gd")
+const _TypeArray = preload("./inbuilt/t_array.gd")
+const _TypeDictionary = preload("./inbuilt/t_dictionary.gd")
+const _TypeKeyValue = preload("./inbuilt/t_key_value.gd")
+const _TypeTypedArray = preload("./inbuilt/t_typed_array.gd")
+const _TypeTypedDictionary = preload("./inbuilt/t_typed_dictionary.gd")
+const _TypeObject = preload("./inbuilt/t_object.gd")
+
+
+static func all() -> Array[DCType]:
+	var defs: Array[DCType] = []
+	defs.append(_TypeStr.create())
+	defs.append(_TypeInt.create())
+	defs.append(_TypeFloat.create())
+	defs.append(_TypeBool.create())
+	defs.append_array(_TypeVector.create_all())
+	defs.append(_TypeColour.create())
+	defs.append_array(_TypeRect.create_all())
+	defs.append(_TypeAABB.create())
+	defs.append(_TypeQuaternion.create())
+	defs.append(_TypePlane.create())
+	defs.append(_TypeBasis.create())
+	defs.append(_TypeTransform2D.create())
+	defs.append(_TypeTransform3D.create())
+	defs.append(_TypeProjection.create())
+	defs.append(_TypeStringName.create())
+	defs.append(_TypeNodePath.create())
+	defs.append_array(_TypePacked.create_all())
+	defs.append(_TypeRID.create())
+	defs.append(_TypeArray.create())
+	defs.append(_TypeDictionary.create())
+	defs.append(_TypeKeyValue.create())
+	defs.append(_TypeTypedArray.create())
+	defs.append(_TypeTypedDictionary.create())
+	defs.append(_TypeObject.create())
+	return defs

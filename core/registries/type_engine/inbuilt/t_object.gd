@@ -7,7 +7,7 @@
 #                 (never existed, or already freed)
 #
 # There is no way to create an Object here; objects normally come from a command's return value.
-extends "../type_engine.gd"
+extends "../type_authoring.gd"
 
 
 static func create() -> DCType:
