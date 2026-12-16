@@ -190,9 +190,20 @@ static func enum_by_path(path: String, obj: Object) -> Dictionary:
 			host = _global_script(parts[0])
 		chain = parts.slice(1) if parts.size() > 1 else parts
 	var found := _enum_in(host, chain)
-	if found.is_empty() and obj != null: # owner script fallback (bare name, or the owner itself)
+	if found.is_empty() and obj != null:
 		found = _enum_in(obj.get_script() as Script, chain.slice(chain.size() - 1))
-	return found
+	return found if not found.is_empty() else _native_enum(path)
+
+
+## "Node.ProcessMode" → { PROCESS_MODE_INHERIT: 0, ... } for engine and GDExtension classes.
+static func _native_enum(path: String) -> Dictionary:
+	var parts := path.split(".")
+	if parts.size() != 2 or not ClassDB.class_exists(parts[0]):
+		return { }
+	var out := { }
+	for n in ClassDB.class_get_enum_constants(parts[0], parts[1]):
+		out[n] = ClassDB.class_get_integer_constant(parts[0], n)
+	return out
 
 
 static func _enum_in(host: Script, chain: PackedStringArray) -> Dictionary:

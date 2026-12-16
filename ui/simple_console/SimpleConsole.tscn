@@ -12,7 +12,7 @@
 [ext_resource type="PackedScene" uid="uid://bihuh3740pvx3" path="res://addons/dckit/ui/simple_console/components/input_section/input_component_panel.tscn" id="8_input"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qtt5o"]
-bg_color = Color(0.043484204, 0.043484204, 0.043484204, 0.35)
+bg_color = Color(0.043484204, 0.043484204, 0.043484204, 0.75)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ooera"]
 
@@ -203,7 +203,7 @@ Close_Button/colors/icon_hover_color = Color(0.99999386, 0.638615, 0.60355455, 1
 Close_Button/colors/icon_hover_pressed_color = Color(0.84075224, 0.44807234, 0.41645983, 1)
 Close_Button/colors/icon_normal_color = Color(0.9490196, 0.54509807, 0.50980395, 1)
 Close_Button/colors/icon_pressed_color = Color(0.84075224, 0.44807234, 0.41645983, 1)
-DCKit/colors/backdrop = Color(0.043484204, 0.043484204, 0.043484204, 0.35)
+DCKit/colors/backdrop = Color(0.043484204, 0.043484204, 0.043484204, 0.75)
 DCKit/colors/border = Color(0.24944203, 0.24944203, 0.24944203, 1)
 DCKit/colors/caret = Color(0.86981654, 0.86981654, 0.86981654, 0.69)
 DCKit/colors/danger = Color(0.9490196, 0.54509807, 0.50980395, 1)
@@ -382,7 +382,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.043484204, 0.043484204, 0.043484204, 0.35)
+color = Color(0.043484204, 0.043484204, 0.043484204, 0.75)
 
 [node name="Body" type="PanelContainer" parent="." unique_id=720670149]
 layout_mode = 1
