@@ -116,11 +116,6 @@ func _notification(what: int) -> void:
 		_refresh_colors()
 
 
-func set_colour_map(data := { }):
-	COLOR_MAP = data
-	return
-
-
 func _get_icon_width() -> int:
 	return _DCKitNS.UI.mobile_layout.get_scales().em_font(12)
 

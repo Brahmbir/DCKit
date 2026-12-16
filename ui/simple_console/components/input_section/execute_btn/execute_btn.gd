@@ -43,6 +43,8 @@ var state_data := {
 
 var color_tween: Tween
 
+var _themed: Array = []
+
 
 func _enter_tree() -> void:
 	if not _DCKitNS.UI.mobile_layout.changed.is_connected(_on_mobile_changed):
@@ -81,6 +83,18 @@ func _exit_tree() -> void:
 	hidden_btn.focus_exited.disconnect(_on_button_focus_exited)
 
 
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_THEME_CHANGED or not is_node_ready():
+		return
+	var key := [_get_state_color(), get_theme_color("text_strong", "DCKit")]
+	if key == _themed:
+		return # our own stylebox override re-notifying
+	_themed = key
+	if color_tween:
+		color_tween.kill()
+	_apply_state(false)
+
+
 func set_state(new_state: _DCKitNS.UI.State, focus := false) -> void:
 	if not focus and state == new_state:
 		return
@@ -95,9 +109,9 @@ func _on_mobile_changed(is_mobile: bool) -> void:
 
 func _apply_state(animate: bool = true) -> void:
 	var data: Dictionary = state_data[state]
-
 	btn_label.text = data["text"]
 	btn_icon.texture = data["icon"]
+	btn_icon.modulate = get_theme_color("text_strong", "DCKit")
 
 	if animate:
 		_transition_color(_get_state_color())

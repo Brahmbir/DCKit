@@ -94,4 +94,8 @@ enum Level {
 		emit_changed()
 
 @export_group("Advanced")
-@export var overrides := { } ## role name -> Color, applied last, e.g. { "surface": Color.BLACK }
+@export var overrides := { }:
+	## role name -> Color, applied last, e.g. { "surface": Color.BLACK }
+	set(v):
+		overrides = v
+		emit_changed()

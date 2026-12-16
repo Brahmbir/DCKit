@@ -16,11 +16,6 @@ var _hint := """[b][color=gray]Keyboard shortcuts:[/color][/b]
 		[b]Ctrl+Shift+Space[/b] — expand/collapse info panel[/color]"""
 
 
-func set_colour_map(data := { }):
-	_DCKitNS.not_implemented("set_colour_map")
-	return
-
-
 func connect_logger(logger: _DCKitNS.Core.Tracer) -> void:
 	var previous := _get_logger()
 	_detach()

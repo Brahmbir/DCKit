@@ -102,7 +102,7 @@ func set_analysis(result: DCAnalysisResult) -> void:
 
 
 func _rebuild_colors() -> void:
-	var c: Dictionary = color_dict[palette]
+	var c: Dictionary = color_dict.get(palette, color_dict[ColorScheme.NORD])
 	_colors.resize(Role.size())
 	_colors.fill(c.color_default)
 	_colors[Role.COMMAND] = c.color_command

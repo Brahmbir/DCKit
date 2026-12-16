@@ -15,6 +15,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if syntax_highlighter is _DCKitNS.UI.HighlighterBase:
+		(syntax_highlighter as _DCKitNS.UI.HighlighterBase).sync_theme(self)
 	for child in get_children(true):
 		if child is ScrollBar:
 			for style_name in [
@@ -25,14 +27,6 @@ func _ready() -> void:
 				"scroll_focus",
 			]:
 				child.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
-
-
-func _notification(what: int) -> void:
-	if (
-		what == NOTIFICATION_THEME_CHANGED and syntax_highlighter
-		and syntax_highlighter.has_method("sync_theme")
-	):
-		syntax_highlighter.sync_theme(self)
 
 
 func _exit_tree() -> void:
@@ -64,6 +58,14 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			if _history != null:
 				_show(_history.browse_newer(text))
+
+
+func _notification(what: int) -> void:
+	if (
+		what == NOTIFICATION_THEME_CHANGED and syntax_highlighter
+		and syntax_highlighter is _DCKitNS.UI.HighlighterBase
+	):
+		(syntax_highlighter as _DCKitNS.UI.HighlighterBase).sync_theme(self)
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:

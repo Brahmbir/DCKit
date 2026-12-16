@@ -4,18 +4,6 @@ extends "../ui_base_class/console_base.gd"
 const Palette := preload("../utills/console_palette.gd")
 const ThemeBinding := preload("../utills/theme_binding.gd")
 
-@export var LOGGER_COLOR_MAP := {
-	"OK": Color("4EC9B0"),
-	"FAIL": Color("F28B82"),
-	"WARN": Color("FFD166"),
-	"ERROR": Color("FF6B6B"),
-	"INFO": Color("89B4FA"),
-	"CMD": Color("89DCEB"),
-	"HELP": Color("858aa0"),
-	"SYS": Color("858aa0"),
-	"muted": Color("858aa0"),
-	"plain": Color("CDD6F4"),
-}
 @export var background: ColorRect
 
 var _config: DCConsoleConfig
@@ -90,7 +78,6 @@ func connect_executor(executor: _DCKitNS.Executor.Executor) -> void:
 func connect_tracer(tracer: _DCKitNS.Core.Tracer) -> void:
 	if _require(log_component, "log_component", "connect_tracer"):
 		log_component.connect_logger(tracer)
-		log_component.set_colour_map(LOGGER_COLOR_MAP)
 
 
 func connect_feedback_controller(controller: _DCKitNS.UI.InputFeedbackController) -> void:
@@ -118,7 +105,9 @@ func connect_feedback_controller(controller: _DCKitNS.UI.InputFeedbackController
 	_link(input_component.cmd_text_changed, controller.handle_text_changed)
 	_link(input_component.cmd_caret_location_changed, controller.handle_cursor_moved)
 
-	var highlighter := input_component.get_input_node().syntax_highlighter as HighlighterBase
+	var highlighter := input_component.get_input_node().syntax_highlighter as _DCKitNS \
+			.UI \
+			.HighlighterBase
 	if highlighter:
 		_link(controller.analysis_changed, highlighter.set_analysis)
 

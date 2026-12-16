@@ -13,6 +13,8 @@ const InfoComponentBase := preload("./ui_base_class/info_panel_base.gd")
 const ErrorComponentBase := preload("./ui_base_class/error_comp_base.gd")
 const InputComponentBase := preload("./ui_base_class/input_comp_base.gd")
 
+const HighlighterBase := preload("./ui_base_class/highlighter_base.gd")
+
 const ConsoleBase := preload("./ui_base_class/console_base.gd")
 
 const InputFeedbackController := preload("./controllers/input_feedback_controller.gd")
