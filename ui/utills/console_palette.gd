@@ -1,4 +1,23 @@
 extends RefCounted
+## Colour roles of the console, built from a DCConsoleConfig.
+##
+## Every role is readable with get_theme_color(role, "DCKit") and can be replaced by
+## DCConsoleConfig.overrides ({ role: Color }).
+##
+## Layers (only backdrop is translucent; each one above is opaque and lighter):
+##   backdrop, surface, field, overlay, border
+## Text:
+##   text_strong, text, text_dim, text_muted
+## Primary:
+##   primary, primary_hover, primary_active, primary_soft (accent text),
+##   primary_bg (active row), select (list hover/selected), selection (text selection)
+## Status:
+##   success, warning, danger, info, special (variables / aliases)
+## Button fills:
+##   success_fill, success_fill_hover, success_fill_active,
+##   danger_fill, danger_fill_hover, danger_fill_active
+## Widgets:
+##   caret, grabber, grabber_hot, track
 
 const Oklch := _DCKitNS.UI.Oklch
 const TYPE := &"DCKit"
@@ -39,6 +58,8 @@ static func build(t: DCConsoleConfig) -> Dictionary:
 		"success": t.success,
 		"warning": t.warning,
 		"danger": t.danger,
+		"danger_hover": Oklch.adjust(t.danger, 0.06),
+		"danger_active": Oklch.adjust(t.danger, -0.08),
 		"info": t.info,
 		"special": Oklch.to_color(_m(t, 0.75), 0.12, SPECIAL_HUE), # variables / aliases
 		# solid button fills derived from status

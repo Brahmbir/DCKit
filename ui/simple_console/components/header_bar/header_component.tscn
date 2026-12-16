@@ -45,5 +45,6 @@ layout_mode = 2
 
 [node name="Button" type="Button" parent="MarginContainer/HBoxContainer/HBoxContainerRight/HBoxContainer" unique_id=584766764]
 layout_mode = 2
+theme_type_variation = &"Close_Button"
 icon = ExtResource("1_28a3q")
 icon_alignment = 1

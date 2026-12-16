@@ -59,6 +59,16 @@ const COLORS := [
 	["Button", "icon_hover_pressed_color", "primary_active"],
 	["Button", "icon_focus_color", "text"],
 	["Header_Label", "font_color", "text_strong"],
+
+	["Close_Button", "font_color", "danger"],
+	["Close_Button", "font_hover_color", "danger_hover"],
+	["Close_Button", "font_pressed_color", "danger_active"],
+	["Close_Button", "font_hover_pressed_color", "danger_active"],
+	["Close_Button", "icon_normal_color", "danger"],
+	["Close_Button", "icon_hover_color", "danger_hover"],
+	["Close_Button", "icon_pressed_color", "danger_active"],
+	["Close_Button", "icon_hover_pressed_color", "danger_active"],
+	["Close_Button", "icon_focus_color", "danger_hover"],
 ]
 
 
