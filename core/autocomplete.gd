@@ -125,6 +125,8 @@ func get_completions() -> Dictionary:
 				items = _param_items(scope, loc)
 				if not in_text and _slot_spec(scope).is_empty():
 					items.append_array(_type_items(loc.prefix))
+				if not in_text:
+					items.append_array(_matching_variable_items(scope, loc))
 		ScopeKind.TYPE:
 			var hosted = _hosted_part_items(scope, loc)
 			if hosted != null:
@@ -284,7 +286,39 @@ func _variable_items(loc: Dictionary, cur: int) -> Array:
 	var out: Array = []
 	for key in _rank(names, rest):
 		var text: String = sigil + key + close
-		out.append(CompletionItem.new(text, CompletionItem.Kind.VARIABLE))
+		var item := CompletionItem.new(text, CompletionItem.Kind.VARIABLE, "", text)
+		item.hint = _var_store.type_label(key)
+		out.append(item)
+	return out
+
+
+# Plain text in an argument slot ("max") also offers variables with a similar name (same ranking as $).
+# Two stages: stored type fits the parameter, then live/deferred ones. Picking one inserts ${name}.
+func _matching_variable_items(scope, loc: Dictionary) -> Array:
+	var out: Array = []
+	#if loc.prefix.is_empty():
+	#	return out
+	var def = scope.get_active()
+	var idx: int = scope.param_index()
+	var type := -1
+	if def != null and idx >= 0 and idx < def.params.size():
+		var t = def.params[idx].hint.get("type")
+		if t is int:
+			type = t
+	# Nothing typed yet: only offer variables where the parameter has a type to match them against.
+	if loc.prefix.is_empty() and type <= TYPE_NIL:
+		return out
+	var stages: Array = [{ }, { }]
+	for key in _var_store.get_keys():
+		var stage: int = _var_store.type_stage(str(key), type)
+		if stage >= 0:
+			stages[stage][str(key)] = ""
+	for names in stages:
+		for key in _rank(names, loc.prefix):
+			var text := "${%s}" % key
+			var item := CompletionItem.new(text, CompletionItem.Kind.VARIABLE, "", text)
+			item.hint = _var_store.type_label(key)
+			out.append(item)
 	return out
 
 
@@ -768,6 +802,7 @@ class CompletionItem:
 	var kind: int
 	var detail: String = "" # tooltip text; not shown for now (draw-layer bug)
 	var insert: String # spliced in place of input[start:cursor]
+	var hint := "" # short dim-style note shown after the label (variables: inferred type)
 	var caret := -1 # offset inside `insert` for the caret afterwards; -1 = after it
 
 

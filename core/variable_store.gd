@@ -6,6 +6,8 @@
 # Accessed via preload; no class_name.
 extends RefCounted
 
+const _Convert = preload("./registries/type_engine/type_convert.gd")
+
 var _vars: Dictionary = { }
 
 
@@ -24,6 +26,29 @@ func has(key: String) -> bool:
 ## Copy of everything stored, unresolved.
 func get_all() -> Dictionary:
 	return _vars.duplicate()
+
+
+## Type name for the suggestion list, inferred from the stored value.
+## Empty when it can't be known: live (Callable), deferred or null values.
+func type_label(key: String) -> String:
+	var v = _vars.get(key)
+	if v == null or v is Callable or v is Deferred:
+		return ""
+	if v is Object:
+		return v.get_class() if is_instance_valid(v) else "Object"
+	return type_string(typeof(v))
+
+
+## Filter stage for a parameter of `type` (TYPE_*, -1 = untyped), used only for suggestions:
+## 0 = stored type fits (same family, see type_convert.gd), 1 = live/deferred/null (could return
+## anything), -1 = a known, different type.
+func type_stage(key: String, type: int) -> int:
+	var v = _vars.get(key)
+	if v == null or v is Callable or v is Deferred:
+		return 1
+	if type < 0 or type == TYPE_NIL or type == TYPE_STRING:
+		return 0
+	return 0 if typeof(v) in _Convert.accepted_types(type) else -1
 
 
 func get_keys() -> Array:

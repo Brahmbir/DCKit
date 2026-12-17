@@ -72,7 +72,7 @@ func populate() -> void:
 	_selected_index = 0
 
 	for item: _DCKitNS.Core.AutoComplete.CompletionItem in _items:
-		var idx := item_list.add_item(item.label, _icon_for(item.kind))
+		var idx := item_list.add_item(_row_text(item), _icon_for(item.kind))
 		item_list.set_item_tooltip(idx, _DCKitNS.Keywords.plain_text(item.detail))
 
 	if layout == Layout.PopUp:
@@ -194,6 +194,10 @@ func input_handler(event: InputEvent) -> bool:
 	return false
 
 
+func _row_text(item) -> String:
+	return item.label if item.hint.is_empty() else "%s <%s>" % [item.label, item.hint]
+
+
 func _icon_role(kind) -> String:
 	var Kind := _DCKitNS.Core.AutoComplete.CompletionItem.Kind
 	match kind:
@@ -276,7 +280,7 @@ func _fit_popup_width() -> void:
 	var font_size := item_list.get_theme_font_size("font_size")
 	var w := 0.0
 	for item in _items:
-		w = maxf(w, font.get_string_size(item.label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+		w = maxf(w, font.get_string_size(_row_text(item), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
 	var panel := item_list.get_theme_stylebox("panel")
 	w += item_list.fixed_icon_size.x + item_list.get_theme_constant("icon_margin")
 	w += panel.get_margin(SIDE_LEFT) + panel.get_margin(SIDE_RIGHT) if panel else 0.0

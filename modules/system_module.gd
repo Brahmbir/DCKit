@@ -201,7 +201,7 @@ func _tree_cmd() -> DCDefinition:
 			.new("path")
 			.describe(
 				"Optional node path. Relative to the current main scene by default. "
-				+ "Use '/' to access the SceneTree root, or '.' to reference the current main scene."
+				+ "Use '/root' to access the SceneTree root, or '.' to reference the current main scene."
 			),
 			DCDefinition
 			.Param
