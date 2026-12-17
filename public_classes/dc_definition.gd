@@ -16,7 +16,6 @@ enum LogMode {
 	HIDDEN_ALL,
 }
 
-const PlainCommand = preload("./helper_class/plain_command.gd")
 const Utils = preload("../utils/utils.gd")
 
 
@@ -58,33 +57,12 @@ var is_fixed_arity: bool:
 	set(_value):
 		Utils.error("DCDefinition.is_fixed_arity", "read-only property, assignment ignored")
 
-## One rule tree per param (see Spec.rules_of), filled only for a command built from a plain function.
-## Read from the function's signature when the command is built and never edited afterwards: it alone decides
-## what the framework refuses and what the analyzer flags. A manual handler has none.
-var rules: Array[Dictionary]:
-	get:
-		return _rules
-	set(_value):
-		Utils.error("DCDefinition.rules", "read-only property, assignment ignored")
-
 ## While not log ok result only.
 var log_mode := LogMode.NORMAL
 var _fixed_arity := false
-var _rules: Array[Dictionary] = []
 var _aliases: PackedStringArray = []
 var _deprecated := false
 var _deprecated_message := ""
-
-
-## Builds a definition from a named, typed function. Returns null (after an error) when it is refused: a
-## lambda, or a function taking an Object. See PlainCommand.refusal().
-static func from_function(p_name: String, fn: Callable, p_description: String = "") -> DCDefinition:
-	return PlainCommand.build(p_name, fn, p_description)
-
-
-## Why register()/from_function() would refuse `fn`; "" when it accepts it.
-static func refusal(fn: Callable) -> String:
-	return PlainCommand.refusal(fn)
 
 
 func _init(
@@ -160,10 +138,6 @@ class Param extends RefCounted:
 	## If true, this parameter consumes all remaining tokens.
 	var is_rest := false
 
-	## By default an argument command may return no value (DCResult.done). Set true via expect_value()
-	## to fail when it does. Params whose hint names a type, items or fields imply it.
-	var expects_value := false
-
 	## Inside Param.dictionary(): this field must be present.
 	var is_required := false
 
@@ -211,21 +185,6 @@ class Param extends RefCounted:
 	func rest() -> Param:
 		is_rest = true
 		return self
-
-
-	func expect_value() -> Param:
-		expects_value = true
-		return self
-
-
-	## True when an argument that returns no value must be rejected for this parameter.
-	func enforces_value() -> bool:
-		if expects_value:
-			return true
-		for k in ["type", "items", "fields"]:
-			if _hint.has(k):
-				return true
-		return false
 
 
 class ScalarParam extends Param:

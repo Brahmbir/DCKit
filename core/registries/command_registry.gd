@@ -6,16 +6,23 @@
 #   lock/unlock — toggles locked flag only
 extends "./registry_base.gd"
 
+const Contract := preload("./contract.gd")
+
+var _contracts: Dictionary = { } # registry key → Contract; only plain commands have one
+
 
 ## Validates the name, then stores the definition and its aliases. Returns false (and warns) on a null
 ## definition, an invalid name or a collision. A rejected alias is skipped with a warning; the command is
 ## still registered.
-func register(def: DCDefinition, owner: String = "") -> bool:
+func register(def: DCDefinition, owner: String = "", contract: Contract = null) -> bool:
 	if def == null:
 		_DCKitNS.error("CommandRegistry.register()", "definition is null")
 		return false
 
 	var where := "CommandRegistry.register('%s')" % def.name
+	if def.is_fixed_arity and contract == null:
+		_DCKitNS.error(where, "built from a plain function; register it with DCKit.register()")
+		return false
 	var why := _handler_refusal(def.handler)
 	if not why.is_empty():
 		_DCKitNS.error(where, why)
@@ -24,6 +31,8 @@ func register(def: DCDefinition, owner: String = "") -> bool:
 		return false
 
 	_insert(def, owner)
+	if contract != null:
+		_contracts[_key(def.name)] = contract
 	var requested := def.aliases.duplicate()
 	def.clear_aliases()
 	for a in requested:
@@ -59,7 +68,7 @@ func set_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 
 
 ## Merges `param` into the param at `index`: a non-empty name / description wins, the hint merges key by key,
-## and is_rest / expects_value can only be turned on. Missing slots are created as in set_param.
+## and is_rest can only be turned on. Missing slots are created as in set_param.
 func merge_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	var def := _slot_def("merge_param", command, index, param)
 	if def == null or not _ensure_slots(def, index + 1):
@@ -146,6 +155,18 @@ func get_params(command: String) -> Array:
 	for i in def.params.size():
 		out.append(_clone_param(def.params[i], i))
 	return out
+
+
+## What the framework enforces for argument `index` of a plain command: a detached copy of its rule tree
+## (type, items, fields, enum, min, max). {} for a manual command, an unknown command or an index past the end.
+func get_rules(command: String, index: int) -> Dictionary:
+	var c = contract_of(command)
+	return { } if c == null else c.rule_at(index).duplicate(true)
+
+
+## The frozen contract itself, for the executor and analyzer. null for a manual or unknown command.
+func contract_of(command: String):
+	return _contracts.get(_resolve(command))
 
 
 ## -1 for an unknown command.
@@ -250,7 +271,6 @@ func _merge_into(p: DCDefinition.Param, param: DCDefinition.Param) -> DCDefiniti
 	if not param.description.is_empty():
 		p.description = param.description
 	p.is_rest = p.is_rest or param.is_rest
-	p.expects_value = p.expects_value or param.expects_value
 	p.completions(param.hint)
 	return p
 
@@ -333,7 +353,6 @@ func _clone_param(param: DCDefinition.Param, index: int) -> DCDefinition.Param:
 	var p := DCDefinition.Param.new(param.name if not param.name.is_empty() else "arg%d" % index)
 	p.description = param.description
 	p.is_rest = param.is_rest
-	p.expects_value = param.expects_value
 	p.is_required = param.is_required
 	p.hint = DCDefinition.Param.copy_hint(param)
 	return p
@@ -358,6 +377,11 @@ func _describe(def) -> String:
 
 func _removed(def) -> void:
 	def.clear_aliases()
+
+
+func _remove(key: String) -> void:
+	_contracts.erase(key)
+	super(key)
 
 
 ## Why `handler` cannot be used as a command handler; "" when it can. The executor calls a handler with the

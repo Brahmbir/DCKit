@@ -89,12 +89,12 @@ func register(p_name: String, fn: Callable, description: String = "") -> bool:
 	if not fn.is_valid():
 		_DCKitNS.error("DCKit.register('%s')" % p_name, "invalid callable")
 		return false
-	var why := DCDefinition.refusal(fn)
+	var why := _DCKitNS.Registries.PlainCommand.refusal(fn)
 	if not why.is_empty():
 		log_error("register('%s') refused: %s" % [p_name, why])
 		return false
-	var def := DCDefinition.from_function(p_name, fn, description)
-	return def != null and register_def(def)
+	var built := _DCKitNS.Registries.PlainCommand.build(p_name, fn, description)
+	return _cmd_reg.register(built.def, "", built.contract)
 
 
 func register_def(def: DCDefinition) -> bool:
@@ -197,6 +197,10 @@ func remove_param(command: String, index: int) -> bool:
 
 func get_param(command: String, index: int) -> DCDefinition.Param:
 	return _cmd_reg.get_param(command, index)
+
+
+func get_rules(command: String, index: int) -> Dictionary:
+	return _cmd_reg.get_rules(command, index)
 
 
 func get_params(command: String) -> Array:

@@ -276,9 +276,10 @@ func _execute(
 	exec.call_stack.push(node.name, kind)
 	_publish()
 
+	var contract = _cmd_reg.contract_of(node.name)
 	var resolver := func(raw_arg, ctx: DCContext) -> DCResult:
 		var resolved: DCResult = await _resolve_node(raw_arg, exec, ctx)
-		return _enforce(resolved, definition, node.args.find(raw_arg))
+		return _enforce(resolved, contract, node.args.find(raw_arg))
 
 	var cmd_ctx := DCContext.new(
 		node.args,
@@ -331,8 +332,15 @@ func _execute(
 		_log_system(msg, cmd_ctx.breadcrumb)
 
 	# A handler takes the context or nothing (register() refuses anything else).
+	var arity_error: String = "" if contract == null else contract.arity_error(node.args.size())
 	var raw_result = (
-		await handler.call() if handler.get_argument_count() == 0 else await handler.call(cmd_ctx)
+		DCResult.fail(arity_error)
+		if not arity_error.is_empty()
+		else (
+			await handler.call()
+			if handler.get_argument_count() == 0
+			else await handler.call(cmd_ctx)
+		)
 	)
 
 	if profiled:
@@ -585,23 +593,19 @@ func _collection_literal(node: _DCKitNS.Analyzer.Parser.StringNode) -> Variant:
 	return s if truth == null else truth
 
 
-# The auto handler's own rules (enum, min, max, type) on a resolved argument.
-# A manual handler is not enforced: it guards its own arguments.
-func _enforce(r: DCResult, def: DCDefinition, index: int) -> DCResult:
-	if not r.success or index < 0 or not def.is_fixed_arity or def.rules.is_empty():
+# The command's contract (enum, min, max, type) on a resolved argument. null for a manual handler: it guards
+# its own arguments.
+func _enforce(r: DCResult, contract, index: int) -> DCResult:
+	if contract == null or not r.success or index < 0:
 		return r
-	if index >= def.params.size() and not def.params.back().is_rest:
+	var rules: Dictionary = contract.rule_at(index)
+	if rules.is_empty():
 		return r
-	var p = def.params[mini(index, def.params.size() - 1)]
-	var rules: Dictionary = def.rules[mini(index, def.rules.size() - 1)]
+	var label: String = contract.name_at(index)
 	if not r.has_value():
-		if p.expects_value or not rules.is_empty():
-			return DCResult.fail(
-				"argument %d (%s): the command returned no value." % [index, p.name]
-			)
-		return r
+		return DCResult.fail("argument %d (%s): the command returned no value." % [index, label])
 	var err := Spec.check(r.value, rules)
-	return r if err.is_empty() else DCResult.fail("argument %d (%s): %s" % [index, p.name, err])
+	return r if err.is_empty() else DCResult.fail("argument %d (%s): %s" % [index, label, err])
 
 
 # LOGGER STUBS

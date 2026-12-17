@@ -119,6 +119,10 @@ func get_param_count(command: String) -> int:
 	return -1
 
 
+func get_rules(command: String, index: int) -> Dictionary:
+	return { }
+
+
 func is_fixed_arity(command: String) -> bool:
 	return false
 #endregion

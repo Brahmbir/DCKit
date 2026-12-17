@@ -173,14 +173,11 @@ func _check_command(node: Nodes.CommandNode, out: Array) -> void:
 		out.append(_diag(msg, node.name_pos, span, Diagnostic.Severity.WARNING))
 	if def == null:
 		return
+	var contract = _cmd_reg.contract_of(node.name)
+	if contract == null:
+		return
 	for i in node.args.size():
-		var p = null
-		if i < def.params.size():
-			p = def.params[i]
-		elif not def.params.is_empty() and def.params.back().is_rest:
-			p = def.params.back()
-		if p != null:
-			_check_spec(node.args[i], _rules_at(def, i), out)
+		_check_spec(node.args[i], contract.rule_at(i), out)
 
 
 func _check_type(node: Nodes.TypeNode, out: Array) -> void:
@@ -233,14 +230,6 @@ func _check_type(node: Nodes.TypeNode, out: Array) -> void:
 		) \
 				.with_hint("Accepted part counts: %s." % ", ".join(accepted.map(str))),
 	)
-
-
-# What the auto handler will enforce for argument `i`; {} for a manual command, which has no rules.
-# A rest parameter owns every argument after it, so those map back onto its rules.
-func _rules_at(def: DCDefinition, i: int) -> Dictionary:
-	if not def.is_fixed_arity or def.rules.is_empty():
-		return { }
-	return def.rules[mini(i, def.rules.size() - 1)]
 
 
 # The spec rules on what is already known while typing: literals. Variables and nested commands are

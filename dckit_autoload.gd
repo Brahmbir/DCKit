@@ -246,6 +246,12 @@ func get_params(command: String) -> Array:
 	return [] if _guard() else _backend.get_params(command)
 
 
+## What the framework enforces for argument `index` of a command built from a plain function: a detached
+## copy of its rule tree (type, items, fields, enum, min, max). {} for any other command or an unknown one.
+func get_rules(command: String, index: int) -> Dictionary:
+	return { } if _guard() else _backend.get_rules(command, index)
+
+
 ## Number of params, or -1 for an unknown command (0 means a known command with no params).
 func get_param_count(command: String) -> int:
 	return -1 if _guard() else _backend.get_param_count(command)

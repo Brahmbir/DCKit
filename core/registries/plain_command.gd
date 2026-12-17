@@ -2,12 +2,12 @@
 ## Resolves args, coerces to the function's declared types, wraps the return in DCResult.ok.
 ## The declared types are read once, here, and frozen: Godot silently rejects a mistyped call (returning 0, ""
 ## or null), so what reaches the function is decided by this snapshot, not by the editable param hints.
-## The same snapshot becomes the command's rules (DCDefinition.rules) and, through Spec.hint_of(), each param's hint.
+## The same snapshot becomes the command's contract (owned by the CommandRegistry) and, through Spec.hint_of(), each param's hint.
 extends RefCounted
 
-const Spec := preload("./spec_base.gd")
-const Keywords := preload("./keywords.gd")
-const Utils = preload("../../utils/utils.gd")
+const Spec := preload("../../public_classes/helper_class/spec_base.gd")
+const Keywords := preload("../../public_classes/helper_class/keywords.gd")
+const Contract := preload("./contract.gd")
 
 
 ## Why `fn` can't be registered: "" when it can.
@@ -31,12 +31,9 @@ static func refusal(fn: Callable) -> String:
 	return ""
 
 
-## Returns null (after an error) when the function is refused, see refusal().
-static func build(p_name: String, fn: Callable, p_description: String) -> DCDefinition:
-	var why := refusal(fn)
-	if not why.is_empty():
-		Utils.error("DCDefinition.build('%s')" % p_name, "refused: %s" % why)
-		return null
+## The definition and its contract, as { "def": DCDefinition, "contract": Contract }. The caller has already
+## checked refusal(); the registry stores the pair.
+static func build(p_name: String, fn: Callable, p_description: String) -> Dictionary:
 	var info := _method_info(fn)
 	var returns_nothing := _returns_nothing(info)
 	var margs: Array = info.get("args", [])
@@ -69,36 +66,24 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 		key_sigs.append(Spec.key_of(meta, obj))
 		params.append(p)
 		rules.append(Spec.rules_of(sig))
-	var holder: Array = [null] # filled with the definition below; def.params is read live
+	var contract := Contract.new(names, rules, false, required) # frozen: the handler below and the registry both read this
 
 	var handler := func(ctx: DCContext) -> DCResult:
 		if not fn.is_valid():
 			return DCResult.fail("The owner of this command no longer exists.")
-		var def: DCDefinition = holder[0]
-		if def.params.size() != count:
-			return DCResult.fail(
-				"params of '%s' were modified (expected %d, found %d)."
-				% [def.name, count, def.params.size()]
-			)
-		var given := ctx.arg_count()
-		if given < required or given > count:
-			var expected := str(count) if required == count else "%d-%d" % [required, count]
-			return DCResult.fail("expected %s argument(s), got %d." % [expected, given])
 		var values: Array = []
-		for i in given:
+		for i in ctx.arg_count():
 			var r: DCResult = await ctx.arg(i)
 			if not r.success:
 				return r
-			var p: DCDefinition.Param = def.params[i]
-			var labels: Dictionary = def.rules[i].get("enum", { })
-			var c := _fit(_lookup(r.value, labels), types[i], sigs[i], key_sigs[i])
+			var c := _fit(
+				_lookup(r.value, contract.rule_at(i).get("enum", { })),
+				types[i],
+				sigs[i],
+				key_sigs[i],
+			)
 			if not c.success:
-				var hint := (
-					""
-					if labels.is_empty()
-					else " Try: %s." % ", ".join(PackedStringArray(labels.keys()))
-				)
-				return DCResult.fail("argument %d (%s): %s%s" % [i, p.name, c.message, hint])
+				return DCResult.fail("argument %d (%s): %s" % [i, contract.name_at(i), c.message])
 			values.append(c.value)
 
 		var ret = await fn.callv(values)
@@ -110,9 +95,7 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 
 	var def := DCDefinition.new(p_name, handler, p_description, params)
 	def._fixed_arity = true
-	def._rules = rules
-	holder[0] = def
-	return def
+	return { "def": def, "contract": contract }
 
 
 # Object argument, or a typed Array / Dictionary whose element is an object.
