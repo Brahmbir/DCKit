@@ -250,19 +250,19 @@ func unlock_command(p_name: String) -> bool:
 # `details` is optional short context (max 100 chars) shown as a tooltip on
 # the badge and written to the log file. Executor entries fill it with the
 # breadcrumb themselves; callers here normally leave it empty.
-func log_info(msg: String, details: String = "") -> void:
+func log_info(msg: Variant, details: String = "") -> void:
 	_tracer.info(msg, details)
 
 
-func log_warn(msg: String, details: String = "") -> void:
+func log_warn(msg: Variant, details: String = "") -> void:
 	_tracer.warn(msg, details)
 
 
-func log_error(msg: String, details: String = "") -> void:
+func log_error(msg: Variant, details: String = "") -> void:
 	_tracer.error(msg, details)
 
 
-func log_help(msg: String, details: String = "") -> void:
+func log_help(msg: Variant, details: String = "") -> void:
 	_tracer.help(msg, details)
 #endregion
 

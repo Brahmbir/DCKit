@@ -60,20 +60,20 @@ func log_result(result: DCResult, details: String = "") -> void:
 	_add("RESULT", "OK" if result.success else "FAIL", result.display_text(), details)
 
 
-func info(msg: String, details: String = "") -> void:
-	_add("LOG", "INFO", msg, details)
+func info(msg: Variant, details: String = "") -> void:
+	_add("LOG", "INFO", str(msg), details)
 
 
-func warn(msg: String, details: String = "") -> void:
-	_add("LOG", "WARN", msg, details)
+func warn(msg: Variant, details: String = "") -> void:
+	_add("LOG", "WARN", str(msg), details)
 
 
-func error(msg: String, details: String = "") -> void:
-	_add("LOG", "ERROR", msg, details)
+func error(msg: Variant, details: String = "") -> void:
+	_add("LOG", "ERROR", str(msg), details)
 
 
-func help(msg: String, details: String = "") -> void:
-	_add("LOG", "HELP", msg, details)
+func help(msg: Variant, details: String = "") -> void:
+	_add("LOG", "HELP", str(msg), details)
 
 
 func clear() -> void:

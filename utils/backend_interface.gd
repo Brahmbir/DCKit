@@ -25,19 +25,19 @@ func abort() -> void:
 
 
 #region Logger API
-func log_info(msg: String, details: String = "") -> void:
+func log_info(msg: Variant, details: String = "") -> void:
 	pass
 
 
-func log_warn(msg: String, details: String = "") -> void:
+func log_warn(msg: Variant, details: String = "") -> void:
 	pass
 
 
-func log_error(msg: String, details: String = "") -> void:
+func log_error(msg: Variant, details: String = "") -> void:
 	pass
 
 
-func log_help(msg: String, details: String = "") -> void:
+func log_help(msg: Variant, details: String = "") -> void:
 	pass
 #endregion
 
