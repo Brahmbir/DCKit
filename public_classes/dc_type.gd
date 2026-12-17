@@ -15,7 +15,6 @@
 class_name DCType
 extends RefCounted
 
-const Spec := preload("./helper_class/spec_base.gd")
 const Utils = preload("../utils/utils.gd")
 
 var name: String # Exact type name as registered   e.g. "Vector3"
@@ -271,11 +270,11 @@ class Part extends RefCounted:
 	var type_hint: String # Type label                           e.g. "<float>"
 	var description: String # BBCode — shown below the slot label
 	var spec: Variant:
-		# see Spec; assign any shorthand to replace it, completions() adds to it
+		# see DCHint; assign any shorthand to replace it, completions() adds to it
 		get:
 			return _spec
 		set(value):
-			_spec = Spec.normalize(value)
+			_spec = DCHint.normalize(value)
 	var _spec: Dictionary = { }
 	var accepted_types: Array # Array[int] TYPE_* constants — hint system only, never enforced
 	enum Kind {
@@ -307,7 +306,7 @@ class Part extends RefCounted:
 
 
 	func completions(source: Variant) -> Part:
-		_spec = Spec.merge(_spec, Spec.normalize(source))
+		_spec = DCHint.merge(_spec, DCHint.normalize(source))
 		return self
 
 

@@ -403,9 +403,34 @@ func _resolve_node(node, exec: _DCKitNS.Executor.Execution, root_ctx: DCContext)
 			return DCResult.say("") # keep "no value" when the result is rebuilt
 		return DCResult.ok(inner.value)
 
+	if node is _DCKitNS.Analyzer.Parser.GroupNode:
+		return await _resolve_group(node, exec, root_ctx)
+
 	if node is _DCKitNS.Analyzer.Parser.ErrorNode:
 		return DCResult.fail("Cannot evaluate an invalid expression.")
 	return DCResult._from_literal("")
+
+
+# ( a ; b && c ) as an argument: same link rules as the top-level chain ("A skipped command does not
+# change the status"). The value is the last command that ran; if that one failed, so does the group.
+func _resolve_group(node, exec: _DCKitNS.Executor.Execution, root_ctx: DCContext) -> DCResult:
+	var Link := _DCKitNS.Analyzer.Parser.Link
+	var last := DCResult.say("")
+	var last_ok := true
+	for cmd in node.commands:
+		if _abort_requested:
+			return DCResult.fail("Aborted.")
+		if (cmd.link == Link.AND and not last_ok) or (cmd.link == Link.OR and last_ok):
+			continue
+		var scoped := _DCKitNS.Executor.Execution.new("", exec.origin, root_ctx, exec.call_stack)
+		scoped.commands = [cmd]
+		last = await _execute(cmd, scoped, _DCKitNS.Executor.CallStack.FrameKind.ARGUMENT)
+		last_ok = last.success
+	if not last.success:
+		return last
+	if not last.has_value():
+		return DCResult.say("")
+	return DCResult.ok(last.value)
 
 
 # $name  ${name}   → missing = FAIL

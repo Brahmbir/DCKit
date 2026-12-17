@@ -550,6 +550,17 @@ func _command_scope(cmd: Nodes.CommandNode, c: int) -> Scope:
 	return s
 
 
+# Same rule as scope_at(): the first command whose terminator is not yet behind the cursor.
+func _group_scope(group: Nodes.GroupNode, c: int) -> Scope:
+	for cmd in group.commands:
+		var limit: int = cmd.semi_pos if cmd.semi_pos >= 0 else FAR
+		if c <= limit:
+			return _command_scope(cmd, c)
+	var s := Scope.new() # after a trailing ';': a fresh command
+	s.kind = Scope.Kind.COMMAND
+	return s
+
+
 func _type_scope(node: Nodes.TypeNode, c: int, host: Scope = null, host_path: Array = []) -> Scope:
 	var s := Scope.new()
 	s.kind = Scope.Kind.TYPE
@@ -618,6 +629,8 @@ func _dive(children: Array, c: int, owner: Scope, path: Array) -> Scope:
 func _enter(node, c: int, owner: Scope, path: Array) -> Scope:
 	if node is Nodes.CommandNode: # nested command
 		return _command_scope(node, c) if c > node.start_pos and _before_end(node, c) else null
+	if node is Nodes.GroupNode: # nested ( a ; b )
+		return _group_scope(node, c) if c > node.start_pos and _before_end(node, c) else null
 	if node is Nodes.TypeNode:
 		var after_paren: bool = c > node.type_pos + node.type_name.length()
 		return _type_scope(node, c, owner, path) if after_paren and _before_end(node, c) else null
@@ -650,9 +663,9 @@ func _is_finished(n) -> bool:
 	if n.open:
 		return false
 	return (
-		n is Nodes.CommandNode or n is Nodes.TypeNode or n is Nodes.ArrayNode \
-				or n is Nodes.DictNode
-		or n is Nodes.TemplateNode or (n is Nodes.VariableNode and n.braced)
+		n is Nodes.CommandNode or n is Nodes.GroupNode or n is Nodes.TypeNode \
+				or n is Nodes.ArrayNode
+		or n is Nodes.DictNode or n is Nodes.TemplateNode or (n is Nodes.VariableNode and n.braced)
 	)
 
 

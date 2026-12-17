@@ -1,4 +1,4 @@
-## SHIPPED IN RELEASE: dependency-free. Shapes specs (normalize / merge / hint parsing / reflection / lookup) and numeric parsing for PlainCommand.
+## SHIPPED IN RELEASE: dependency-free. Reads a function's signature into specs (reflection / lookup / rules) and numeric parsing for PlainCommand.
 ## Runtime rules (check) live in the private core/registries/spec.gd, which extends this.
 extends RefCounted
 ## A spec is a plain Dictionary describing one value. It comes in two flavours that never mix:
@@ -11,18 +11,14 @@ extends RefCounted
 ## Anywhere a hint is expected you may pass a shorthand instead:
 ##   Array / Callable -> { completions }     TYPE_* constant -> { type }     Dictionary -> the hint itself
 ##
-## Authors use Param (DCDefinition.Param); this class is its engine.
-
-## What an author may write in a hint.
-const HINT_KEYS := ["type", "items", "fields", "completions"]
+## Authors write hints with DCHint, which also normalizes and merges them; this class reads signatures.
 
 ## What only a signature can say. Never part of a hint; PlainCommand freezes them as the command's rules.
 const RULE_KEYS := ["enum", "min", "max"]
 
-## Limits that keep a hostile or generated spec from crashing or stalling the console. A cycle is also
-## caught by MAX_DEPTH: it nests without end. Whatever exceeds a limit is ignored and reported.
+## Keeps a hostile or generated spec from crashing or stalling the console: a cycle nests without end, so it
+## is caught here too. Whatever goes deeper is ignored. DCHint adds the limit on entries.
 const MAX_DEPTH := 16
-const MAX_ENTRIES := 10000 # per `fields` or `completions`
 
 const FLOAT_CONSTS := { "INF": INF, "NAN": NAN }
 
@@ -287,59 +283,6 @@ static func hint_of(spec: Dictionary, depth := 0) -> Dictionary:
 	return out
 
 
-## A deep, independent copy of a spec. Nested items / fields / enum are copied too.
-static func copy(spec: Dictionary) -> Dictionary:
-	return spec.duplicate(true)
-
-
-## A hint from whatever an author passed (see the shorthands above). Problems are reported with their path
-## and the offending part is left out. The result shares nothing with `raw`.
-static func normalize(raw: Variant) -> Dictionary:
-	return _normalize(raw, 0, "hint")
-
-
-static func _normalize(raw: Variant, depth: int, path: String) -> Dictionary:
-	if depth > MAX_DEPTH:
-		Utils.error(
-			"Spec.normalize()",
-			"...%s: nested deeper than %d levels (a cycle does this too); the rest is ignored."
-			% [path.right(40), MAX_DEPTH],
-		)
-		return { }
-	if raw == null:
-		return { }
-	if raw is Callable or raw is Array:
-		return { "completions": raw }
-	if raw is PackedStringArray:
-		return { "completions": Array(raw) }
-	if raw is int:
-		if raw < 0 or raw >= TYPE_MAX:
-			_report(path, "%s is not a TYPE_* constant." % _show(raw))
-			return { }
-		return hint_of(of(raw))
-	if raw is Object and raw.get("hint") is Dictionary:
-		return copy(raw.get("hint")) # never alias another Param's live hint
-	if raw is Dictionary:
-		return _clean(raw, depth, path)
-	Utils.error(
-		"Spec.normalize()",
-		"%s: expected a Dictionary, Array, Callable or TYPE_* constant, got %s."
-		% [path, type_string(typeof(raw))],
-	)
-	return { }
-
-
-## Keys of `over` win; `items` is merged one level down so { completions = [...] } keeps an inferred item type.
-static func merge(base: Dictionary, over: Dictionary) -> Dictionary:
-	var out := base.duplicate()
-	for k in over:
-		if k == "items" and out.has(k) and out[k] is Dictionary and over[k] is Dictionary:
-			out[k] = merge(out[k], over[k])
-		else:
-			out[k] = over[k]
-	return out
-
-
 ## The signature spec, from a property-info Dictionary ({ type, hint, hint_string, class_name, usage }), the shape
 ## get_method_list() / get_property_list() return. A typed enum parameter is resolved through `obj`'s script.
 static func from_property(info: Dictionary, obj: Object = null) -> Dictionary:
@@ -405,78 +348,3 @@ static func int_string_fits(s: String) -> bool:
 	if digits.length() != 19:
 		return digits.length() < 19
 	return digits <= ("9223372036854775808" if neg else "9223372036854775807")
-
-
-static func _clean(d: Dictionary, depth := 0, path := "hint") -> Dictionary:
-	var out := { }
-	for k in d:
-		var key := str(k)
-		var v = d[k]
-		match key:
-			"type":
-				if v is int and v >= 0 and v < TYPE_MAX:
-					out[key] = v
-				else:
-					_report(path, "'type' must be a valid TYPE_* constant, got %s." % _show(v))
-			"items":
-				out[key] = _normalize(v, depth + 1, path + ".items")
-			"fields":
-				if not v is Dictionary:
-					_report(path, "'fields' must be a Dictionary of key: spec.")
-				elif v.size() > MAX_ENTRIES:
-					_report(
-						path,
-						"'fields' has %d entries, the limit is %d." % [v.size(), MAX_ENTRIES],
-					)
-				else:
-					var fields := { }
-					for fk in v:
-						fields[str(fk)] = _normalize(v[fk], depth + 1, "%s.fields[%s]" % [path, fk])
-					out[key] = fields
-			"completions":
-				if v is Callable:
-					out[key] = v
-				elif v is Array or v is Dictionary or v is PackedStringArray:
-					if v.size() > MAX_ENTRIES:
-						_report(
-							path,
-							"'completions' has %d entries, the limit is %d."
-							% [v.size(), MAX_ENTRIES],
-						)
-					else:
-						out[key] = Array(v) if v is PackedStringArray else v
-				else:
-					_report(path, "'completions' must be an Array, a Dictionary or a Callable.")
-			"enum":
-				_report(
-					path,
-					"'enum' is not part of a hint. A closed set is a GDScript enum in the function's signature; "
-					+ "to offer names while typing use 'completions'.",
-				)
-			"min", "max":
-				_report(
-					path,
-					"'%s' is not part of a hint. Check the range inside the handler." % key,
-				)
-			"choices":
-				_report(path, "key 'choices' was removed: offer the names with 'completions'.")
-			"suggest":
-				_report(path, "key 'suggest' was renamed 'completions'.")
-			"unique", "validate":
-				_report(path, "key '%s' was removed: check it in the handler." % key)
-			_:
-				_report(
-					path,
-					"unknown key '%s' (expected one of: %s)." % [key, ", ".join(HINT_KEYS)],
-				)
-	return out
-
-
-static func _report(path: String, problem: String) -> void:
-	Utils.error("Spec._clean()", "%s: %s" % [path, problem])
-
-
-static func _show(v: Variant) -> String:
-	if v is String:
-		return "String \"%s\"" % v
-	return "%s %s" % [type_string(typeof(v)), var_to_str(v)]

@@ -47,7 +47,7 @@ class CommandNode extends AstNode:
 	var name: String
 	var name_pos: int
 	var args: Array = []
-	var semi_pos := -1 # top-level only: offset of the ';', '&&' or '||' that ended this command
+	var semi_pos := -1 # offset of the ';', '&&' or '||' that ended this command (top level or inside a group)
 
 
 	func _init(p_name: String, p_start: int) -> void:
@@ -59,6 +59,16 @@ class CommandNode extends AstNode:
 
 	func children() -> Array:
 		return args
+
+
+## `( a ; b && c )`: several commands in brackets. Each has its own `link`; the value is the last
+## command that ran. A plain `( a b )` stays a CommandNode.
+class GroupNode extends AstNode:
+	var commands: Array = [] # CommandNode
+
+
+	func children() -> Array:
+		return commands
 
 
 ## A literal text value; `quoted` is true when it was written in quotes.

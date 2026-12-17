@@ -20,7 +20,6 @@ const Utils = preload("../utils/utils.gd")
 
 
 ## One parameter slot on a command. Purely descriptive — validation is the handler's job, and can use to use to build validation.
-const Spec := preload("./helper_class/spec_base.gd")
 
 ## Exact case as registered — key in registry.
 var name: String
@@ -129,13 +128,13 @@ class Param extends RefCounted:
 	## Leave empty when the param is self-explanatory from the command description (BBCode).
 	var description: String
 	## What this parameter is and what to offer while the user types: `type`, `items`, `fields`, `completions`
-	## (see Spec). Assign a DCHint or any shorthand (Array, Callable, TYPE_*, Dictionary) and it is normalized.
+	## (see DCHint). Assign a DCHint or any shorthand (Array, Callable, TYPE_*, Dictionary) and it is normalized.
 	## What you read is live: edit it in place if you like, readers re-check it (see read_hint).
 	var hint: Variant:
 		get:
 			return _hint
 		set(value):
-			_hint = Spec.normalize(DCHint.unwrap(value))
+			_hint = DCHint.normalize(value)
 	var _hint: Dictionary = { }
 	## If true, this parameter consumes all remaining tokens.
 	var is_rest := false
@@ -143,7 +142,7 @@ class Param extends RefCounted:
 
 	func _init(p_name: String, p_hint: Variant = null) -> void:
 		name = p_name
-		_hint = Spec.normalize(DCHint.unwrap(p_hint))
+		_hint = DCHint.normalize(p_hint)
 
 
 	func describe(text: String) -> Param:
@@ -155,7 +154,7 @@ class Param extends RefCounted:
 	## TYPE_* -> type, DCHint / Dictionary -> a hint. The names of a closed set (a GDScript enum in a plain
 	## function's signature) are offered automatically.
 	func completions(source: Variant) -> Param:
-		var merged := Spec.merge(_hint, Spec.normalize(DCHint.unwrap(source)))
+		var merged := DCHint.merge(_hint, DCHint.normalize(source))
 		_hint.clear()
 		_hint.merge(merged)
 		return self
@@ -169,4 +168,4 @@ class Param extends RefCounted:
 	## The hint for readers: re-checked, so an in-place edit that broke its shape is reported and left out
 	## instead of trusted.
 	func read_hint() -> Dictionary:
-		return Spec.normalize(_hint)
+		return DCHint.normalize(_hint)

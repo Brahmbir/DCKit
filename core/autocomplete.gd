@@ -351,7 +351,7 @@ func _hosted_part_items(scope, loc: Dictionary):
 	if host.has("items") and (rt == TYPE_ARRAY or Spec.PACKED_ITEMS.has(rt)):
 		var item: Dictionary = host["items"]
 		if host.has("completions") and not item.has("completions"):
-			item = Spec.merge(item, { "completions": host["completions"] }) # a suggestion on an array is per item
+			item = DCHint.merge(item, { "completions": host["completions"] }) # a suggestion on an array is per item
 		var first := 1 if def.name == "TypedArray" else 0 # TypedArray(type, elements...)
 		if scope.part_index < first:
 			return null # the type name: the part's own suggestions apply
@@ -560,7 +560,7 @@ func _collection_items(scope, loc: Dictionary, cur: int) -> Array:
 		ScopeKind.ARRAY_ITEM:
 			var item: Dictionary = spec.get("items", { })
 			if spec.has("completions") and not item.has("completions"):
-				item = Spec.merge(item, { "completions": spec["completions"] }) # a suggestion on an array is per item
+				item = DCHint.merge(item, { "completions": spec["completions"] }) # a suggestion on an array is per item
 			var exclude: Array = []
 			return _value_items(item, loc, "item", scope.index, "i:%s" % [scope.path], exclude)
 		ScopeKind.DICT_VALUE:

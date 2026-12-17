@@ -15,6 +15,7 @@ const NullNode := Nodes.NullNode
 const Link := Nodes.Link
 const FloatConstNode := Nodes.FloatConstNode
 const CommandNode := Nodes.CommandNode
+const GroupNode := Nodes.GroupNode
 const StringNode := Nodes.StringNode
 const TemplateNode := Nodes.TemplateNode
 const VariableNode := Nodes.VariableNode
@@ -223,13 +224,64 @@ func _parse_nested() -> AstNode:
 		return _skip_too_deep()
 	var open := _next()
 	_push(TT.RPAREN, false)
-	var cmd := _parse_command(open)
-	cmd.start_pos = open.start
+	var group := _parse_group(open)
 	var close := _close_or_report(open.start, 1, "'('", TT.RPAREN, ")")
 	_pop(TT.RPAREN)
-	cmd.open = close == null
-	cmd.end_pos = close.end if close != null else _peek().start # open: where the closer would go
-	return cmd
+	group.start_pos = open.start
+	group.open = close == null
+	group.end_pos = close.end if close != null else _peek().start # open: where the closer would go
+	return group
+
+
+# Commands inside '( )', joined by ';', '&&', '||' like at the top level. One command and no
+# separator stays a plain CommandNode; anything else becomes a GroupNode.
+func _parse_group(open: Token) -> AstNode:
+	var cmds: Array = []
+	var link := Link.ALWAYS
+	var dangling: Token = null
+	var fresh := true
+	var sep_seen := false
+	while true:
+		var t := _peek()
+		if t.type == TT.END or (_is_stop(t.type) and not _is_sep(t.type)):
+			break
+		match t.type:
+			TT.COMMENT:
+				_next()
+			TT.SEMI:
+				_report_dangling(dangling)
+				dangling = null
+				link = Link.ALWAYS
+				fresh = true
+				sep_seen = true
+				_next()
+			TT.AND, TT.OR:
+				if fresh:
+					_error("Expected a command before '%s'." % _text(t), t.start, t.end - t.start) \
+							.with_hint("Write: first_command %s second_command" % _text(t))
+				else:
+					dangling = t
+				link = Link.AND if t.type == TT.AND else Link.OR
+				fresh = true
+				sep_seen = true
+				_next()
+			_:
+				var cmd := _parse_command(open if cmds.is_empty() else null)
+				cmd.link = link
+				link = Link.ALWAYS
+				dangling = null
+				fresh = false
+				if _is_sep(_peek().type):
+					cmd.semi_pos = _peek().start
+				cmds.append(cmd)
+	_report_dangling(dangling)
+	if cmds.is_empty():
+		return _parse_command(open) # reports "Expected a command name after '('"
+	if not sep_seen and cmds.size() == 1:
+		return cmds[0]
+	var group := GroupNode.new()
+	group.commands = cmds
+	return group
 
 
 func _parse_type() -> AstNode:
