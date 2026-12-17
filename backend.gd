@@ -85,23 +85,23 @@ func abort() -> void:
 
 
 #region method to manage cmd definition
-func register(p_name: String, fn: Callable, description: String = "") -> bool:
+func register_method(p_name: String, fn: Callable, description: String = "") -> bool:
 	if not fn.is_valid():
-		_DCKitNS.error("DCKit.register('%s')" % p_name, "invalid callable")
+		_DCKitNS.error("DCKit.register_method('%s')" % p_name, "invalid callable")
 		return false
 	var why := _DCKitNS.Registries.PlainCommand.refusal(fn)
 	if not why.is_empty():
-		log_error("register('%s') refused: %s" % [p_name, why])
+		log_error("register_method('%s') refused: %s" % [p_name, why])
 		return false
 	var built := _DCKitNS.Registries.PlainCommand.build(p_name, fn, description)
 	return _cmd_reg.register(built.def, "", built.contract)
 
 
-func register_def(def: DCDefinition) -> bool:
-	if not def:
-		_DCKitNS.error("DCKit.register_def()", "definition is null")
+func register_definition(definition: DCDefinition) -> bool:
+	if not definition:
+		_DCKitNS.error("DCKit.register_definition()", "definition is null")
 		return false
-	return _cmd_reg.register(def)
+	return _cmd_reg.register(definition)
 
 
 func unregister(p_name: String) -> bool:

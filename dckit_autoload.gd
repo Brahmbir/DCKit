@@ -127,14 +127,14 @@ func log_help(msg: Variant, details: String = "") -> void:
 
 
 #region method to manage cmd definition
-func register(p_name: String, fn: Callable, description: String = "") -> bool:
-	return false if _guard() else _backend.register(p_name, fn, description)
+func register_method(p_name: String, fn: Callable, description: String = "") -> bool:
+	return false if _guard() else _backend.register_method(p_name, fn, description)
 
 
-func register_def(def: DCDefinition) -> bool:
+func register_definition(def: DCDefinition) -> bool:
 	if _guard():
 		return false
-	return _backend.register_def(def)
+	return _backend.register_definition(def)
 
 
 func unregister(p_name: String) -> bool:

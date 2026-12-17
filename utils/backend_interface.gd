@@ -43,11 +43,11 @@ func log_help(msg: Variant, details: String = "") -> void:
 
 
 #region method to manage cmd definition
-func register(p_name: String, fn: Callable, description: String = "") -> bool:
+func register_method(p_name: String, fn: Callable, description: String = "") -> bool:
 	return false
 
 
-func register_def(def: DCDefinition) -> bool:
+func register_definition(definition: DCDefinition) -> bool:
 	return false
 
 
