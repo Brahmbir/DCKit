@@ -59,7 +59,8 @@ var is_fixed_arity: bool:
 		Utils.error("DCDefinition.is_fixed_arity", "read-only property, assignment ignored")
 
 ## One rule tree per param (see Spec.rules_of), filled only for a command built from a plain function.
-## This is the auto handler's own copy: it alone decides what the framework refuses. A manual handler has none.
+## Read from the function's signature when the command is built and never edited afterwards: it alone decides
+## what the framework refuses and what the analyzer flags. A manual handler has none.
 var rules: Array[Dictionary]:
 	get:
 		return _rules
@@ -147,41 +148,34 @@ class Param extends RefCounted:
 	## Optional BBCode description shown in the info panel below the param name.
 	## Leave empty when the param is self-explanatory from the command description (BBCode).
 	var description: String
-	## What this parameter is and what to offer for it — see Spec. Assign any shorthand
-	## (Array, Callable, TYPE_*, Dictionary) to replace it; completions() adds to it.
-	var spec: Variant:
+	## What this parameter is and what to offer while the user types: `type`, `items`, `fields`, `completions`
+	## (see Spec). It only helps: it never refuses a value. Assign any shorthand (Array, Callable, TYPE_*,
+	## Dictionary) to replace it; completions() adds to it. Treat what you read as read-only.
+	var hint: Variant:
 		get:
-			return _spec
+			return _hint
 		set(value):
-			_spec = Spec.normalize(value)
-	var _spec: Dictionary = { }
+			_hint = Spec.normalize(value)
+	var _hint: Dictionary = { }
 	## If true, this parameter consumes all remaining tokens.
 	var is_rest := false
 
 	## By default an argument command may return no value (DCResult.done). Set true via expect_value()
-	## to fail when it does. Params with a constraining spec (type, enum, min...) imply it.
+	## to fail when it does. Params whose hint names a type, items or fields imply it.
 	var expects_value := false
-
-
-	func _init(p_name: String, p_spec: Variant = null) -> void:
-		name = p_name
-		_spec = Spec.normalize(p_spec)
 
 	## Inside Param.dictionary(): this field must be present.
 	var is_required := false
 
-	## name → value. Input matching a key resolves to its value before type coercion.
-	var enum_values: Dictionary:
-		get:
-			return _spec.get("enum", { })
-		set(value):
-			_spec["enum"] = value
+
+	func _init(p_name: String, p_hint: Variant = null) -> void:
+		name = p_name
+		_hint = Spec.normalize(p_hint)
 
 
-	## A deep copy of `param`'s spec ({} for null), safe to edit or reuse in another Param.
-	## Param.spec itself is the live dictionary: treat it as read-only.
-	static func spec_of(param: Param) -> Dictionary:
-		return { } if param == null else Spec.copy(param.spec)
+	## A deep copy of `param`'s hint ({} for null), safe to edit or reuse in another Param.
+	static func copy_hint(param: Param) -> Dictionary:
+		return { } if param == null else Spec.copy(param.hint)
 
 
 	static func scalar(name := "") -> ScalarParam:
@@ -196,24 +190,16 @@ class Param extends RefCounted:
 		return DictionaryParam.new(fields, name)
 
 
-	## An enum: a GDScript enum or { name: value } Dictionary, an Array of names, or "A,B:5,C".
-	## WARNING: enum values are fixed when the param is registered or merged. They do not refresh, so
-	## re-merge the param if the names change (e.g. per level). The user must type a listed name or value:
-	## other values, such as a literal Vector3, are rejected by Spec.check.
-	func enum_of(source: Variant) -> Param:
-		enum_values = Spec.enum_of(source)
-		return self
-
-
 	func describe(text: String) -> Param:
 		description = text
 		return self
 
 
-	## Adds to the spec. Array / Callable (must not await) → suggestions, TYPE_* → type, Dictionary → a full spec.
+	## Adds to the hint. Array / Callable (must not await) -> suggestions, TYPE_* -> type, Dictionary -> a full hint.
 	## Suggestions as a Dictionary go under the key: { "completions": { label: insert_variant | { insert_variant, quotes } } }.
+	## The names of a closed set (a GDScript enum in a plain function's signature) are offered automatically.
 	func completions(source: Variant) -> Param:
-		_spec = Spec.merge(_spec, Spec.normalize(source))
+		_hint = Spec.merge(_hint, Spec.normalize(source))
 		return self
 
 
@@ -236,27 +222,28 @@ class Param extends RefCounted:
 	func enforces_value() -> bool:
 		if expects_value:
 			return true
-		for k in ["type", "items", "fields", "enum", "min", "max"]:
-			if _spec.has(k):
+		for k in ["type", "items", "fields"]:
+			if _hint.has(k):
 				return true
 		return false
 
 
 class ScalarParam extends Param:
+	## Gives the value a type and, through a property hint, what to offer for it:
+	## PROPERTY_HINT_ENUM and PROPERTY_HINT_ENUM_SUGGESTION offer their names. A range (PROPERTY_HINT_RANGE)
+	## is not part of a hint: check it inside the handler.
 	func typed(
 		type: int,
 		hint: PropertyHint = PROPERTY_HINT_NONE,
 		hint_string: String = "",
 	) -> ScalarParam:
-		_spec = Spec.merge(_spec, Spec.of(type, hint, hint_string))
-		return self
-
-
-	func limit(low: Variant = null, high: Variant = null) -> ScalarParam:
-		if low != null:
-			_spec["min"] = low
-		if high != null:
-			_spec["max"] = high
+		if hint == PROPERTY_HINT_RANGE:
+			Utils.error(
+				"DCDefinition.ScalarParam.typed()",
+				"a range is not part of a hint and is ignored. Check it inside the handler.",
+			)
+			hint = PROPERTY_HINT_NONE
+		_hint = Spec.merge(_hint, Spec.hint_of(Spec.of(type, hint, hint_string)))
 		return self
 
 
@@ -264,23 +251,7 @@ class ArrayParam extends Param:
 	func _init(item: Variant = null, p_name := "") -> void:
 		super(p_name)
 		if item != null:
-			_spec["items"] = Spec.normalize(item)
-
-
-	func limit(min_items: Variant = null, max_items: Variant = null) -> ArrayParam:
-		if min_items != null:
-			_spec["min"] = min_items
-		if max_items != null:
-			_spec["max"] = max_items
-		return self
-
-
-	func enum_of(_source: Variant) -> ArrayParam:
-		Utils.error(
-			"DCDefinition.ArrayParam.enum_of()",
-			"An array's enum belongs to its item: Param.array(Param.scalar().enum_of(...)).",
-		)
-		return self
+			_hint["items"] = Spec.normalize(item)
 
 
 class DictionaryParam extends Param:
@@ -294,29 +265,13 @@ class DictionaryParam extends Param:
 		var name := key.trim_suffix("!").trim_suffix("?")
 		if key.ends_with("!") or (schema is Param and schema.is_required):
 			name += "!"
-		var fields: Dictionary = _spec.get("fields", { })
+		var fields: Dictionary = _hint.get("fields", { })
 		for s in ["", "!", "?"]:
 			fields.erase(name.trim_suffix("!") + s)
 		fields[name] = Spec.normalize(schema)
-		_spec["fields"] = fields
+		_hint["fields"] = fields
 		return self
 
 
 	func open(value: Variant = null) -> DictionaryParam:
 		return field("*", value)
-
-
-	func limit(min_keys: Variant = null, max_keys: Variant = null) -> DictionaryParam:
-		if min_keys != null:
-			_spec["min"] = min_keys
-		if max_keys != null:
-			_spec["max"] = max_keys
-		return self
-
-
-	func enum_of(_source: Variant) -> DictionaryParam:
-		Utils.error(
-			"DCDefinition.DictionaryParam.enum_of()",
-			"A dictionary's enum belongs to a field: Param.dictionary({ key = Param.scalar().enum_of(...) }).",
-		)
-		return self

@@ -174,7 +174,7 @@ class Scope:
 		return _active_ref.get_ref()
 
 
-	## The spec of the parameter / part the cursor is in ({} for the name or an extra argument).
+	## The hint of the parameter (or the spec of the type part) the cursor is in ({} for the name or an extra argument).
 	func slot_spec() -> Dictionary:
 		var o: Scope = owner if owner != null else self
 		var def = o.get_active()
@@ -182,7 +182,7 @@ class Scope:
 			return { }
 		if o.kind == Kind.COMMAND:
 			var i := o.param_index()
-			return def.params[i].spec if i >= 0 and i < def.params.size() else { }
+			return def.params[i].hint if i >= 0 and i < def.params.size() else { }
 		for sig in def.signatures:
 			if o.part_index < sig.parts.size() and not sig.parts[o.part_index].spec.is_empty():
 				return sig.parts[o.part_index].spec

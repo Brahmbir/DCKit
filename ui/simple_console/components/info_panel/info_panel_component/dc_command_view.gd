@@ -174,20 +174,18 @@ func _style() -> void:
 				p.description,
 			]
 		if r.spec:
-			var t := _rules(p.spec)
+			var t := _notes(p.spec)
 			if active and _focus != null:
 				t += _focus_detail()
 			r.spec.text = t.strip_edges()
 		r.panel.add_theme_stylebox_override("panel", _bar(active))
 
 
-# Rules and choices of a spec, without the type (the heading already shows it).
-func _rules(s: Sig.SpecInfo) -> String:
+# Suggestions and fields of a spec, without the type (the heading already shows it).
+func _notes(s: Sig.SpecInfo) -> String:
 	var bits := PackedStringArray()
-	if s.rules != "":
-		bits.append(_esc(s.rules))
-	if not s.choices.is_empty():
-		bits.append(_esc(" | ".join(s.choices)))
+	if not s.suggestions.is_empty():
+		bits.append(_esc(" | ".join(s.suggestions)))
 	for f in s.fields:
 		bits.append("%s%s: %s" % [_esc(f.name), "*" if f.required else "", _esc(f.spec.type)])
 	return "  ·  ".join(bits)

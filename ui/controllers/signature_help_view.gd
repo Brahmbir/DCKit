@@ -6,6 +6,8 @@ signal definition_changed(info: _DCKitNS.UI.Signature.SignatureInfo) # null = no
 signal active_changed(index: int)
 signal focus_changed(info: _DCKitNS.UI.Signature.SpecInfo, label: String) # info null = not inside a collection
 
+const SUGGESTIONS_SHOWN := 12 # names listed in the info panel; the popup offers them all
+
 var current_info: _DCKitNS.UI.Signature.SignatureInfo = null
 var current_index: int = -1
 
@@ -68,8 +70,8 @@ func _build_info(def, kind: DCAnalysisResult.Scope.Kind) -> _DCKitNS.UI.Signatur
 				pi.index = i
 				pi.name = p.name
 				pi.description = p.description
-				pi.has_suggestions = p.spec.has("completions") or p.spec.has("enum")
-				pi.spec = _spec_info(p.spec)
+				pi.has_suggestions = p.hint.has("completions")
+				pi.spec = _spec_info(p.hint)
 				pi.is_rest = p.is_rest
 				c.params.append(pi)
 			return c
@@ -127,12 +129,7 @@ func _spec_info(spec: Dictionary, depth := 0) -> _DCKitNS.UI.Signature.SpecInfo:
 		s.type = "Dictionary"
 	elif spec.has("items"):
 		s.type = "Array"
-	if spec.has("enum"):
-		s.choices = PackedStringArray(spec["enum"].keys().map(str))
-	var rules := PackedStringArray()
-	if spec.has("min") or spec.has("max"):
-		rules.append("%s..%s" % [spec.get("min", ""), spec.get("max", "")])
-	s.rules = " · ".join(rules)
+	s.suggestions = _static_names(spec.get("completions"))
 	if depth < _DCKitSetting.get_signature_help_depth():
 		if spec.has("items"):
 			s.item = _spec_info(spec["items"], depth + 1)
@@ -143,6 +140,20 @@ func _spec_info(spec: Dictionary, depth := 0) -> _DCKitNS.UI.Signature.SpecInfo:
 			f.spec = _spec_info(spec["fields"][k], depth + 1)
 			s.fields.append(f)
 	return s
+
+
+# The first names of a static completions list (an Array of values or a { label: insert } Dictionary).
+# A Callable offers nothing to show without being called, so it shows nothing.
+func _static_names(source: Variant) -> PackedStringArray:
+	var names: Array = []
+	if source is Dictionary:
+		names = source.keys()
+	elif source is Array:
+		names = source
+	var out := PackedStringArray()
+	for n in names.slice(0, SUGGESTIONS_SHOWN):
+		out.append(str(n))
+	return out
 
 
 func _clear() -> void:

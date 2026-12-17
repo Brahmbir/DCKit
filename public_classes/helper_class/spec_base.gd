@@ -1,34 +1,33 @@
 ## SHIPPED IN RELEASE: dependency-free. Shapes specs (normalize / merge / hint parsing / reflection / lookup) and numeric parsing for PlainCommand.
 ## Runtime rules (check) live in the private core/registries/spec.gd, which extends this.
 extends RefCounted
-## A spec is a plain Dictionary describing one value. Every key is optional:
-##   what it is      type  items  fields  enum
-##   what to offer   completions
-##   what to enforce min  max
-## Anywhere a spec is expected you may pass a shorthand instead:
-##   Array / Callable → { completions }     TYPE_* constant → { type }     Dictionary → the spec itself
-##
-## Helpers build specs from Godot's own property hints (the `hint` / `hint_string` pair used by
-## @export_*, get_property_list() and get_method_list()):
-##   Spec.of(TYPE_INT, PROPERTY_HINT_RANGE, "0,10")
+## A spec is a plain Dictionary describing one value. It comes in two flavours that never mix:
+##   hint   what the value is and what to offer while typing: type  items  fields  completions
+##          Held by Param (and DCType.Part). Advisory, it never refuses anything.
+##   rules  what the auto handler (PlainCommand) enforces: type  items  fields  enum  min  max
+##          Read from the function's own signature once, when the command is built (see rules_of).
+## Authors write hints only. A hint never carries `enum`, `min` or `max`: a closed set is a GDScript enum in
+## the function's signature, a bound is checked inside the handler.
+## Anywhere a hint is expected you may pass a shorthand instead:
+##   Array / Callable -> { completions }     TYPE_* constant -> { type }     Dictionary -> the hint itself
 ##
 ## Authors use Param (DCDefinition.Param); this class is its engine.
 
-const KEYS := ["type", "items", "fields", "enum", "completions", "min", "max"]
+## What an author may write in a hint.
+const HINT_KEYS := ["type", "items", "fields", "completions"]
 
-## Keys that decide whether a value is accepted. Only the auto handler (PlainCommand) enforces them,
-## from its own frozen copy (see rules_of); the spec itself only describes the value to the editor.
+## What only a signature can say. Never part of a hint; PlainCommand freezes them as the command's rules.
 const RULE_KEYS := ["enum", "min", "max"]
 
 ## Limits that keep a hostile or generated spec from crashing or stalling the console. A cycle is also
 ## caught by MAX_DEPTH: it nests without end. Whatever exceeds a limit is ignored and reported.
 const MAX_DEPTH := 16
-const MAX_ENTRIES := 10000 # per `fields`, `enum` or `completions`
-const MAX_LABEL_LENGTH := 256 # an `enum` label
+const MAX_ENTRIES := 10000 # per `fields` or `completions`
 
 const FLOAT_CONSTS := { "INF": INF, "NAN": NAN }
 
 ## What each packed array holds. A packed type implies this as its `items` spec (see of()).
+## The byte and int32 bounds are limits of the type itself, not of an author: they become rules.
 const PACKED_ITEMS := {
 	TYPE_PACKED_BYTE_ARRAY: { "type": TYPE_INT, "min": 0, "max": 255 },
 	TYPE_PACKED_INT32_ARRAY: { "type": TYPE_INT, "min": -2147483648, "max": 2147483647 },
@@ -45,10 +44,10 @@ const PACKED_ITEMS := {
 const Utils = preload("../../utils/utils.gd")
 
 
-## A value of `type` refined by a property hint:
-##   PROPERTY_HINT_ENUM "A,B:5,C"           → enum               PROPERTY_HINT_ENUM_SUGGESTION "a,b" → completions
-##   PROPERTY_HINT_RANGE "0,100,1"          → min / max          PROPERTY_HINT_ARRAY_TYPE            → items
-##   PROPERTY_HINT_DICTIONARY_TYPE "K;V"    → fields["*"]
+## The signature spec of a value of `type` refined by a property hint (rule keys included):
+##   PROPERTY_HINT_ENUM "A,B:5,C"           -> enum              PROPERTY_HINT_ENUM_SUGGESTION "a,b" -> completions
+##   PROPERTY_HINT_ARRAY_TYPE               -> items             PROPERTY_HINT_DICTIONARY_TYPE "K;V"  -> fields["*"]
+## Use hint_of() for the advisory half and rules_of() for the enforced half.
 ## `obj` lets an enum written as a class path (what Array[Mode] reports) be resolved to its values.
 static func of(
 	type: int,
@@ -68,8 +67,6 @@ static func of(
 				out["enum"] = c
 		PROPERTY_HINT_ENUM_SUGGESTION:
 			out["completions"] = parse_enum(hint_string, true).keys()
-		PROPERTY_HINT_RANGE:
-			_range(out, type, hint_string)
 		PROPERTY_HINT_ARRAY_TYPE:
 			var item := element(hint_string, obj)
 			if not item.is_empty():
@@ -114,19 +111,6 @@ static func as_array(v: Variant) -> Variant:
 	if PACKED_ITEMS.has(typeof(v)):
 		return Array(v)
 	return null
-
-
-static func enum_of(source: Variant) -> Dictionary:
-	if source is Dictionary:
-		return source
-	if source is Array or source is PackedStringArray:
-		var names := { }
-		for n in source:
-			names[str(n)] = str(n)
-		return names
-	if source is String:
-		return parse_enum(source)
-	return { }
 
 
 ## "A,B:5,C" → { A: 0, B: 5, C: 6 }. With `as_strings` every value is its own name (string enums).
@@ -257,8 +241,8 @@ static func at(spec: Dictionary, path: Array) -> Dictionary:
 	return spec
 
 
-## The rules half of a spec: RULE_KEYS plus `type`, `items` and `fields` kept as the frame the rules hang on
-## (completions are dropped). Independent of `spec`: later edits to either do not reach the other.
+## The rules half of a signature spec: RULE_KEYS plus `type`, `items` and `fields` kept as the frame the rules
+## hang on (completions are dropped). An independent copy.
 static func rules_of(spec: Dictionary, depth := 0) -> Dictionary:
 	var out := { }
 	if depth > MAX_DEPTH:
@@ -279,13 +263,39 @@ static func rules_of(spec: Dictionary, depth := 0) -> Dictionary:
 	return out
 
 
+## The hint half of a signature spec: `type`, `items` and `fields` kept as the frame, an `enum` offered as
+## `completions` (its names) unless the spec has completions of its own. `enum`, `min` and `max` are dropped.
+## An independent copy.
+static func hint_of(spec: Dictionary, depth := 0) -> Dictionary:
+	var out := { }
+	if depth > MAX_DEPTH:
+		return out
+	if spec.has("type"):
+		out["type"] = spec["type"]
+	if spec.has("completions"):
+		out["completions"] = spec["completions"]
+	elif spec.get("enum") is Dictionary and not spec["enum"].is_empty():
+		out["completions"] = spec["enum"].keys()
+	if spec.get("items") is Dictionary:
+		out["items"] = hint_of(spec["items"], depth + 1)
+	if spec.get("fields") is Dictionary:
+		var fields := { }
+		for key in spec["fields"]:
+			if spec["fields"][key] is Dictionary:
+				fields[key] = hint_of(spec["fields"][key], depth + 1)
+		out["fields"] = fields
+	return out
+
+
 ## A deep, independent copy of a spec. Nested items / fields / enum are copied too.
 static func copy(spec: Dictionary) -> Dictionary:
 	return spec.duplicate(true)
 
 
+## A hint from whatever an author passed (see the shorthands above). Problems are reported with their path
+## and the offending part is left out. The result shares nothing with `raw`.
 static func normalize(raw: Variant) -> Dictionary:
-	return _normalize(raw, 0, "spec")
+	return _normalize(raw, 0, "hint")
 
 
 static func _normalize(raw: Variant, depth: int, path: String) -> Dictionary:
@@ -303,9 +313,12 @@ static func _normalize(raw: Variant, depth: int, path: String) -> Dictionary:
 	if raw is PackedStringArray:
 		return { "completions": Array(raw) }
 	if raw is int:
-		return of(raw)
-	if raw is Object and raw.get("spec") is Dictionary:
-		return copy(raw.get("spec")) # never alias another Param's live spec
+		if raw < 0 or raw >= TYPE_MAX:
+			_report(path, "%s is not a TYPE_* constant." % _show(raw))
+			return { }
+		return hint_of(of(raw))
+	if raw is Object and raw.get("hint") is Dictionary:
+		return copy(raw.get("hint")) # never alias another Param's live hint
 	if raw is Dictionary:
 		return _clean(raw, depth, path)
 	Utils.error(
@@ -316,7 +329,7 @@ static func _normalize(raw: Variant, depth: int, path: String) -> Dictionary:
 	return { }
 
 
-## Keys of `over` win; `items` is merged one level down so { min = 1 } keeps an inferred item type.
+## Keys of `over` win; `items` is merged one level down so { completions = [...] } keeps an inferred item type.
 static func merge(base: Dictionary, over: Dictionary) -> Dictionary:
 	var out := base.duplicate()
 	for k in over:
@@ -324,11 +337,10 @@ static func merge(base: Dictionary, over: Dictionary) -> Dictionary:
 			out[k] = merge(out[k], over[k])
 		else:
 			out[k] = over[k]
-	_check_bounds(out, "spec")
 	return out
 
 
-## The same, from a property-info Dictionary ({ type, hint, hint_string, class_name, usage }), the shape
+## The signature spec, from a property-info Dictionary ({ type, hint, hint_string, class_name, usage }), the shape
 ## get_method_list() / get_property_list() return. A typed enum parameter is resolved through `obj`'s script.
 static func from_property(info: Dictionary, obj: Object = null) -> Dictionary:
 	var out := of(info.get("type", TYPE_NIL), info.get("hint", 0), info.get("hint_string", ""), obj)
@@ -395,20 +407,7 @@ static func int_string_fits(s: String) -> bool:
 	return digits <= ("9223372036854775808" if neg else "9223372036854775807")
 
 
-static func _range(out: Dictionary, type: int, hint_string: String) -> void:
-	var p := hint_string.split(",")
-	if p.size() < 2 or not (p[0].is_valid_float() and p[1].is_valid_float()):
-		return
-	if not (is_finite(p[0].to_float()) and is_finite(p[1].to_float())):
-		return
-	var whole := type == TYPE_INT
-	if not hint_string.contains("or_less"):
-		out["min"] = int(p[0].to_float()) if whole else p[0].to_float()
-	if not hint_string.contains("or_greater"):
-		out["max"] = int(p[1].to_float()) if whole else p[1].to_float()
-
-
-static func _clean(d: Dictionary, depth := 0, path := "spec") -> Dictionary:
+static func _clean(d: Dictionary, depth := 0, path := "hint") -> Dictionary:
 	var out := { }
 	for k in d:
 		var key := str(k)
@@ -434,10 +433,6 @@ static func _clean(d: Dictionary, depth := 0, path := "spec") -> Dictionary:
 					for fk in v:
 						fields[str(fk)] = _normalize(v[fk], depth + 1, "%s.fields[%s]" % [path, fk])
 					out[key] = fields
-			"enum":
-				var names = _enum_of(v, path)
-				if names != null:
-					out[key] = names
 			"completions":
 				if v is Callable:
 					out[key] = v
@@ -452,68 +447,29 @@ static func _clean(d: Dictionary, depth := 0, path := "spec") -> Dictionary:
 						out[key] = Array(v) if v is PackedStringArray else v
 				else:
 					_report(path, "'completions' must be an Array, a Dictionary or a Callable.")
+			"enum":
+				_report(
+					path,
+					"'enum' is not part of a hint. A closed set is a GDScript enum in the function's signature; "
+					+ "to offer names while typing use 'completions'.",
+				)
 			"min", "max":
-				if v is int or (v is float and is_finite(v)):
-					out[key] = v
-				elif v is float:
-					_report(path, "'%s' must be a finite number, got %s." % [key, _show(v)])
-				else:
-					_report(path, "'%s' must be a number, got %s." % [key, _show(v)])
+				_report(
+					path,
+					"'%s' is not part of a hint. Check the range inside the handler." % key,
+				)
 			"choices":
-				_report(path, "key 'choices' was renamed 'enum'.")
+				_report(path, "key 'choices' was removed: offer the names with 'completions'.")
 			"suggest":
 				_report(path, "key 'suggest' was renamed 'completions'.")
 			"unique", "validate":
 				_report(path, "key '%s' was removed: check it in the handler." % key)
 			_:
-				_report(path, "unknown key '%s' (expected one of: %s)." % [key, ", ".join(KEYS)])
-	_check_bounds(out, path)
+				_report(
+					path,
+					"unknown key '%s' (expected one of: %s)." % [key, ", ".join(HINT_KEYS)],
+				)
 	return out
-
-
-# { label: value } for an enum given as a Dictionary, an Array of names or a PackedStringArray; null when
-# the whole `enum` is unusable. A bad entry is dropped and reported, the rest still counts.
-static func _enum_of(v: Variant, path: String) -> Variant:
-	if not (v is Dictionary or v is Array or v is PackedStringArray):
-		_report(path, "'enum' must be an enum, a { name: value } Dictionary or an Array of names.")
-		return null
-	if v.size() > MAX_ENTRIES:
-		_report(path, "'enum' has %d entries, the limit is %d." % [v.size(), MAX_ENTRIES])
-		return null
-	var out := { }
-	var seen := { }
-	for entry in v:
-		var label := str(entry)
-		var value = v[entry] if v is Dictionary else label
-		var problem := ""
-		if label.is_empty():
-			problem = "has an empty label"
-		elif label.length() > MAX_LABEL_LENGTH:
-			problem = "has a label longer than %d characters" % MAX_LABEL_LENGTH
-		elif seen.has(label.to_lower()):
-			problem = "repeats the label '%s' (labels match ignoring case)" % label
-		elif value is Object or value is Callable or value is Signal:
-			problem = "maps '%s' to a %s, which cannot be written as text" % [
-				label,
-				type_string(typeof(value)),
-			]
-		if problem.is_empty():
-			seen[label.to_lower()] = true
-			out[label] = value
-		else:
-			_report(path, "'enum' %s; that entry is ignored." % problem)
-	return out
-
-
-# min above max: nothing could pass. Both are kept, so the command fails loudly instead of quietly
-# losing the rule.
-static func _check_bounds(spec: Dictionary, path: String) -> void:
-	if spec.has("min") and spec.has("max") and spec["min"] > spec["max"]:
-		_report(
-			path,
-			"'min' (%s) is greater than 'max' (%s): no value could pass."
-			% [spec["min"], spec["max"]],
-		)
 
 
 static func _report(path: String, problem: String) -> void:

@@ -1,7 +1,8 @@
 ## Adapts a plain function into a (ctx) -> DCResult handler.
 ## Resolves args, coerces to the function's declared types, wraps the return in DCResult.ok.
 ## The declared types are read once, here, and frozen: Godot silently rejects a mistyped call (returning 0, ""
-## or null), so what reaches the function is decided by this snapshot, not by the editable live spec.
+## or null), so what reaches the function is decided by this snapshot, not by the editable param hints.
+## The same snapshot becomes the command's rules (DCDefinition.rules) and, through Spec.hint_of(), each param's hint.
 extends RefCounted
 
 const Spec := preload("./spec_base.gd")
@@ -49,10 +50,10 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 
 	var names: Array[String] = []
 	var types: Array[int] = []
-	var sigs: Array[Dictionary] = [] # frozen specs: items / fields / enum_map
+	var sigs: Array[Dictionary] = [] # frozen signature specs: type / items / fields / enum / bounds
 	var key_sigs: Array[Dictionary] = []
 	var params: Array[DCDefinition.Param] = []
-	var rules: Array[Dictionary] = [] # this handler's own copy of enum / min / max
+	var rules: Array[Dictionary] = [] # what this handler enforces, read from the signature
 	var obj := fn.get_object()
 	for i in count:
 		var meta: Dictionary = margs[i] if i < margs.size() else { }
@@ -60,14 +61,14 @@ static func build(p_name: String, fn: Callable, p_description: String) -> DCDefi
 		types.append(meta.get("type", TYPE_NIL))
 		var p := DCDefinition.Param.new(names[i])
 		var sig := Spec.from_property(meta, obj)
-		sigs.append(sig)
-		p.spec = Spec.copy(sig)
-		key_sigs.append(Spec.key_of(meta, obj))
 		var found := _detect_enum(obj, meta)
 		if not found.is_empty():
-			p.enum_of(found)
+			sig["enum"] = found
+		sigs.append(sig)
+		p.hint = Spec.hint_of(sig) # an enum's names are offered as completions
+		key_sigs.append(Spec.key_of(meta, obj))
 		params.append(p)
-		rules.append(Spec.rules_of(p.spec))
+		rules.append(Spec.rules_of(sig))
 	var holder: Array = [null] # filled with the definition below; def.params is read live
 
 	var handler := func(ctx: DCContext) -> DCResult:

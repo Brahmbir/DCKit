@@ -47,25 +47,24 @@ func unregister(name: String) -> bool:
 	return true
 
 
-## Replaces the param at `index` with a copy of `param`: name, description, spec and flags all come from it
-## (an empty name becomes argN). On a free command a missing slot, and any gap before it, is created first.
+## Replaces the param at `index` with a copy of `param`: name, description, hint and flags all come from it
+## (an empty name becomes argN). A plain command keeps its rules: they come from its signature.
+## On a free command a missing slot, and any gap before it, is created first.
 func set_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	var def := _slot_def("set_param", command, index, param)
 	if def == null or not _ensure_slots(def, index + 1):
 		return false
 	def.params[index] = _clone_param(param, index)
-	_sync_rules(def, index)
 	return true
 
 
-## Merges `param` into the param at `index`: a non-empty name / description wins, the spec merges key by key,
+## Merges `param` into the param at `index`: a non-empty name / description wins, the hint merges key by key,
 ## and is_rest / expects_value can only be turned on. Missing slots are created as in set_param.
 func merge_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	var def := _slot_def("merge_param", command, index, param)
 	if def == null or not _ensure_slots(def, index + 1):
 		return false
 	_merge_into(def.params[index], param)
-	_sync_rules(def, index)
 	return true
 
 
@@ -77,7 +76,6 @@ func set_param_list(command: String, params: Array) -> bool:
 	for i in params.size():
 		if params[i] != null:
 			def.params[i] = _clone_param(params[i], i)
-			_sync_rules(def, i)
 	return true
 
 
@@ -89,7 +87,6 @@ func merge_param_list(command: String, params: Array) -> bool:
 	for i in params.size():
 		if params[i] != null:
 			_merge_into(def.params[i], params[i])
-			_sync_rules(def, i)
 	return true
 
 
@@ -247,13 +244,6 @@ func get_handler(name: String) -> Callable:
 	return def.handler if def else Callable()
 
 
-# A plain command's rules are its own copy of what the param spec says; an edit through the registry
-# renews that copy. Manual commands have no rules to renew.
-func _sync_rules(def: DCDefinition, index: int) -> void:
-	if def.is_fixed_arity and index < def._rules.size():
-		def._rules[index] = DCDefinition.Spec.rules_of(def.params[index].spec)
-
-
 func _merge_into(p: DCDefinition.Param, param: DCDefinition.Param) -> DCDefinition.Param:
 	if not param.name.is_empty():
 		p.name = param.name
@@ -261,7 +251,7 @@ func _merge_into(p: DCDefinition.Param, param: DCDefinition.Param) -> DCDefiniti
 		p.description = param.description
 	p.is_rest = p.is_rest or param.is_rest
 	p.expects_value = p.expects_value or param.expects_value
-	p.completions(param.spec)
+	p.completions(param.hint)
 	return p
 
 
@@ -345,7 +335,7 @@ func _clone_param(param: DCDefinition.Param, index: int) -> DCDefinition.Param:
 	p.is_rest = param.is_rest
 	p.expects_value = param.expects_value
 	p.is_required = param.is_required
-	p.spec = DCDefinition.Param.spec_of(param)
+	p.hint = DCDefinition.Param.copy_hint(param)
 	return p
 
 

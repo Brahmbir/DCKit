@@ -296,7 +296,7 @@ func _param_items(scope, loc: Dictionary) -> Array:
 	if idx < 0 or idx >= def.params.size():
 		return []
 	return _spec_items(
-		def.params[idx].spec,
+		def.params[idx].hint,
 		loc,
 		"arg",
 		scope.arg_index,
@@ -368,7 +368,8 @@ func _part_items(scope, loc: Dictionary) -> Array:
 var _warned := { }
 
 
-# What a spec offers for one value: its `completions`, else what its type implies (bool, constructor types).
+# What a hint offers for one value: its `completions`, else what its type implies (bool, constructor types).
+# The names of a closed set arrive here as completions (see Spec.hint_of).
 func _spec_items(
 	spec: Dictionary,
 	loc: Dictionary,
@@ -379,8 +380,6 @@ func _spec_items(
 ) -> Array:
 	if spec.has("completions"):
 		return _suggested(spec["completions"], loc, kind, position, slot, exclude)
-	if spec.has("enum"):
-		return _suggested(spec["enum"].keys(), loc, kind, position, slot, exclude, spec["enum"]) # an enum offers its names
 	return _typed_items(spec.get("type"), loc)
 
 

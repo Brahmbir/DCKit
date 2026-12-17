@@ -3,16 +3,15 @@ extends RefCounted
 
 class SpecInfo:
 	var type := ""
-	var rules := "" # "0..10"
 	var desc := ""
-	var choices: PackedStringArray = []
+	var suggestions: PackedStringArray = [] # the first few static completions, for display only
 	var used: PackedStringArray = [] # dictionary keys already written (key slots only)
 	var item: SpecInfo = null
 	var fields: Array[FieldInfo] = []
 
 
 	func has_content() -> bool:
-		return type != "" or rules != "" or not choices.is_empty() or not fields.is_empty()
+		return type != "" or not suggestions.is_empty() or not fields.is_empty()
 
 
 class FieldInfo:
