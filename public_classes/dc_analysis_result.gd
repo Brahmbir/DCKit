@@ -182,7 +182,7 @@ class Scope:
 			return { }
 		if o.kind == Kind.COMMAND:
 			var i := o.param_index()
-			return def.params[i].hint if i >= 0 and i < def.params.size() else { }
+			return def.params[i].read_hint() if i >= 0 and i < def.params.size() else { }
 		for sig in def.signatures:
 			if o.part_index < sig.parts.size() and not sig.parts[o.part_index].spec.is_empty():
 				return sig.parts[o.part_index].spec

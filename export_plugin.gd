@@ -9,6 +9,7 @@ const INCLUDE_FILES := [
 	"dc_module.gd",
 	"dc_result.gd",
 	"dc_definition.gd",
+	"dc_hint.gd",
 	"dc_type.gd",
 	"spec_base.gd",
 	"keywords.gd",

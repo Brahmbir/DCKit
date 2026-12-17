@@ -83,15 +83,7 @@ func set_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	return false
 
 
-func merge_param(command: String, index: int, param: DCDefinition.Param) -> bool:
-	return false
-
-
 func set_param_list(command: String, params: Array) -> bool:
-	return false
-
-
-func merge_param_list(command: String, params: Array) -> bool:
 	return false
 
 

@@ -330,7 +330,7 @@ func _param_items(scope, loc: Dictionary) -> Array:
 	if idx < 0 or idx >= def.params.size():
 		return []
 	return _spec_items(
-		def.params[idx].hint,
+		def.params[idx].read_hint(),
 		loc,
 		"arg",
 		scope.arg_index,

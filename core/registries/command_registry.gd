@@ -56,24 +56,14 @@ func unregister(name: String) -> bool:
 	return true
 
 
-## Replaces the param at `index` with a copy of `param`: name, description, hint and flags all come from it
-## (an empty name becomes argN). A plain command keeps its rules: they come from its signature.
-## On a free command a missing slot, and any gap before it, is created first.
+## Puts `param` at `index` (an empty name becomes argN); the object is stored as is, not copied. A plain
+## command keeps its rules: they come from its signature, never from its params. A missing slot, and any
+## gap before it, is created first.
 func set_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	var def := _slot_def("set_param", command, index, param)
 	if def == null or not _ensure_slots(def, index + 1):
 		return false
-	def.params[index] = _clone_param(param, index)
-	return true
-
-
-## Merges `param` into the param at `index`: a non-empty name / description wins, the hint merges key by key,
-## and is_rest can only be turned on. Missing slots are created as in set_param.
-func merge_param(command: String, index: int, param: DCDefinition.Param) -> bool:
-	var def := _slot_def("merge_param", command, index, param)
-	if def == null or not _ensure_slots(def, index + 1):
-		return false
-	_merge_into(def.params[index], param)
+	def.params[index] = _named(param, index)
 	return true
 
 
@@ -84,18 +74,7 @@ func set_param_list(command: String, params: Array) -> bool:
 		return false
 	for i in params.size():
 		if params[i] != null:
-			def.params[i] = _clone_param(params[i], i)
-	return true
-
-
-## merge_param for a positional list. null skips a slot; nothing is applied if the list can't be applied whole.
-func merge_param_list(command: String, params: Array) -> bool:
-	var def := _list_def("merge_param_list", command, params)
-	if def == null:
-		return false
-	for i in params.size():
-		if params[i] != null:
-			_merge_into(def.params[i], params[i])
+			def.params[i] = _named(params[i], i)
 	return true
 
 
@@ -108,7 +87,7 @@ func add_param(command: String, param: DCDefinition.Param) -> bool:
 	return insert_param(command, def.params.size(), param)
 
 
-## Inserts a new param at `index`; the later ones move up. Free commands only.
+## Inserts a new param at `index`; the later ones move up.
 func insert_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	var def := get_definition(command)
 	if def == null or param == null or index < 0 or index > def.params.size():
@@ -119,11 +98,11 @@ func insert_param(command: String, index: int, param: DCDefinition.Param) -> boo
 		return false
 	if not _can_reshape(def, "insert a param") or not _within_cap(def, def.params.size() + 1):
 		return false
-	def.params.insert(index, _clone_param(param, index))
+	def.params.insert(index, _named(param, index))
 	return true
 
 
-## Removes the param at `index`; the later ones move down. Free commands only.
+## Removes the param at `index`; the later ones move down.
 func remove_param(command: String, index: int) -> bool:
 	var def := get_definition(command)
 	if def == null or index < 0 or index >= def.params.size():
@@ -138,13 +117,12 @@ func remove_param(command: String, index: int) -> bool:
 	return true
 
 
-## Read-only access: these return detached copies, never the live params, so a caller can't change a command
-## through them (use set_param / merge_param for that).
+## The live param: edit it in place and the command's help changes with it. null for an unknown command or index.
 func get_param(command: String, index: int) -> DCDefinition.Param:
 	var def := get_definition(command)
 	if def == null or index < 0 or index >= def.params.size():
 		return null
-	return _clone_param(def.params[index], index)
+	return def.params[index]
 
 
 func get_params(command: String) -> Array:
@@ -153,7 +131,7 @@ func get_params(command: String) -> Array:
 	if def == null:
 		return out
 	for i in def.params.size():
-		out.append(_clone_param(def.params[i], i))
+		out.append(def.params[i])
 	return out
 
 
@@ -265,16 +243,6 @@ func get_handler(name: String) -> Callable:
 	return def.handler if def else Callable()
 
 
-func _merge_into(p: DCDefinition.Param, param: DCDefinition.Param) -> DCDefinition.Param:
-	if not param.name.is_empty():
-		p.name = param.name
-	if not param.description.is_empty():
-		p.description = param.description
-	p.is_rest = p.is_rest or param.is_rest
-	p.completions(param.hint)
-	return p
-
-
 # The definition for a single-slot edit; warns and returns null on a bad command, index or param.
 func _slot_def(
 	caller: String,
@@ -312,8 +280,8 @@ func _list_def(caller: String, command: String, params: Array) -> DCDefinition:
 	return def if _ensure_slots(def, needed) else null
 
 
-# Slots 0..count-1 exist afterwards. Creating slots is a structural edit, so it is refused on locked and
-# fixed-arity commands and capped by the max_param_slots setting. Existing slots are always fine.
+# Slots 0..count-1 exist afterwards. Creating slots is a structural edit, so it is refused on locked
+# commands and capped by the max_param_slots setting. Existing slots are always fine.
 func _ensure_slots(def: DCDefinition, count: int) -> bool:
 	if count <= def.params.size():
 		return true
@@ -325,12 +293,6 @@ func _ensure_slots(def: DCDefinition, count: int) -> bool:
 
 
 func _can_reshape(def: DCDefinition, what: String) -> bool:
-	if def.is_fixed_arity:
-		_DCKitNS.warn(
-			"CommandRegistry('%s')" % def.name,
-			"cannot %s: built from a plain function (fixed at %d args)" % [what, def.params.size()],
-		)
-		return false
 	if def.locked:
 		_DCKitNS.warn("CommandRegistry('%s')" % def.name, "cannot %s: the command is locked" % what)
 		return false
@@ -348,14 +310,10 @@ func _within_cap(def: DCDefinition, count: int) -> bool:
 	return true
 
 
-# A fresh Param holding a copy of `param`'s data, so the caller's object is never shared with the definition.
-func _clone_param(param: DCDefinition.Param, index: int) -> DCDefinition.Param:
-	var p := DCDefinition.Param.new(param.name if not param.name.is_empty() else "arg%d" % index)
-	p.description = param.description
-	p.is_rest = param.is_rest
-	p.is_required = param.is_required
-	p.hint = DCDefinition.Param.copy_hint(param)
-	return p
+func _named(param: DCDefinition.Param, index: int) -> DCDefinition.Param:
+	if param.name.is_empty():
+		param.name = "arg%d" % index
+	return param
 
 
 # Names follow the lexer's word rules, so the parser never chokes: dot-separated segments, each

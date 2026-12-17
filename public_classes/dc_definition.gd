@@ -120,6 +120,8 @@ func as_utility() -> DCDefinition:
 	return self
 
 
+## Describes one command parameter for people: the info panel, signature help and suggestions read it, and
+## nothing at runtime does. Plain data, safe to edit at any time; what a command accepts is enforced elsewhere.
 class Param extends RefCounted:
 	## Display label shown in the info panel param list.
 	var name: String
@@ -127,41 +129,21 @@ class Param extends RefCounted:
 	## Leave empty when the param is self-explanatory from the command description (BBCode).
 	var description: String
 	## What this parameter is and what to offer while the user types: `type`, `items`, `fields`, `completions`
-	## (see Spec). It only helps: it never refuses a value. Assign any shorthand (Array, Callable, TYPE_*,
-	## Dictionary) to replace it; completions() adds to it. Treat what you read as read-only.
+	## (see Spec). Assign a DCHint or any shorthand (Array, Callable, TYPE_*, Dictionary) and it is normalized.
+	## What you read is live: edit it in place if you like, readers re-check it (see read_hint).
 	var hint: Variant:
 		get:
 			return _hint
 		set(value):
-			_hint = Spec.normalize(value)
+			_hint = Spec.normalize(DCHint.unwrap(value))
 	var _hint: Dictionary = { }
 	## If true, this parameter consumes all remaining tokens.
 	var is_rest := false
 
-	## Inside Param.dictionary(): this field must be present.
-	var is_required := false
-
 
 	func _init(p_name: String, p_hint: Variant = null) -> void:
 		name = p_name
-		_hint = Spec.normalize(p_hint)
-
-
-	## A deep copy of `param`'s hint ({} for null), safe to edit or reuse in another Param.
-	static func copy_hint(param: Param) -> Dictionary:
-		return { } if param == null else Spec.copy(param.hint)
-
-
-	static func scalar(name := "") -> ScalarParam:
-		return ScalarParam.new(name)
-
-
-	static func array(item: Variant = null, name := "") -> ArrayParam:
-		return ArrayParam.new(item, name)
-
-
-	static func dictionary(fields: Dictionary = { }, name := "") -> DictionaryParam:
-		return DictionaryParam.new(fields, name)
+		_hint = Spec.normalize(DCHint.unwrap(p_hint))
 
 
 	func describe(text: String) -> Param:
@@ -169,16 +151,13 @@ class Param extends RefCounted:
 		return self
 
 
-	## Adds to the hint. Array / Callable (must not await) -> suggestions, TYPE_* -> type, Dictionary -> a full hint.
-	## Suggestions as a Dictionary go under the key: { "completions": { label: insert_variant | { insert_variant, quotes } } }.
-	## The names of a closed set (a GDScript enum in a plain function's signature) are offered automatically.
+	## Adds to the hint, keeping what it already says. Array / Callable (must not await) -> suggestions,
+	## TYPE_* -> type, DCHint / Dictionary -> a hint. The names of a closed set (a GDScript enum in a plain
+	## function's signature) are offered automatically.
 	func completions(source: Variant) -> Param:
-		_hint = Spec.merge(_hint, Spec.normalize(source))
-		return self
-
-
-	func required() -> Param:
-		is_required = true
+		var merged := Spec.merge(_hint, Spec.normalize(DCHint.unwrap(source)))
+		_hint.clear()
+		_hint.merge(merged)
 		return self
 
 
@@ -187,50 +166,7 @@ class Param extends RefCounted:
 		return self
 
 
-class ScalarParam extends Param:
-	## Gives the value a type and, through a property hint, what to offer for it:
-	## PROPERTY_HINT_ENUM and PROPERTY_HINT_ENUM_SUGGESTION offer their names. A range (PROPERTY_HINT_RANGE)
-	## is not part of a hint: check it inside the handler.
-	func typed(
-		type: int,
-		hint: PropertyHint = PROPERTY_HINT_NONE,
-		hint_string: String = "",
-	) -> ScalarParam:
-		if hint == PROPERTY_HINT_RANGE:
-			Utils.error(
-				"DCDefinition.ScalarParam.typed()",
-				"a range is not part of a hint and is ignored. Check it inside the handler.",
-			)
-			hint = PROPERTY_HINT_NONE
-		_hint = Spec.merge(_hint, Spec.hint_of(Spec.of(type, hint, hint_string)))
-		return self
-
-
-class ArrayParam extends Param:
-	func _init(item: Variant = null, p_name := "") -> void:
-		super(p_name)
-		if item != null:
-			_hint["items"] = Spec.normalize(item)
-
-
-class DictionaryParam extends Param:
-	func _init(fields: Dictionary = { }, p_name := "") -> void:
-		super(p_name)
-		for key in fields:
-			field(key, fields[key])
-
-
-	func field(key: String, schema: Variant) -> DictionaryParam:
-		var name := key.trim_suffix("!").trim_suffix("?")
-		if key.ends_with("!") or (schema is Param and schema.is_required):
-			name += "!"
-		var fields: Dictionary = _hint.get("fields", { })
-		for s in ["", "!", "?"]:
-			fields.erase(name.trim_suffix("!") + s)
-		fields[name] = Spec.normalize(schema)
-		_hint["fields"] = fields
-		return self
-
-
-	func open(value: Variant = null) -> DictionaryParam:
-		return field("*", value)
+	## The hint for readers: re-checked, so an in-place edit that broke its shape is reported and left out
+	## instead of trusted.
+	func read_hint() -> Dictionary:
+		return Spec.normalize(_hint)

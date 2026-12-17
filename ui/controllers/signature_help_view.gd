@@ -70,8 +70,9 @@ func _build_info(def, kind: DCAnalysisResult.Scope.Kind) -> _DCKitNS.UI.Signatur
 				pi.index = i
 				pi.name = p.name
 				pi.description = p.description
-				pi.has_suggestions = p.hint.has("completions")
-				pi.spec = _spec_info(p.hint)
+				var hint := p.read_hint()
+				pi.has_suggestions = hint.has("completions")
+				pi.spec = _spec_info(hint)
 				pi.is_rest = p.is_rest
 				c.params.append(pi)
 			return c

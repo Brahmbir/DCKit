@@ -171,16 +171,8 @@ func set_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	return _cmd_reg.set_param(command, index, param)
 
 
-func merge_param(command: String, index: int, param: DCDefinition.Param) -> bool:
-	return _cmd_reg.merge_param(command, index, param)
-
-
 func set_param_list(command: String, params: Array) -> bool:
 	return _cmd_reg.set_param_list(command, params)
-
-
-func merge_param_list(command: String, params: Array) -> bool:
-	return _cmd_reg.merge_param_list(command, params)
 
 
 func add_param(command: String, param: DCDefinition.Param) -> bool:

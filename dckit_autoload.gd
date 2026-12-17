@@ -199,14 +199,9 @@ func get_module_ids() -> Array:
 
 
 #region method to manage cmd param/args
-## Replaces the param at `index` with `param` (see CommandRegistry.set_param).
+## Puts `param` at `index` (see CommandRegistry.set_param). A missing slot is created.
 func set_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	return false if _guard() else _backend.set_param(command, index, param)
-
-
-## Merges `param` into the param at `index`: spec keys merge, flags can only turn on.
-func merge_param(command: String, index: int, param: DCDefinition.Param) -> bool:
-	return false if _guard() else _backend.merge_param(command, index, param)
 
 
 ## set_param for a positional list; null entries are skipped.
@@ -214,33 +209,28 @@ func set_param_list(command: String, params: Array) -> bool:
 	return false if _guard() else _backend.set_param_list(command, params)
 
 
-## merge_param for a positional list; null entries are skipped.
-func merge_param_list(command: String, params: Array) -> bool:
-	return false if _guard() else _backend.merge_param_list(command, params)
-
-
-## Free (custom-handler) commands only.
+## Any unlocked command; a plain command's params are descriptive only.
 func add_param(command: String, param: DCDefinition.Param) -> bool:
 	return false if _guard() else _backend.add_param(command, param)
 
 
-## Free (custom-handler) commands only.
+## Any unlocked command; a plain command's params are descriptive only.
 func insert_param(command: String, index: int, param: DCDefinition.Param) -> bool:
 	return false if _guard() else _backend.insert_param(command, index, param)
 
 
-## Free (custom-handler) commands only.
+## Any unlocked command; a plain command's params are descriptive only.
 func remove_param(command: String, index: int) -> bool:
 	return false if _guard() else _backend.remove_param(command, index)
 
 
-## Detached copy of the param at `index`, or null if the command is unknown or the index is out of range.
-## Editing it changes nothing; use set_param.
+## The live param at `index`, or null if the command is unknown or the index is out of range.
+## Edit it in place: it only describes the command, so nothing can break.
 func get_param(command: String, index: int) -> DCDefinition.Param:
 	return null if _guard() else _backend.get_param(command, index)
 
 
-## Detached copies of all of a command's params. Empty both for an unknown command and for one with no
+## A new Array holding the live params of a command. Empty both for an unknown command and for one with no
 ## params; use has_command() to tell them apart.
 func get_params(command: String) -> Array:
 	return [] if _guard() else _backend.get_params(command)
@@ -257,7 +247,7 @@ func get_param_count(command: String) -> int:
 	return -1 if _guard() else _backend.get_param_count(command)
 
 
-## True for a command built from a plain function: its params can be set or merged, not added or removed.
+## True for a command built from a plain function: the framework enforces what its signature says, whatever its params describe.
 func is_fixed_arity(command: String) -> bool:
 	return false if _guard() else _backend.is_fixed_arity(command)
 #endregion
