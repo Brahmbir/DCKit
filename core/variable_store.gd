@@ -10,6 +10,10 @@ const _Convert = preload("./registries/type_engine/type_convert.gd")
 
 var _vars: Dictionary = { }
 
+var keys_version := 0 # bumps only when a key is added or removed
+var _sorted: Array = []
+var _sorted_version := -1
+
 
 #region Read
 ## Exactly what is stored: a plain value, a Callable, or a Deferred.
@@ -52,9 +56,11 @@ func type_stage(key: String, type: int) -> int:
 
 
 func get_keys() -> Array:
-	var k := _vars.keys()
-	k.sort()
-	return k
+	if _sorted_version != keys_version:
+		_sorted = _vars.keys()
+		_sorted.sort()
+		_sorted_version = keys_version
+	return _sorted.duplicate()
 #endregion
 
 
@@ -65,6 +71,8 @@ func set_value(key: String, value: Variant) -> Dictionary:
 		return _fail("Invalid variable name '%s'." % key)
 	var existed := _vars.has(key)
 	_vars[key] = value
+	if not existed:
+		keys_version += 1
 	return { ok = true, existed = existed }
 
 
@@ -77,6 +85,7 @@ func delete(key: String) -> bool:
 	if not _vars.has(key):
 		return false
 	_vars.erase(key)
+	keys_version += 1
 	return true
 #endregion
 

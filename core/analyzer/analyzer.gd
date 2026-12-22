@@ -21,7 +21,10 @@ var max_depth: int = _DCKitSetting.get_max_argument_depth()
 # Provided at init — all optional; omit to skip that category of semantic check.
 var _cmd_reg = null # CommandRegistry — .has(name), .get_definition(name), .get_names()
 var _type_reg = null # TypeRegistry — .has(name), .get_definition(name), .get_names()
-var _var_store = null # variable store      — .has(name), .get_keys()
+var _var_store = null # variable store      — .has(name), .get_keys(), .keys_version
+
+var _near_vars := { } # undefined name -> suggestion
+var _near_version := -1
 
 
 func _init(cmd_reg = null, type_reg = null, var_store = null) -> void:
@@ -130,7 +133,7 @@ func _check_variable(node: Nodes.VariableNode, out: Array) -> void:
 		span,
 		Diagnostic.Severity.WARNING,
 	)
-	var near := Registry.closest(node.name, _var_store.get_keys())
+	var near := _closest_var(node.name)
 	if not near.is_empty():
 		d.with_hint("Did you mean '$%s'?" % near)
 		if not node.braced:
@@ -445,6 +448,15 @@ func _wants_scalar(t: int, spec: Dictionary) -> bool:
 		t != TYPE_NIL and t != TYPE_OBJECT and t != TYPE_ARRAY
 		and t != TYPE_DICTIONARY and not Spec.PACKED_ITEMS.has(t)
 	)
+
+
+func _closest_var(word: String) -> String:
+	if _near_version != _var_store.keys_version or _near_vars.size() > 256:
+		_near_vars.clear()
+		_near_version = _var_store.keys_version
+	if not _near_vars.has(word):
+		_near_vars[word] = Registry.closest(word, _var_store.get_keys())
+	return _near_vars[word]
 
 
 # A type call such as Vector2(1, 2) given where a spec expects a value. Reports a type that cannot
