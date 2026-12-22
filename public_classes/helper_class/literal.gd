@@ -65,9 +65,9 @@ static func read_number(text: String) -> Variant:
 	return read_int(text) if _is_integer(text.strip_edges()) else read_float(text)
 
 
-## The one bool rule, shared by Bool(), bool params and the logic module.
-## Numbers: zero (and nan) is false. Text: true / yes / on, false / no / off (any case), a number,
-## or "" (false). null for any other text or type, so params refuse typos; conditions treat it as true.
+## The bool rule for Bool(), bool params and conditions.
+## Numbers: zero (and nan) is false. Text: true / false (any case), a number, or "" (false).
+## null for any other text or type, so params refuse it. Conditions also read no / off as false.
 static func to_bool(value: Variant) -> Variant:
 	if value is bool:
 		return value
@@ -78,6 +78,9 @@ static func to_bool(value: Variant) -> Variant:
 	var text := String(value).strip_edges()
 	if text.is_empty():
 		return false
+	var n: Variant = read_float(text)
+	if n != null:
+		return to_bool(n)
 	var word := text.to_lower()
 	if word in _TRUE_WORDS:
 		return true

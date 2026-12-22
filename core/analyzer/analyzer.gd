@@ -386,7 +386,11 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 		for k in ["type", "min", "max"]:
 			if spec.has(k):
 				rules[k] = spec[k]
-		var err := Spec.check(n.value, rules)
+		var value: Variant = n.value
+		if not n.quoted and rules.get("type", TYPE_NIL) == TYPE_INT:
+			value = _DCKitNS.Literal.infer(n.value)
+		var err := Spec.check(value, rules)
+
 		if not err.is_empty():
 			out.append(
 				_diag(

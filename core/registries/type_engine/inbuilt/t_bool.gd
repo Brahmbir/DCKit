@@ -33,7 +33,7 @@ static func part_hint(p_name: String, p_desc: String = "") -> DCType.Part:
 static func create() -> DCType:
 	return (
 		DCType
-		.new("Bool", "Converts a value to a [b]boolean[/b].\n[color=gray]Bool()  →  false[/color]\nTrue: [b]true[/b], [b]yes[/b], [b]on[/b], nonzero. False: [b]false[/b], [b]no[/b], [b]off[/b], [b]0[/b], empty text.")
+		.new("Bool", "Converts a value to a [b]boolean[/b].\n[color=gray]Bool()  →  false[/color]\nTrue: [b]true[/b], nonzero. False: [b]false[/b], [b]0[/b], empty text.")
 		.returns(TYPE_BOOL)
 		.signature(
 			"Zero value — false",
@@ -47,9 +47,9 @@ static func create() -> DCType:
 				part_custom(
 					"value",
 					"<bool>",
-					"[b]true[/b] / [b]yes[/b] / [b]on[/b]  or  [b]false[/b] / [b]no[/b] / [b]off[/b], or a number",
+					"[b]true[/b] / [b]false[/b], or a number",
 					extract,
-					"a boolean (true/false, yes/no, on/off, a number)",
+					"a boolean (true/false or a number)",
 					[TYPE_BOOL, TYPE_INT, TYPE_STRING],
 					func():
 						return Keywords.BOOLS,

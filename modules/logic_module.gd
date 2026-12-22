@@ -494,11 +494,16 @@ func _to_number(v: Variant) -> Variant:
 	return _DCKitNS.Literal.read_number(v)
 
 
-# A failed or empty result is false; a value follows the bool rule (Literal.to_bool), other types are true.
+# A failed or empty result is false, as are the words "no" and "off".
+# Otherwise Literal.to_bool decides; anything it can't read is true.
 static func _truthy(result: DCResult) -> bool:
 	if not result.success or result.value == null:
 		return false
-	var truth: Variant = _DCKitNS.Literal.to_bool(result.value)
+	var value: Variant = result.value
+	if value is String or value is StringName:
+		if String(value).strip_edges().to_lower() in ["no", "off"]:
+			return false
+	var truth: Variant = _DCKitNS.Literal.to_bool(value)
 	return true if truth == null else truth
 
 
