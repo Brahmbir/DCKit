@@ -130,6 +130,8 @@ static func _check_scalar(v: Variant, spec: Dictionary) -> String:
 static func _typed(v: Variant, spec: Dictionary) -> Variant:
 	if v is String:
 		var t: int = spec.get("type", TYPE_NIL)
+		if t == TYPE_COLOR and Color.html_is_valid(v):
+			return Color.html(v)
 		if t in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL]:
 			var read: Variant = _DCKitNS.Literal.read(v, t)
 			if read != null:

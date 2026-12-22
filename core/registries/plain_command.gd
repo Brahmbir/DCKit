@@ -208,13 +208,8 @@ static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResu
 		TYPE_BOOL:
 			if raw is bool:
 				return DCResult.ok(raw)
-			if raw is int:
-				return DCResult.ok(raw != 0)
 			if raw is String:
-				var word: String = raw.strip_edges().to_lower()
-				if word == "1" or word == "0":
-					return DCResult.ok(word == "1")
-				var truth: Variant = _DCKitNS.Literal.read_bool(word)
+				var truth: Variant = _DCKitNS.Literal.read_bool(raw)
 				if truth != null:
 					return DCResult.ok(truth)
 		TYPE_STRING:
