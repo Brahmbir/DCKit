@@ -20,25 +20,28 @@ var executor_ref: WeakRef = weakref(null)
 var _state := _DCKitNS.UI.State.EXECUTE
 var _last_submit := 0.0
 
-
 #region Lifecycle
+const CmdSyntaxHighlighter = preload("../../../utills/cmd_syntax_highlighter.gd")
+
+
 func _enter_tree() -> void:
 	for pair in _bindings():
 		if pair[0] and not pair[0].is_connected(pair[1]):
 			pair[0].connect(pair[1])
 
 
+func _ready() -> void:
+	set_state(_DCKitNS.UI.State.EXECUTE, true)
+	if _suggestions() and _edit():
+		_edit().syntax_highlighter = CmdSyntaxHighlighter.new()
+		_edit().set_auto_complete_ref(_suggestions())
+	_on_mobile_changed(_DCKitNS.UI.mobile_layout.mobile) # catch up if spawned late
+
+
 func _exit_tree() -> void:
 	for pair in _bindings():
 		if pair[0] and pair[0].is_connected(pair[1]):
 			pair[0].disconnect(pair[1])
-
-
-func _ready() -> void:
-	set_state(_DCKitNS.UI.State.EXECUTE, true)
-	if _suggestions() and _edit():
-		_edit().set_auto_complete_ref(_suggestions())
-	_on_mobile_changed(_DCKitNS.UI.mobile_layout.mobile) # catch up if spawned late
 
 
 # [signal, handler] pairs that live exactly as long as this node is in the tree.

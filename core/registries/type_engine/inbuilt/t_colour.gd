@@ -66,9 +66,6 @@ static func _extract_name(val: DCResult) -> Variant:
 		return val.value
 	if val.value is not String:
 		return null
-	var s: String = (val.value as String).strip_edges()
-	if Color.html_is_valid(s):
-		return Color.html(s)
 	return _DCKitNS.Literal.read_color(val.value)
 
 

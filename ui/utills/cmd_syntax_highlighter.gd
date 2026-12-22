@@ -1,4 +1,4 @@
-extends "../../ui_base_class/highlighter_base.gd"
+extends "../ui_base_class/highlighter_base.gd"
 
 const ESCAPES := _DCKitNS.Analyzer.Token.ESCAPES
 
