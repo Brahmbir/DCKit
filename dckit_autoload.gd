@@ -57,17 +57,11 @@ func _init() -> void:
 
 
 func set_console_scene(scene: PackedScene) -> bool:
-	if not _dc_kit_ui:
-		return false
-	printerr("NOT IMPLEMENTED") # INFO functional is partial implemented and not stable
-	return false
-	#return _dc_kit_ui.set_console_scene(scene)
+	return _dc_kit_ui != null and _dc_kit_ui.set_console_scene(scene)
 
 
 func reset_console_scene() -> bool:
-	printerr("NOT IMPLEMENTED") # INFO functional is partial implemented and not stable
-	return false
-	#return _dc_kit_ui != null and _dc_kit_ui.reset_console_scene()
+	return _dc_kit_ui != null and _dc_kit_ui.reset_console_scene()
 
 
 ## The live UI config; setting its properties (or `console`'s) applies immediately.
