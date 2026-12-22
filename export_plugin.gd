@@ -11,6 +11,8 @@ const INCLUDE_FILES := [
 	"dc_definition.gd",
 	"dc_hint.gd",
 	"dc_type.gd",
+	"utils.gd",
+	"dc_ui_config.gd",
 	"spec_base.gd",
 	"keywords.gd",
 	"backend_interface.gd",

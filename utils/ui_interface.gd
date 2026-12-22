@@ -3,7 +3,7 @@ extends Node
 # Replaces the old, unused _request_connection_updates.
 # Emitted whenever a console is in the tree and ready to be wired up.
 signal console_visibility_changed(is_open: bool)
-signal console_changed(console: _DCKitNS.UI.ConsoleBase) # after every install/swap
+signal console_changed(console: Node) # after every install/swap which is the type _DCKitNS.UI.ConsoleBase
 signal placement_changed(mode: DCUIConfig.ConsoleMode, edge: DCUIConfig.WindowEdge)
 
 
