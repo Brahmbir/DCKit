@@ -85,7 +85,7 @@ func run(path: String, ctx: DCContext) -> DCResult:
 			)
 
 	return (
-		DCResult.say("Script '%s' completed successfully." % path)
+		DCResult.say("Script '%s' completed successfully." % DCResult.escape(path))
 		if last_result.success
 		else last_result
 	)

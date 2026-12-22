@@ -58,6 +58,10 @@ static func _from_literal(s: String) -> DCResult:
 	return r
 
 
+static func escape(text: String) -> String:
+	return text.replace("[", "[lb]")
+
+
 static func _make(p_success: bool, p_value: Variant, p_message: String) -> DCResult:
 	var r := DCResult.new()
 	r.success = p_success
@@ -117,7 +121,7 @@ func full_message() -> String:
 ## (BBCode-escaped; a real null prints as the null keyword).
 func display_text() -> String:
 	if not success:
-		return full_message()
+		return escape(full_message())
 	if not message.is_empty():
 		return message
 	if _has_value and value == null:

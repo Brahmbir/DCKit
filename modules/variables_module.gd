@@ -79,7 +79,7 @@ func _setd_var() -> DCDefinition:
 			var r := _vars.set_deferred_var(key, ctx.arg_ast_node(1))
 			if not r.ok:
 				return DCResult.fail(r.message)
-			return DCResult.say("'%s' set as deferred." % key),
+			return DCResult.say("'%s' set as deferred." % DCResult.escape(key)),
 		"Stores an expression [b]unresolved[/b]. It runs again every time the variable is read.",
 		[
 			DCDefinition

@@ -3,6 +3,7 @@
 #
 # run(raw) → DCResult
 #   Single command or a chain joined by ';' (always), '&&' (if the last one succeeded) and '||' (if it failed).
+#   No guarantees a frame between a; b. If b relies on a's queue_free() or call_deferred(), it needs an explicit wait.
 #   Always returns one DCResult.
 #   This is the user-input entry point — origin is always "user".
 #
@@ -57,6 +58,7 @@ const Keywords := _DCKitNS.Keywords
 # Errors shown when a run is rejected by analysis; the rest are summarised.
 const MAX_REPORTED_ERRORS := 5
 
+const CHAIN_BUDGET_USEC := 8000
 const MAX_PENDING_READS := 1024 # backstop for async loops
 const _ORIGIN_USER := "user"
 const _ORIGIN_SCRIPT := "script"
@@ -224,6 +226,7 @@ func _run_execution(exec: _DCKitNS.Executor.Execution) -> DCResult:
 	# ';' always continues, '&&' needs the last command that ran to have succeeded, '||' to have
 	# failed. A skipped command does not change that status (same as sh / bash).
 	var last_ok := true
+	var slice_start := Time.get_ticks_usec()
 	for i in total:
 		if exec.call_stack.aborted or (exec.abort_root != null and exec.abort_root.is_aborted()):
 			return DCResult.fail("Aborted.")
@@ -236,7 +239,8 @@ func _run_execution(exec: _DCKitNS.Executor.Execution) -> DCResult:
 		if is_chain:
 			var segment := _slice(exec.raw, cmd) if not exec.raw.is_empty() else cmd.name
 			_log_system(
-				"Chain [%d/%d]: %s%s" % [i + 1, total, segment, " (skipped)" if skip else ""],
+				"Chain [%d/%d]: %s%s"
+				% [i + 1, total, DCResult.escape(segment), " (skipped)" if skip else ""],
 				exec.call_stack.breadcrumb(),
 			)
 
@@ -249,7 +253,9 @@ func _run_execution(exec: _DCKitNS.Executor.Execution) -> DCResult:
 		exec.record(r)
 		last_ok = r.success
 		# very important: yield to the engine so the UI can update between chain steps
-		await Engine.get_main_loop().process_frame
+		if i < total - 1 and Time.get_ticks_usec() - slice_start >= CHAIN_BUDGET_USEC:
+			await Engine.get_main_loop().process_frame
+			slice_start = Time.get_ticks_usec()
 
 	return exec.to_result()
 
@@ -312,7 +318,7 @@ func _execute(
 	var effective_root: DCContext = cmd_ctx if is_root else exec.abort_root
 	cmd_ctx._bind_raw_runner(
 		func(s: String) -> DCResult:
-			_log_system("run_nested: %s" % s, cmd_ctx.breadcrumb)
+			_log_system("run_nested: %s" % DCResult.escape(s), cmd_ctx.breadcrumb)
 			var nested := _DCKitNS.Executor.Execution.new(
 				s,
 				exec.origin,
