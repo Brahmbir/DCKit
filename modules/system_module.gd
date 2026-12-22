@@ -218,7 +218,7 @@ func _dump_tree(node: Node, current_depth: int, max_depth: int, lines: PackedStr
 
 	var indent := "  ".repeat(current_depth)
 
-	lines.append("%s%s [%s]" % [indent, node.name, node.get_class()])
+	lines.append(DCResult.escape("%s%s [%s]" % [indent, node.name, node.get_class()]))
 
 	if current_depth >= max_depth:
 		return
@@ -258,7 +258,11 @@ func _orphans_cmd() -> DCDefinition:
 				var node := object as Node
 				found_ids.append(instance_id)
 
-				output.append("- %s [%s] (ID: %d)" % [node.name, node.get_class(), instance_id])
+				output.append(
+					DCResult.escape(
+						"- %s [%s] (ID: %d)" % [node.name, node.get_class(), instance_id]
+					)
+				)
 
 			return DCResult.ok(found_ids, "\n".join(output)),
 		"Lists nodes that are not inside the active scene tree (debug builds only).",

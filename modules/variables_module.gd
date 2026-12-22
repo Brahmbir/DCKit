@@ -154,7 +154,7 @@ func _list_var() -> DCDefinition:
 				)
 			if keys.is_empty():
 				return DCResult.ok([], "Empty")
-			return DCResult.ok(keys, ", ".join(keys)),
+			return DCResult.ok(keys, DCResult.escape(", ".join(keys))),
 		"Lists all variable names, static and deferred, comma-separated. Optionally filters by prefix.",
 		[
 			DCDefinition
