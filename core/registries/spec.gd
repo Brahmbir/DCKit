@@ -135,8 +135,10 @@ static func _typed(v: Variant, spec: Dictionary) -> Variant:
 		return v if truth == null else truth
 	if v is String:
 		var t: int = spec.get("type", TYPE_NIL)
-		if t == TYPE_COLOR and Color.html_is_valid(v):
-			return Color.html(v)
+		if t == TYPE_COLOR:
+			var color: Variant = _DCKitNS.Literal.read_color(v)
+			if color != null:
+				return color
 		if t in [TYPE_INT, TYPE_FLOAT]:
 			var read: Variant = _DCKitNS.Literal.read(v, t)
 			if read != null:

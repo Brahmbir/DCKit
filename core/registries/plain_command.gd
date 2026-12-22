@@ -206,8 +206,10 @@ static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResu
 		TYPE_COLOR:
 			if raw is Color:
 				return DCResult.ok(raw)
-			if raw is String and Color.html_is_valid(raw):
-				return DCResult.ok(Color.html(raw))
+			if raw is String:
+				var color: Variant = _DCKitNS.Literal.read_color(raw)
+				if color != null:
+					return DCResult.ok(color)
 		TYPE_BOOL:
 			var truth: Variant = _DCKitNS.Literal.to_bool(raw)
 			if truth != null:

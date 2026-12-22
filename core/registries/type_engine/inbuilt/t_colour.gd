@@ -14,30 +14,6 @@
 # Auto-detection: If all values are whole numbers and any > 1.0 → treated as 8-bit.
 extends "../type_authoring.gd"
 
-const NAMED_COLORS := {
-	"black": Color.BLACK,
-	"white": Color.WHITE,
-	"red": Color.RED,
-	"green": Color.GREEN,
-	"blue": Color.BLUE,
-	"yellow": Color.YELLOW,
-	"cyan": Color.CYAN,
-	"magenta": Color.MAGENTA,
-	"gray": Color.GRAY,
-	"orange": Color.ORANGE,
-	"purple": Color.PURPLE,
-	"pink": Color.PINK,
-	"lime": Color.LIME,
-	"teal": Color.TEAL,
-	"brown": Color.BROWN,
-	"olive": Color(0.5, 0.5, 0.0),
-	"navy": Color(0.0, 0.0, 0.5),
-	"maroon": Color(0.5, 0.0, 0.0),
-	"silver": Color(0.75, 0.75, 0.75),
-	"gold": Color(1.0, 0.84, 0.0),
-	"transparent": Color.TRANSPARENT,
-}
-
 
 static func create() -> DCType:
 	var rgb := func(r, g, b):
@@ -79,10 +55,8 @@ static func create() -> DCType:
 			func(c):
 				return c,
 		)
-		.signature("RGB — float 0.0–1.0", chan.slice(0, 3), rgb)
-		.signature("RGBA — float 0.0–1.0", chan, rgba)
-		.signature("RGB — 8-bit 0–255", chan.slice(0, 3), rgb)
-		.signature("RGBA — 8-bit 0–255", chan, rgba)
+		.signature("RGB — 0.0–1.0 or 0–255", chan.slice(0, 3), rgb)
+		.signature("RGBA — 0.0–1.0 or 0–255", chan, rgba)
 	)
 
 
@@ -95,11 +69,16 @@ static func _extract_name(val: DCResult) -> Variant:
 	var s: String = (val.value as String).strip_edges()
 	if Color.html_is_valid(s):
 		return Color.html(s)
-	return NAMED_COLORS.get(s.to_lower())
+	return _DCKitNS.Literal.read_color(val.value)
 
 
 ## Three or four channels. All whole numbers with one above 1 → 8-bit; otherwise 0.0–1.0.
 static func _from_channels(values: Array) -> Variant:
+	if not values.all(
+		func(v: float) -> bool:
+			return is_finite(v),
+	):
+		return DCResult.fail("Color channels must be finite numbers.")
 	var labels := ["r", "g", "b", "a"]
 	var all_whole: bool = values.all(
 		func(v: float) -> bool:

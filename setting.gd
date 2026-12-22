@@ -260,7 +260,7 @@ static func get_max_argument_depth() -> int:
 
 
 static func get_max_input_length() -> int:
-	return get_setting(MAX_INPUT_LENGTH, 4096)
+	return clampi(get_setting(MAX_INPUT_LENGTH, 4096) as int, 256, 1048576)
 
 
 static func get_max_param_slots() -> int:

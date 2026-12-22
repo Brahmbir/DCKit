@@ -10,6 +10,30 @@ const _INT_MAX := 9223372036854775807
 const _TRUE_WORDS := ["true"] # "yes", "on"]
 const _FALSE_WORDS := ["false"] # "no", "off"]
 
+const NAMED_COLORS := {
+	"black": Color.BLACK,
+	"white": Color.WHITE,
+	"red": Color.RED,
+	"green": Color.GREEN,
+	"blue": Color.BLUE,
+	"yellow": Color.YELLOW,
+	"cyan": Color.CYAN,
+	"magenta": Color.MAGENTA,
+	"gray": Color.GRAY,
+	"orange": Color.ORANGE,
+	"purple": Color.PURPLE,
+	"pink": Color.PINK,
+	"lime": Color.LIME,
+	"teal": Color.TEAL,
+	"brown": Color.BROWN,
+	"olive": Color(0.5, 0.5, 0.0),
+	"navy": Color(0.0, 0.0, 0.5),
+	"maroon": Color(0.5, 0.0, 0.0),
+	"silver": Color(0.75, 0.75, 0.75),
+	"gold": Color(1.0, 0.84, 0.0),
+	"transparent": Color.TRANSPARENT,
+}
+
 
 ## A value of `type` (TYPE_INT, TYPE_FLOAT, TYPE_BOOL; TYPE_NIL infers). null when it can't be read.
 static func read(text: String, type: int) -> Variant:
@@ -92,6 +116,14 @@ static func to_bool(value: Variant) -> Variant:
 ## Strictly the words true / false.
 static func read_bool(text: String) -> Variant:
 	return _Keywords.bool_of(text.strip_edges().to_lower())
+
+
+## "#hex" or a color name; null otherwise.
+static func read_color(text: String) -> Variant:
+	var s := text.strip_edges()
+	if s.begins_with("#"):
+		return Color.html(s) if Color.html_is_valid(s) else null
+	return NAMED_COLORS.get(s.to_lower())
 
 
 ## True when the text is written as an integer but does not fit in 64 bits.

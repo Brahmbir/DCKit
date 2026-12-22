@@ -170,6 +170,7 @@ class Param extends RefCounted:
 
 	## The hint for readers: re-checked, so an in-place edit that broke its shape is reported and left out
 	## instead of trusted.
+	## Shared cache: do not modify.
 	func read_hint() -> Dictionary:
 		var h := _hint.hash() # deep, so in-place edits change it
 		if h != _read_hash:
