@@ -37,6 +37,7 @@ const DEFAULT_LOGGER_FONT_SCALE = "scale/default_logger_font_scale"
 
 const MAX_EXECUTION_DEPTH = "execution/max_depth"
 const MAX_ARGUMENT_DEPTH = "execution/max_argument_depth"
+const MAX_INPUT_LENGTH = "execution/max_input_length"
 const MAX_PARAM_SLOTS = "commands/max_param_slots"
 
 const TEMPLATE_QUOTE = "syntax/template_quote"
@@ -133,6 +134,7 @@ static func register_dckit_settings():
 	declare_setting(FEEDBACK_ERROR_PANEL, true, TYPE_BOOL)
 	declare_setting(SIGNATURE_HELP_DEPTH, 3, TYPE_INT, PROPERTY_HINT_RANGE, "1,16,1")
 
+	declare_setting(MAX_INPUT_LENGTH, 4096, TYPE_INT, PROPERTY_HINT_RANGE, "256,1048576,1")
 	declare_setting(MAX_EXECUTION_DEPTH, 16, TYPE_INT, PROPERTY_HINT_RANGE, "1,32,1")
 	declare_setting(MAX_ARGUMENT_DEPTH, 32, TYPE_INT, PROPERTY_HINT_RANGE, "1,128,1")
 	declare_setting(MAX_PARAM_SLOTS, 32, TYPE_INT, PROPERTY_HINT_RANGE, "1,256,1")
@@ -255,6 +257,10 @@ static func get_max_execution_depth() -> int:
 
 static func get_max_argument_depth() -> int:
 	return clampi(get_setting(MAX_ARGUMENT_DEPTH, 32) as int, 1, 128)
+
+
+static func get_max_input_length() -> int:
+	return get_setting(MAX_INPUT_LENGTH, 4096)
 
 
 static func get_max_param_slots() -> int:

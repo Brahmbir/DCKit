@@ -15,7 +15,7 @@ const MAX_DIAGNOSTICS := DCAnalysisResult.MAX_DIAGNOSTICS
 const Keywords := _DCKitNS.Keywords
 const FAR := 1 << 30
 ## Longer input is refused before lexing, which bounds the cost of one analysis.
-const MAX_INPUT_LENGTH := 4096
+var MAX_INPUT_LENGTH: int = _DCKitSetting.get_max_input_length()
 
 # Maximum nested argument / fallback depth allowed for one command tree.
 var max_depth: int = _DCKitSetting.get_max_argument_depth()

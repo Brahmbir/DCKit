@@ -36,7 +36,7 @@ var _raw_args: Array = []
 # Cache: index → DCResult. Populated on first access per index.
 # Stored as Dictionary so unresolved indices are absent (not null).
 var _cache: Dictionary = { }
-
+var _pending: Dictionary = { }
 # The resolver callable injected by the executor.
 # Signature: func(raw_arg, root_ctx: DevConsoleCommandContext) -> DCResult
 # This decouples the context from the executor class entirely.
@@ -96,9 +96,18 @@ func arg(n: int, should_cache: bool = true) -> DCResult:
 	if should_cache and _cache.has(n):
 		return _cache[n]
 
+	if should_cache and _pending.has(n):
+		return await _pending[n].done
+
+	var p := _Pending.new()
+	if should_cache:
+		_pending[n] = p
+
 	var result: DCResult = await _resolver.call(_raw_args[n], _root_ctx if _root_ctx else self)
 	if should_cache:
 		_cache[n] = result
+		_pending.erase(n)
+		p.done.emit(result)
 	return result
 
 
@@ -202,6 +211,10 @@ func _bind_raw_runner(fn: Callable) -> void:
 # next to _bind_raw_runner — executor only
 func _bind_var_resolver(fn: Callable) -> void:
 	_var_resolver = fn
+
+
+class _Pending:
+	signal done(result)
 
 
 class _SignalRace extends RefCounted:
