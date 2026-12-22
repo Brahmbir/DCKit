@@ -47,6 +47,8 @@ static func _type_error(v: Variant, spec: Dictionary) -> String:
 	if v is String:
 		if _TEXT_TYPES.has(t) or spec.has("enum") or spec.has("items") or spec.has("fields"):
 			return ""
+		if t == TYPE_BOOL:
+			return "expected true/false (or yes/no, on/off, a number), got text."
 		return "expected %s, got text." % type_string(t)
 	if (
 		got == t or (t == TYPE_FLOAT and got == TYPE_INT)

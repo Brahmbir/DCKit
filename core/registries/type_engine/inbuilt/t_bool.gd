@@ -2,7 +2,7 @@
 # Bool primitive — resolution logic and type definition.
 # Accessed via preload; no class_name.
 #
-# One rule, Literal.to_bool: zero, "" and "false" are false; every other number or text is true.
+# One rule, Literal.to_bool; unknown text is refused.
 extends "../type_authoring.gd"
 
 const Keywords := _DCKitNS.Keywords
@@ -33,7 +33,7 @@ static func part_hint(p_name: String, p_desc: String = "") -> DCType.Part:
 static func create() -> DCType:
 	return (
 		DCType
-		.new("Bool", "Converts a value to a [b]boolean[/b].\n[color=gray]Bool()  →  false[/color]\nFalse: [b]false[/b], [b]0[/b] and empty text. Everything else is [b]true[/b].")
+		.new("Bool", "Converts a value to a [b]boolean[/b].\n[color=gray]Bool()  →  false[/color]\nTrue: [b]true[/b], [b]yes[/b], [b]on[/b], nonzero. False: [b]false[/b], [b]no[/b], [b]off[/b], [b]0[/b], empty text.")
 		.returns(TYPE_BOOL)
 		.signature(
 			"Zero value — false",
@@ -47,9 +47,9 @@ static func create() -> DCType:
 				part_custom(
 					"value",
 					"<bool>",
-					"[b]false[/b], [b]0[/b] and empty text are false; anything else is true",
+					"[b]true[/b] / [b]yes[/b] / [b]on[/b]  or  [b]false[/b] / [b]no[/b] / [b]off[/b], or a number",
 					extract,
-					"a boolean",
+					"a boolean (true/false, yes/no, on/off, a number)",
 					[TYPE_BOOL, TYPE_INT, TYPE_STRING],
 					func():
 						return Keywords.BOOLS,

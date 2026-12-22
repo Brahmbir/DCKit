@@ -7,6 +7,8 @@ extends RefCounted
 const _Keywords := preload("./keywords.gd")
 const _BASES := { "0x": "0123456789abcdef", "0b": "01", "0o": "01234567" }
 const _INT_MAX := 9223372036854775807
+const _TRUE_WORDS := ["true", "yes", "on"]
+const _FALSE_WORDS := ["false", "no", "off"]
 
 
 ## A value of `type` (TYPE_INT, TYPE_FLOAT, TYPE_BOOL; TYPE_NIL infers). null when it can't be read.
@@ -63,9 +65,9 @@ static func read_number(text: String) -> Variant:
 	return read_int(text) if _is_integer(text.strip_edges()) else read_float(text)
 
 
-## The one truthiness rule, shared by Bool(), bool params and the logic module.
-## Numbers: zero (and nan) is false. Text: "" and "false" are false, a number follows the number rule,
-## anything else is true. null when the value is not a bool, number or text.
+## The one bool rule, shared by Bool(), bool params and the logic module.
+## Numbers: zero (and nan) is false. Text: true / yes / on, false / no / off (any case), a number,
+## or "" (false). null for any other text or type, so params refuse typos; conditions treat it as true.
 static func to_bool(value: Variant) -> Variant:
 	if value is bool:
 		return value
@@ -76,10 +78,13 @@ static func to_bool(value: Variant) -> Variant:
 	var text := String(value).strip_edges()
 	if text.is_empty():
 		return false
+	var word := text.to_lower()
+	if word in _TRUE_WORDS:
+		return true
+	if word in _FALSE_WORDS:
+		return false
 	var n: Variant = read_float(text)
-	if n != null:
-		return to_bool(n)
-	return text.to_lower() != _Keywords.FALSE
+	return null if n == null else to_bool(n)
 
 
 ## Strictly the words true / false.
