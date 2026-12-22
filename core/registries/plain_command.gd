@@ -183,23 +183,21 @@ static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResu
 			if raw is float or raw is int:
 				return DCResult.ok(float(raw))
 			if raw is String:
-				var special = Spec.parse_special(raw)
-				if special != null:
-					return DCResult.ok(special)
-				if raw.is_valid_float():
-					return DCResult.ok(raw.to_float())
+				var f: Variant = _DCKitNS.Literal.read_float(raw)
+				if f != null:
+					return DCResult.ok(f)
 		TYPE_INT:
 			var why := Spec.range_error(DCResult.ok(raw))
 			if not why.is_empty():
 				return DCResult.fail("expected int, but the value %s." % why)
 			if raw is int:
 				return DCResult.ok(raw)
-			if raw is float and is_equal_approx(raw, roundf(raw)):
+			if raw is float and raw == floorf(raw):
 				return DCResult.ok(int(raw))
-			if raw is String and raw.is_valid_int():
-				return DCResult.ok(raw.to_int())
-			if raw is String and raw.is_valid_hex_number(true):
-				return DCResult.ok(raw.hex_to_int())
+			if raw is String:
+				var n: Variant = _DCKitNS.Literal.read_int(raw)
+				if n != null:
+					return DCResult.ok(n)
 		TYPE_COLOR:
 			if raw is Color:
 				return DCResult.ok(raw)
@@ -214,7 +212,7 @@ static func _coerce(v: Variant, type: int, sig := { }, key_sig := { }) -> DCResu
 				var word: String = raw.strip_edges().to_lower()
 				if word == "1" or word == "0":
 					return DCResult.ok(word == "1")
-				var truth: Variant = Keywords.bool_of(word)
+				var truth: Variant = _DCKitNS.Literal.read_bool(word)
 				if truth != null:
 					return DCResult.ok(truth)
 		TYPE_STRING:
@@ -303,8 +301,9 @@ static func _coerce_enum(v: Variant, enum_map: Dictionary) -> DCResult:
 		for k in enum_map:
 			if String(k).nocasecmp_to(s) == 0:
 				return DCResult.ok(enum_map[k])
-		if s.is_valid_int() and enum_map.values().has(s.to_int()):
-			return DCResult.ok(s.to_int())
+		var n: Variant = _DCKitNS.Literal.read_int(s)
+		if n != null and enum_map.values().has(n):
+			return DCResult.ok(n)
 	elif enum_map.values().has(raw):
 		return DCResult.ok(raw)
 	return DCResult.fail("expected one of: %s." % ", ".join(PackedStringArray(enum_map.keys())))

@@ -54,7 +54,6 @@ const Spec := _DCKitNS.Registries.Spec
 const Keywords := _DCKitNS.Keywords
 
 # Bare literals, in [] and {} and as command arguments, become int / float / bool (quoted text stays a String).
-const INFER_COLLECTION_LITERALS := true
 
 # Errors shown when a run is rejected by analysis; the rest are summarised.
 const MAX_REPORTED_ERRORS := 5
@@ -599,25 +598,9 @@ func _literal_result(node) -> DCResult:
 	return r
 
 
-# Bare literals get their natural type, like JSON: 1 → int, 2.5 → float, true / false,
-# 0x1F, 0b101. Quoted text always stays a String.
+# Bare literals get their natural type (see Literal.infer). Quoted text always stays a String.
 func _collection_literal(node: _DCKitNS.Analyzer.Parser.StringNode) -> Variant:
-	var s := node.value
-	if node.quoted or not INFER_COLLECTION_LITERALS:
-		return s
-	if s.is_valid_int():
-		return s.to_int()
-	if s.is_valid_float():
-		return s.to_float()
-	if s.is_valid_hex_number(true):
-		return s.hex_to_int()
-	if (
-		s.begins_with("0b") and s.length() > 2
-		and s.substr(2).replace("0", "").replace("1", "").is_empty()
-	):
-		return s.bin_to_int()
-	var truth: Variant = Keywords.bool_of(s.strip_edges())
-	return s if truth == null else truth
+	return node.value if node.quoted else _DCKitNS.Literal.infer(node.value)
 
 
 # The command's contract (enum, min, max, type) on a resolved argument. null for a manual handler: it guards

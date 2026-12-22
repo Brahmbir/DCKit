@@ -177,8 +177,8 @@ func _tree_cmd() -> DCDefinition:
 					return depth_result
 
 				var d: Variant = depth_result.value
-				if d is String and d.is_valid_int():
-					depth = d.to_int()
+				if d is String and _DCKitNS.Literal.read_int(d) != null:
+					depth = _DCKitNS.Literal.read_int(d)
 				elif d is int or (d is float and is_equal_approx(d, roundf(d))):
 					depth = int(d)
 				else:

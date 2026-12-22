@@ -16,13 +16,7 @@ static func extract(val: DCResult) -> Variant:
 		return float(r)
 
 	if r is String:
-		var s := (r as String).strip_edges()
-		var special = _DCKitNS.Registries.Spec.parse_special(s)
-		if special != null:
-			return special
-		if s.is_valid_float():
-			return float(s)
-		return null
+		return _DCKitNS.Literal.read_float(r)
 
 	return null
 

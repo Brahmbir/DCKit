@@ -260,8 +260,8 @@ func _resolve_values(ctx: DCContext, min_count: int, max_count: int) -> _Resolve
 		var operand: Variant = result.value
 		if operand is float or operand is int:
 			out.numbers.append(float(operand))
-		elif operand is String and operand.is_valid_float():
-			out.numbers.append(operand.to_float())
+		elif operand is String and _DCKitNS.Literal.read_float(operand) != null:
+			out.numbers.append(_DCKitNS.Literal.read_float(operand))
 		else:
 			out.failure = DCResult.fail("'%s' is not a number." % result.value_text())
 			return out

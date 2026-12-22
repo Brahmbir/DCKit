@@ -130,14 +130,10 @@ static func _check_scalar(v: Variant, spec: Dictionary) -> String:
 static func _typed(v: Variant, spec: Dictionary) -> Variant:
 	if v is String:
 		var t: int = spec.get("type", TYPE_NIL)
-		if t == TYPE_INT and v.is_valid_int():
-			return v.to_int()
-		if (t == TYPE_FLOAT or t == TYPE_INT) and v.is_valid_float():
-			return v.to_float()
-		if (t == TYPE_INT or t == TYPE_FLOAT) and v.is_valid_hex_number(true):
-			return v.hex_to_int()
-		if t == TYPE_BOOL and Keywords.bool_of(v) != null:
-			return Keywords.bool_of(v)
+		if t in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL]:
+			var read: Variant = _DCKitNS.Literal.read(v, t)
+			if read != null:
+				return read
 	return v
 
 

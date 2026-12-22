@@ -151,14 +151,14 @@ func _slice_cmd() -> DCDefinition:
 				return DCResult.fail(values.message)
 
 			var start_text := values.items[1]
-			if not start_text.is_valid_int():
+			if _DCKitNS.Literal.read_int(start_text) == null:
 				return DCResult.fail("str.slice: start must be an integer.")
-			var start := int(start_text)
+			var start: int = _DCKitNS.Literal.read_int(start_text)
 			var length := -1
 			if values.items.size() == 3:
-				if not values.items[2].is_valid_int():
+				if _DCKitNS.Literal.read_int(values.items[2]) == null:
 					return DCResult.fail("str.slice: length must be an integer.")
-				length = int(values.items[2])
+				length = _DCKitNS.Literal.read_int(values.items[2])
 				if length < 0:
 					return DCResult.fail("str.slice: length cannot be negative.")
 

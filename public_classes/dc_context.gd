@@ -18,6 +18,8 @@
 class_name DCContext
 extends RefCounted
 
+const Literal := preload("./helper_class/literal.gd")
+
 # Signals
 ## Emitted exactly once, when abort() is first called on the root context.
 signal aborted

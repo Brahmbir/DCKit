@@ -4,28 +4,14 @@ extends DCModule
 
 static func _parse_duration(text: String) -> float:
 	text = text.strip_edges().to_lower()
-
-	if text.ends_with("ms"):
-		var value := text.left(-2).strip_edges()
-		return float(value) / 1000.0 if value.is_valid_float() else -1.0
-
-	if text.ends_with("s"):
-		var value := text.left(-1).strip_edges()
-		return float(value) if value.is_valid_float() else -1.0
-
-	if text.ends_with("m"):
-		var value := text.left(-1).strip_edges()
-		return float(value) * 60.0 if value.is_valid_float() else -1.0
-
-	if text.ends_with("h"):
-		var value := text.left(-1).strip_edges()
-		return float(value) * 3600.0 if value.is_valid_float() else -1.0
-
-	# No suffix: default to seconds.
-	if text.is_valid_float():
-		return float(text)
-
-	return -1.0
+	var scale := 1.0 # no suffix means seconds
+	for suffix: String in ["ms", "s", "m", "h"]: # "ms" before "s"
+		if text.ends_with(suffix):
+			scale = { "ms": 0.001, "s": 1.0, "m": 60.0, "h": 3600.0 }[suffix]
+			text = text.trim_suffix(suffix)
+			break
+	var value: Variant = _DCKitNS.Literal.read_float(text)
+	return value * scale if value != null and is_finite(value) else -1.0
 
 
 func get_module_id() -> String:

@@ -52,24 +52,12 @@ static func any_extract(val: DCResult) -> Variant:
 		return null
 	if not val.is_literal() or val._quoted or not val.value is String:
 		return val.value
-	var s: String = val.value.strip_edges()
-	if s.is_valid_int():
-		return s.to_int()
-	if s.is_valid_float():
-		return s.to_float()
-	var truth: Variant = Keywords.bool_of(s.to_lower())
-	return val.value if truth == null else truth
+	return _DCKitNS.Literal.infer(val.value)
 
 
 # Splits "1.5" / "true" / "hello" into its natural type, as any_extract does for literals.
 static func infer(text: String) -> Variant:
-	var s := text.strip_edges()
-	if s.is_valid_int():
-		return s.to_int()
-	if s.is_valid_float():
-		return s.to_float()
-	var truth: Variant = Keywords.bool_of(s.to_lower())
-	return text if truth == null else truth
+	return _DCKitNS.Literal.infer(text)
 
 
 # A type descriptor written as a name: int, float, String, Vector2, Variant ...
@@ -122,18 +110,10 @@ static func fit(item: Array, type: int) -> Array:
 		return [true, type_convert(item[2], type)]
 	if typeof(v) == type:
 		return [true, v]
-	if item[0] and v is String:
-		match type:
-			TYPE_INT:
-				if v.is_valid_int():
-					return [true, v.to_int()]
-			TYPE_FLOAT:
-				if v.is_valid_float():
-					return [true, v.to_float()]
-			TYPE_BOOL:
-				var truth: Variant = Keywords.bool_of(v.to_lower())
-				if truth != null:
-					return [true, truth]
+	if item[0] and v is String and type in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL]:
+		var read: Variant = _DCKitNS.Literal.read(v, type)
+		if read != null:
+			return [true, read]
 	match type:
 		TYPE_FLOAT:
 			if v is int:

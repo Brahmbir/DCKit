@@ -11,22 +11,17 @@ static func extract(val: DCResult) -> Variant:
 	if r is int:
 		return r
 	if r is float:
-		if not _DCKitNS.Registries.Spec.float_fits(r):
+		if not _DCKitNS.Literal.float_fits(r):
 			return null
 		return int(r)
 	if r is String:
-		var s := (r as String).strip_edges()
-		# Direct integer string
-		if s.is_valid_int():
-			if not _DCKitNS.Registries.Spec.int_string_fits(s):
-				return null
-			return int(s)
-		# float string: "3.0", "2.0"
-		if s.is_valid_float():
-			var f := float(s)
-			if not _DCKitNS.Registries.Spec.float_fits(f):
-				return null
-			return int(f)
+		var n: Variant = _DCKitNS.Literal.read_int(r)
+		if n != null:
+			return n
+		# Int(2.9) is an explicit conversion, so it truncates.
+		var number: Variant = _DCKitNS.Literal.read_float(r)
+		if number != null and _DCKitNS.Literal.float_fits(number):
+			return int(number)
 		return null
 
 	return null

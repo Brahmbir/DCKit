@@ -7,16 +7,6 @@ extends DCModule
 const MAX_REPEAT_COUNT: int = 1_000
 const MAX_WHILE_ITERS: int = 10_000
 
-const _INT_MAX: int = 9223372036854775807
-
-var _NUMBER_PARSERS: Array[Callable] = [
-	_parse_hex,
-	_parse_binary,
-	_parse_octal,
-	_parse_int,
-	_parse_float,
-]
-
 
 func get_module_id() -> String:
 	return "dckit_logic"
@@ -176,10 +166,11 @@ func _repeat_cmd() -> DCDefinition:
 				return count_result
 
 			var count_string := count_result.value_text()
-			if not count_string.is_valid_float():
-				return DCResult.fail("N must be a number, got '%s'." % count_string)
+			var number: Variant = _DCKitNS.Literal.read_int(count_string)
+			if number == null:
+				return DCResult.fail("N must be a whole number, got '%s'." % count_string)
 
-			var count := int(float(count_string))
+			var count: int = number
 			if count <= 0:
 				return DCResult.say("Success")
 
@@ -500,12 +491,7 @@ func _to_number(v: Variant) -> Variant:
 	if not v is String:
 		return null
 
-	var s := (v as String).strip_edges().to_lower()
-	for parser in _NUMBER_PARSERS:
-		var n: Variant = parser.call(s)
-		if n != null:
-			return n
-	return null
+	return _DCKitNS.Literal.read_number(v)
 
 
 ## Null when OK. Too few args fails; extra args only warn and are never resolved.
@@ -521,55 +507,6 @@ func _arity_error(ctx: DCContext, expected: int) -> DCResult:
 func _warn(ctx: DCContext, msg: String) -> void:
 	DCKit.log_warn(msg, ctx.breadcrumb)
 
-
-func _parse_hex(s: String) -> Variant:
-	return _parse_prefixed(s, "0x", "0123456789abcdef")
-
-
-func _parse_binary(s: String) -> Variant:
-	return _parse_prefixed(s, "0b", "01")
-
-
-func _parse_octal(s: String) -> Variant:
-	return _parse_prefixed(s, "0o", "01234567")
-
-
-func _parse_int(s: String) -> Variant:
-	if not s.is_valid_int():
-		return null
-	var n := s.to_int()
-	var body := s.lstrip("+-").lstrip("0")
-	if body.length() > 18 and str(n).lstrip("-") != body:
-		return null # overflows int64, falls back to string comparison
-	return n
-
-
-func _parse_float(s: String) -> Variant:
-	if s.is_valid_int() or not s.is_valid_float():
-		return null # ints belong to _parse_int
-	var f := s.to_float()
-	return f # INF and NAN are real floats (NAN compares false with everything, like GDScript)
-
-
-func _parse_prefixed(s: String, prefix: String, digits: String) -> Variant:
-	var negative := s.begins_with("-")
-	if negative or s.begins_with("+"):
-		s = s.substr(1)
-	if not s.begins_with(prefix):
-		return null
-
-	var body := s.substr(prefix.length())
-	if body.is_empty():
-		return null
-
-	var base := digits.length()
-	var value := 0
-	for ch in body:
-		var d := digits.find(ch)
-		if d < 0 or value > (_INT_MAX - d) / base:
-			return null
-		value = value * base + d
-	return -value if negative else value
 #endregion
 
 
