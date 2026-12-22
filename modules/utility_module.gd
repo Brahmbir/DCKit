@@ -72,7 +72,7 @@ func _wait_cmd() -> DCDefinition:
 			if not await ctx.wait_for(timer.timeout):
 				return DCResult.fail("Wait aborted.")
 
-			return DCResult.say("Waited %s." % duration_text),
+			return DCResult.say("Waited %s." % DCResult.escape(duration_text)),
 		"Pauses execution for a duration.",
 		[DCDefinition.Param.new("duration").describe("Examples: 500ms, 2s, 1m")],
 	).as_utility()

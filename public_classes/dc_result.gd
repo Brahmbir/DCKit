@@ -34,11 +34,13 @@ var _text := "" # bare source text
 
 #region Making results
 ## Success with data and optional display text. [code]ok(null)[/code] is a real null value.
+## The display text is shown as BBCode: wrap any user-supplied text in it with [method escape].
 static func ok(p_value: Variant = null, p_message := "") -> DCResult:
 	return _make(true, p_value, p_message)
 
 
 ## Success with text only: nothing to hand back, and [method has_value] is false.
+## The text is shown as BBCode: wrap any user-supplied text in it with [method escape].
 static func say(p_message: String) -> DCResult:
 	var r := _make(true, null, p_message)
 	r._has_value = false
@@ -58,6 +60,8 @@ static func _from_literal(s: String) -> DCResult:
 	return r
 
 
+## Makes text safe to put in a BBCode message: "[" is shown literally instead of starting a tag.
+## Failure messages and values are escaped for you; call this on user text inside ok() / say() messages and log messages.
 static func escape(text: String) -> String:
 	return text.replace("[", "[lb]")
 

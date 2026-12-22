@@ -33,12 +33,12 @@ func _sys_info_cmd() -> DCDefinition:
 						version.get("major", 0),
 						version.get("minor", 0),
 						version.get("patch", 0),
-						version.get("status", "Unknown"),
+						DCResult.escape(str(version.get("status", "Unknown"))),
 					],
-					"[b]OS[/b]: %s" % OS.get_name(),
+					"[b]OS[/b]: %s" % DCResult.escape(OS.get_name()),
 					"[b]Build[/b]: %s" % ("Debug" if debug else "Release"),
-					"[b]Renderer[/b]: %s" % renderer,
-					"[b]GPU[/b]: %s" % RenderingServer.get_video_adapter_name(),
+					"[b]Renderer[/b]: %s" % DCResult.escape(renderer),
+					"[b]GPU[/b]: %s" % DCResult.escape(RenderingServer.get_video_adapter_name()),
 				]
 			)
 
