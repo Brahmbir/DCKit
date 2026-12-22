@@ -2,53 +2,15 @@
 # Bool primitive — resolution logic and type definition.
 # Accessed via preload; no class_name.
 #
-# extract() behaviour by origin
-#
-#   LITERAL  "true"  "yes"  "1"  "on"  (case-insensitive) → true
-#   LITERAL  "false" "no"   "0"  "off" (case-insensitive) → false
-#   LITERAL  anything else                            → null
-#   nested / cmd  bool                                  → returned directly
-#   nested / cmd  int     0                             → false
-#   nested / cmd  int     nonzero                       → true
-#   nested / cmd  String                                → same rules as LITERAL
-#   nested / cmd  anything else                         → null
-#
-# Accepted literal strings
-#
-#   truthy  — "true"  "True"  "TRUE"  "yes"  "1"
-#   falsy   — "false" "False" "FALSE" "no"   "0"
-#
-#   "yes" and "no" are included because they appear naturally in console usage.
-#   Anything outside this set is null — no silent coercion from arbitrary strings.
-#
-# Usage in other type files
-#
-#   const DCBool = preload("./t_bool.gd")
-#
-#   var b = DCBool.extract(parts[0])
-#   if b == null:
-#       return DCResult.fail("part 'flag': expected true/false, got %s." % ...)
+# One rule, Literal.to_bool: zero, "" and "false" are false; every other number or text is true.
 extends "../type_authoring.gd"
 
 const Keywords := _DCKitNS.Keywords
-const _TRUTHY := [Keywords.TRUE, "yes", "1", "on"]
-const _FALSY := [Keywords.FALSE, "no", "0", "off"]
 
 
-# Core extraction
-# Returns true, false, or null.
 # null means the value cannot be interpreted as a boolean.
 static func extract(val: DCResult) -> Variant:
-	var r := val.value
-	if r == null:
-		return null
-	if r is bool:
-		return r
-	if r is int:
-		return r != 0
-	if r is String:
-		return _parse_string(r as String)
-	return null
+	return _DCKitNS.Literal.to_bool(val.value)
 
 
 # Part hint factory
@@ -71,7 +33,7 @@ static func part_hint(p_name: String, p_desc: String = "") -> DCType.Part:
 static func create() -> DCType:
 	return (
 		DCType
-		.new("Bool", "Converts a value to a [b]boolean[/b].\n[color=gray]Bool()  →  false[/color]\nAccepted: [b]true[/b] / [b]false[/b], [b]yes[/b] / [b]no[/b], [b]1[/b] / [b]0[/b]")
+		.new("Bool", "Converts a value to a [b]boolean[/b].\n[color=gray]Bool()  →  false[/color]\nFalse: [b]false[/b], [b]0[/b] and empty text. Everything else is [b]true[/b].")
 		.returns(TYPE_BOOL)
 		.signature(
 			"Zero value — false",
@@ -85,24 +47,15 @@ static func create() -> DCType:
 				part_custom(
 					"value",
 					"<bool>",
-					"[b]true[/b] / [b]yes[/b] / [b]1[/b]  or  [b]false[/b] / [b]no[/b] / [b]0[/b]",
+					"[b]false[/b], [b]0[/b] and empty text are false; anything else is true",
 					extract,
-					"a boolean (true/false, yes/no, 1/0)",
+					"a boolean",
 					[TYPE_BOOL, TYPE_INT, TYPE_STRING],
 					func():
-						return ["true", "false", "yes", "no", "1", "0", "on", "off"],
+						return Keywords.BOOLS,
 				),
 			],
 			func(b):
 				return b,
 		)
 	)
-
-
-static func _parse_string(s: String) -> Variant:
-	var lower := s.strip_edges().to_lower()
-	if lower in _TRUTHY:
-		return true
-	if lower in _FALSY:
-		return false
-	return null

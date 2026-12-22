@@ -97,23 +97,6 @@ func value_text() -> String:
 	return var_to_str(value)
 
 
-## Whether the result counts as true in conditions. A failure, null, 0, 0.0 and the strings "", "false"
-## and "0" are false; everything else, including empty arrays and dictionaries, is true.
-func is_truthy() -> bool:
-	if not success:
-		return false
-	match typeof(value):
-		TYPE_NIL:
-			return false
-		TYPE_BOOL:
-			return value
-		TYPE_INT, TYPE_FLOAT:
-			return value != 0
-		TYPE_STRING:
-			return not (value.strip_edges().to_lower() in ["", "false", "0"])
-	return true
-
-
 ## The message, prefixed on failure with the command that produced it. Use this to embed or display errors.
 func full_message() -> String:
 	if success or _source.is_empty():

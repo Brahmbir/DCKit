@@ -128,11 +128,14 @@ static func _check_scalar(v: Variant, spec: Dictionary) -> String:
 
 # A bare literal is a String until its type says otherwise.
 static func _typed(v: Variant, spec: Dictionary) -> Variant:
+	if spec.get("type", TYPE_NIL) == TYPE_BOOL:
+		var truth: Variant = _DCKitNS.Literal.to_bool(v)
+		return v if truth == null else truth
 	if v is String:
 		var t: int = spec.get("type", TYPE_NIL)
 		if t == TYPE_COLOR and Color.html_is_valid(v):
 			return Color.html(v)
-		if t in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL]:
+		if t in [TYPE_INT, TYPE_FLOAT]:
 			var read: Variant = _DCKitNS.Literal.read(v, t)
 			if read != null:
 				return read

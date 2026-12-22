@@ -43,15 +43,15 @@ func _if_cmd() -> DCDefinition:
 				return DCResult.fail("Requires 2 or 3 arguments:  if (condition) (then) [else]")
 
 			var condition := await ctx.arg(0)
-			if condition.is_truthy():
+			if _truthy(condition):
 				return await ctx.arg(1)
 
 			if ctx.arg_count() == 3:
 				return await ctx.arg(2)
-			return _ok(condition.is_truthy()),
+			return _ok(_truthy(condition)),
 		"Evaluates a condition and runs one of two branches.\n"
-		+ "A result is [b]truthy[/b] when it succeeds and its value is not "
-		+ "[code]\"\"[/code], [code]\"false\"[/code], or [code]\"0\"[/code].",
+		+ "A result is [b]truthy[/b] when it succeeds and its value is not null, zero, "
+		+ "empty text or [code]\"false\"[/code].",
 		[
 			DCDefinition
 			.Param
@@ -71,7 +71,7 @@ func _not_cmd() -> DCDefinition:
 				return DCResult.fail("Requires exactly one argument.")
 
 			var result := await ctx.arg(0)
-			return _ok(not result.is_truthy()),
+			return _ok(not _truthy(result)),
 		"Returns [b]true[/b] if its argument is falsy, [b]false[/b] if truthy.",
 		[DCDefinition.Param.new("value").describe("Any command or literal value.")],
 	)
@@ -87,7 +87,7 @@ func _and_cmd() -> DCDefinition:
 			var last := DCResult.say("Success")
 			for i in ctx.arg_count():
 				last = await ctx.arg(i)
-				if not last.is_truthy():
+				if not _truthy(last):
 					return last
 
 			return last,
@@ -107,7 +107,7 @@ func _or_cmd() -> DCDefinition:
 			var last := DCResult.say("Success")
 			for i in ctx.arg_count():
 				last = await ctx.arg(i)
-				if last.is_truthy():
+				if _truthy(last):
 					return last
 
 			return last,
@@ -220,7 +220,7 @@ func _while_cmd() -> DCDefinition:
 				if not await ctx.checkpoint():
 					return DCResult.fail("While aborted.")
 				var condition := await ctx.arg(0, false)
-				if not condition.is_truthy():
+				if not _truthy(condition):
 					break
 				for arg_index in range(1, ctx.arg_count()):
 					last = await ctx.arg(arg_index, false)
@@ -492,6 +492,14 @@ func _to_number(v: Variant) -> Variant:
 		return null
 
 	return _DCKitNS.Literal.read_number(v)
+
+
+# A failed or empty result is false; a value follows the bool rule (Literal.to_bool), other types are true.
+static func _truthy(result: DCResult) -> bool:
+	if not result.success or result.value == null:
+		return false
+	var truth: Variant = _DCKitNS.Literal.to_bool(result.value)
+	return true if truth == null else truth
 
 
 ## Null when OK. Too few args fails; extra args only warn and are never resolved.

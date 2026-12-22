@@ -63,6 +63,26 @@ static func read_number(text: String) -> Variant:
 	return read_int(text) if _is_integer(text.strip_edges()) else read_float(text)
 
 
+## The one truthiness rule, shared by Bool(), bool params and the logic module.
+## Numbers: zero (and nan) is false. Text: "" and "false" are false, a number follows the number rule,
+## anything else is true. null when the value is not a bool, number or text.
+static func to_bool(value: Variant) -> Variant:
+	if value is bool:
+		return value
+	if value is int or value is float:
+		return value != 0 and not is_nan(value)
+	if not (value is String or value is StringName):
+		return null
+	var text := String(value).strip_edges()
+	if text.is_empty():
+		return false
+	var n: Variant = read_float(text)
+	if n != null:
+		return to_bool(n)
+	return text.to_lower() != _Keywords.FALSE
+
+
+## Strictly the words true / false.
 static func read_bool(text: String) -> Variant:
 	return _Keywords.bool_of(text.strip_edges().to_lower())
 
