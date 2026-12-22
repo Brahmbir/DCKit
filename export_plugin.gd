@@ -4,20 +4,25 @@ extends EditorExportPlugin
 const Utils = preload("./utils/utils.gd")
 
 const INCLUDE_FILES := [
+	# public helper
+	"keywords.gd",
+	"literal.gd",
+	"spec_base.gd",
+	# Global classes
 	"dc_analysis_result.gd",
+	"dc_console_config.gd",
 	"dc_context.gd",
-	"dc_module.gd",
-	"dc_result.gd",
 	"dc_definition.gd",
 	"dc_hint.gd",
+	"dc_module.gd",
+	"dc_result.gd",
 	"dc_type.gd",
-	"utils.gd",
-	"literal.gd",
 	"dc_ui_config.gd",
-	"spec_base.gd",
-	"keywords.gd",
+	# utills
+	"utils.gd",
 	"backend_interface.gd",
 	"ui_interface.gd",
+	# Autoload
 	"dckit_autoload.gd",
 ]
 

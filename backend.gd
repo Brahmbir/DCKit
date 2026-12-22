@@ -5,12 +5,12 @@ const CORE_BUILTIN_MODULES: Array[Script] = [
 	preload("./modules/diagnostics_module.gd"),
 ]
 const OPTIONAL_BUILTIN_MODULES: Array[Dictionary] = [
-	{ "path": preload("./modules/utility_module.gd"), "setting": _DCKitSetting.MODULES_UTILITY },
-	{ "path": preload("./modules/logic_module.gd"), "setting": _DCKitSetting.MODULES_LOGIC },
-	{ "path": preload("./modules/math_module.gd"), "setting": _DCKitSetting.MODULES_MATH },
-	{ "path": preload("./modules/string_module.gd"), "setting": _DCKitSetting.MODULES_STRING },
-	{ "path": preload("./modules/batch_module.gd"), "setting": _DCKitSetting.MODULES_BATCH },
-	{ "path": preload("./modules/system_module.gd"), "setting": _DCKitSetting.MODULES_SYSTEM },
+	{ "script": preload("./modules/utility_module.gd"), "setting": _DCKitSetting.MODULES_UTILITY },
+	{ "script": preload("./modules/logic_module.gd"), "setting": _DCKitSetting.MODULES_LOGIC },
+	{ "script": preload("./modules/math_module.gd"), "setting": _DCKitSetting.MODULES_MATH },
+	{ "script": preload("./modules/string_module.gd"), "setting": _DCKitSetting.MODULES_STRING },
+	{ "script": preload("./modules/batch_module.gd"), "setting": _DCKitSetting.MODULES_BATCH },
+	{ "script": preload("./modules/system_module.gd"), "setting": _DCKitSetting.MODULES_SYSTEM },
 ]
 
 const UI_HOST_PRIVATE_INTERFACE = preload("./ui/dckit_host_interface.gd")
