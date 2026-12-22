@@ -14,10 +14,9 @@ const Contract := preload("./contract.gd")
 ## - A lambda (or any callable without a named method) has no readable parameter types.
 ## - An Object argument (Node, Resource, any class) can't be checked reliably: Godot reports an inner class or
 ##   a preloaded script as its native base, and rejects a wrong one silently. Those use a (ctx) handler.
-static func refusal(fn: Callable) -> String:
+static func refusal(fn: Callable, info: Dictionary) -> String:
 	if not fn.is_valid():
 		return "the callable is not valid."
-	var info := _method_info(fn)
 	if info.is_empty():
 		return "its parameter types can't be read (lambda or anonymous function). Register a named, typed method instead."
 	var margs: Array = info.get("args", [])
@@ -26,15 +25,19 @@ static func refusal(fn: Callable) -> String:
 		if _takes_object(margs[i], obj):
 			return (
 				"argument '%s' takes an Object (a Node, Resource or class). Register this command with "
-				+ "register_def() and a (ctx) handler, and validate the object there."
+				+ "register_definition() and a (ctx) handler, and validate the object there."
 			) % margs[i].get("name", "arg%d" % i)
 	return ""
 
 
 ## The definition and its contract, as { "def": DCDefinition, "contract": Contract }. The caller has already
 ## checked refusal(); the registry stores the pair.
-static func build(p_name: String, fn: Callable, p_description: String) -> Dictionary:
-	var info := _method_info(fn)
+static func build(
+	p_name: String,
+	fn: Callable,
+	p_description: String,
+	info: Dictionary,
+) -> Dictionary:
 	var returns_nothing := _returns_nothing(info)
 	var margs: Array = info.get("args", [])
 	var count := fn.get_argument_count()
@@ -163,7 +166,7 @@ static func _returns_nothing(info: Dictionary) -> bool:
 	)
 
 
-static func _method_info(fn: Callable) -> Dictionary:
+static func method_info(fn: Callable) -> Dictionary:
 	var obj := fn.get_object()
 	if obj == null:
 		return { }

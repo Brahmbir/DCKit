@@ -89,11 +89,12 @@ func register_method(p_name: String, fn: Callable, description: String = "") -> 
 	if not fn.is_valid():
 		_DCKitNS.error("DCKit.register_method('%s')" % p_name, "invalid callable")
 		return false
-	var why := _DCKitNS.Registries.PlainCommand.refusal(fn)
+	var info := _DCKitNS.Registries.PlainCommand.method_info(fn)
+	var why := _DCKitNS.Registries.PlainCommand.refusal(fn, info)
 	if not why.is_empty():
 		log_error("register_method('%s') refused: %s" % [p_name, why])
 		return false
-	var built := _DCKitNS.Registries.PlainCommand.build(p_name, fn, description)
+	var built := _DCKitNS.Registries.PlainCommand.build(p_name, fn, description, info)
 	return _cmd_reg.register(built.def, "", built.contract)
 
 

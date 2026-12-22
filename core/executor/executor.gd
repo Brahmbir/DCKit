@@ -279,7 +279,7 @@ func _execute(
 
 	if not handler.is_valid():
 		return DCResult.fail("Unknown command '%s'." % node.name)
-	# The handler field is public, so it may have been reassigned after register() checked it.
+	# The handler field is public, so it may have been reassigned after register_method() checked it.
 	var handler_problem := _DCKitNS.Registries.CommandRegistry._handler_refusal(handler)
 	if not handler_problem.is_empty():
 		return DCResult.fail("Command '%s': %s." % [definition.name, handler_problem])
@@ -356,7 +356,7 @@ func _execute(
 			msg += " " + definition.deprecated_message
 		_log_system(msg, cmd_ctx.breadcrumb)
 
-	# A handler takes the context or nothing (register() refuses anything else).
+	# A handler takes the context or nothing (register_method() refuses anything else).
 	var arity_error: String = "" if contract == null else contract.arity_error(node.args.size())
 	var raw_result = (
 		DCResult.fail(arity_error)

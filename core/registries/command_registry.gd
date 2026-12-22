@@ -16,12 +16,15 @@ var _contracts: Dictionary = { } # registry key → Contract; only plain command
 ## still registered.
 func register(def: DCDefinition, owner: String = "", contract: Contract = null) -> bool:
 	if def == null:
-		_DCKitNS.error("CommandRegistry.register()", "definition is null")
+		_DCKitNS.error("CommandRegistry.register_method()", "definition is null")
 		return false
 
-	var where := "CommandRegistry.register('%s')" % def.name
+	var where := "CommandRegistry.register_method('%s')" % def.name
 	if def.is_fixed_arity and contract == null:
-		_DCKitNS.error(where, "built from a plain function; register it with DCKit.register()")
+		_DCKitNS.error(
+			where,
+			"built from a plain function; register it with DCKit.register_method()",
+		)
 		return false
 	var why := _handler_refusal(def.handler)
 	if not why.is_empty():
