@@ -41,7 +41,8 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	state_data[_DCKitNS.UI.State.EXECUTE]["icon"] = btn_icon_exe
 	state_data[_DCKitNS.UI.State.ABORT]["icon"] = btn_icon_abo
-	_bg = get_theme_stylebox("panel").duplicate() as StyleBoxFlat # radius/margins only
+	var panel := get_theme_stylebox("panel")
+	_bg = panel.duplicate() as StyleBoxFlat if panel is StyleBoxFlat else StyleBoxFlat.new() # radius/margins only
 
 	hidden_btn.pressed.connect(pressed.emit)
 	hidden_btn.mouse_entered.connect(_set_look.bind(Look.HOVER))

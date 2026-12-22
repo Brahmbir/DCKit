@@ -73,7 +73,9 @@ func set_layout(new_val: Layout) -> void:
 
 func setup(autocomplete: _DCKitNS.Core.AutoComplete) -> void:
 	_autocomplete = autocomplete
-	_autocomplete.autocomplete_need_update.connect(_on_autocomplete_need_update)
+
+	if not _autocomplete.autocomplete_need_update.is_connected(_on_autocomplete_need_update):
+		_autocomplete.autocomplete_need_update.connect(_on_autocomplete_need_update)
 
 
 func is_open() -> bool:

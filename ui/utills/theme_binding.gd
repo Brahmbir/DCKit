@@ -97,6 +97,7 @@ static func apply(theme: Theme, roles: Dictionary) -> void:
 		theme.set_color(k, TYPE, roles[k])
 
 
+# Only StyleBoxFlat resources can receive role-based fill and border colors.
 # One private copy per (type, item): roles can never leak into a shared sub-resource or default_theme.
 static func _own(theme: Theme, own: Dictionary, type: String, item: String) -> StyleBoxFlat:
 	var key := type + "/" + item

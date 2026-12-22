@@ -28,20 +28,21 @@ const InfoCompInterface = preload("./info_panel_component/info_comp_base.gd")
 ## Stretch ratio the curve's top (Y = 1) maps to.
 @export_range(0.0, 2.0, 0.01) var max_ratio: float = 1.5
 
-@onready var control: Control = $HBoxContainer/Control
-
 var _budget_queued := false
+
+@onready var control: Control = $HBoxContainer/Control
 
 
 func _enter_tree() -> void:
-	_DCKitNS.UI.mobile_layout.changed.connect(_change_layout)
+	_link(_DCKitNS.UI.mobile_layout.changed, _change_layout)
 
 	var parent := get_parent_control()
-	if parent and not Engine.is_editor_hint() and not parent.resized.is_connected(_refresh_width):
-		parent.resized.connect(_refresh_width)
+	if parent and not Engine.is_editor_hint():
+		_link(parent.resized, _refresh_width)
+
 	if not Engine.is_editor_hint():
 		_link(parent.resized if parent else Signal(), _queue_budget)
-		_link(item_rect_changed, _queue_budget) # siblings below grew or shrank
+		_link(item_rect_changed, _queue_budget)
 
 
 func _ready() -> void:
@@ -51,10 +52,14 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	var parent := get_parent_control()
-	if parent and parent.resized.is_connected(_refresh_width):
-		parent.resized.disconnect(_refresh_width)
+	if parent:
+		_unlink(parent.resized, _refresh_width)
 
-	_DCKitNS.UI.mobile_layout.changed.disconnect(_change_layout)
+	_unlink(_DCKitNS.UI.mobile_layout.changed, _change_layout)
+	_unlink(item_rect_changed, _queue_budget)
+
+	if parent:
+		_unlink(parent.resized, _queue_budget)
 
 
 func _notification(what: int) -> void:
@@ -109,10 +114,12 @@ func set_active(index: int) -> void:
 
 
 func _shortcut_input(event: InputEvent) -> void:
+	if not info_panel:
+		return
+
 	if _DCKitNS.UI.shortcut_pressed(event, toggle_shortcut):
 		info_panel.toggle()
 		get_viewport().set_input_as_handled()
-		return
 
 
 func _flow() -> Array[Control]:
@@ -170,6 +177,11 @@ func _update_budget() -> void:
 func _link(sig: Signal, fn: Callable) -> void:
 	if not sig.is_null() and not sig.is_connected(fn):
 		sig.connect(fn)
+
+
+func _unlink(sig: Signal, fn: Callable) -> void:
+	if not sig.is_null() and sig.is_connected(fn):
+		sig.disconnect(fn)
 
 
 func _refresh_width() -> void:
