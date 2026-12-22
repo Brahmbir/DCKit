@@ -43,11 +43,13 @@ const TEMPLATE_QUOTE = "syntax/template_quote"
 
 const ENABLED_IN_RELEASE = "export/enable_in_release"
 
+## Log files contain commands exactly as typed, including any passwords or tokens.
 const LOGGING_ENABLED = "logging/enabled"
 const LOGGING_DIRECTORY = "logging/directory"
 const LOGGING_MAX_SESSION_FILES = "logging/max_session_files"
 const LOGGING_PRINT_THRESHOLD = "logging/print_threshold"
 
+## Saved history contains commands exactly as typed, including any passwords or tokens.
 const HISTORY_ENABLED = "cmd_history/enabled"
 const HISTORY_DIRECTORY = "cmd_history/directory"
 const HISTORY_LIMIT = "cmd_history/limit"

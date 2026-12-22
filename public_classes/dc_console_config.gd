@@ -97,5 +97,5 @@ enum Level {
 @export var overrides := { }:
 	## role name -> Color, applied last, e.g. { "surface": Color.BLACK }
 	set(v):
-		overrides = v
+		overrides = v.duplicate() # later edits to the caller's dictionary must not leak in
 		emit_changed()

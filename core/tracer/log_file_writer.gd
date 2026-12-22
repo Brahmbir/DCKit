@@ -1,4 +1,6 @@
 ## Writes the log to one file per session under the log directory, keeping only the newest few.
+## WARNING: commands are written as typed, so passwords, tokens and other sensitive input end up in
+## these files. Turn off DCKit's "logging/enabled" setting if that is not acceptable.
 extends RefCounted
 
 const _SUFFIX := "_session.log"
