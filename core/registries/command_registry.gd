@@ -41,6 +41,7 @@ func register(def: DCDefinition, owner: String = "", contract: Contract = null) 
 
 
 ## Removes a command and all its aliases. Returns false (and warns) if it is locked or absent.
+## unregister_owner ignores locked.
 func unregister(name: String) -> bool:
 	var def: DCDefinition = get_definition(name)
 
