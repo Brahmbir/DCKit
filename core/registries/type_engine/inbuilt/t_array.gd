@@ -50,7 +50,7 @@ static func create() -> DCType:
 static func any_extract(val: DCResult) -> Variant:
 	if not val.success:
 		return null
-	if not (val.is_literal() and val.value is String):
+	if not val.is_literal() or val._quoted or not val.value is String:
 		return val.value
 	var s: String = val.value.strip_edges()
 	if s.is_valid_int():
@@ -97,7 +97,7 @@ static func type_part(p_name: String, p_desc: String) -> DCType.Part:
 static func raw_extract(val: DCResult) -> Variant:
 	if not val.success:
 		return null
-	return [val.is_literal() and val.value is String, val.value]
+	return [val.is_literal() and val.value is String, val.value, val._text, val._quoted]
 
 
 static func raw_part(p_name: String, p_desc: String) -> DCType.Part:
@@ -117,7 +117,9 @@ static func raw_part(p_name: String, p_desc: String) -> DCType.Part:
 static func fit(item: Array, type: int) -> Array:
 	var v = item[1]
 	if type == TYPE_NIL:
-		return [true, infer(v) if item[0] else v]
+		return [true, infer(v) if item[0] and not item[3] else v]
+	if type in [TYPE_STRING, TYPE_STRING_NAME] and item[2] != "":
+		return [true, type_convert(item[2], type)]
 	if typeof(v) == type:
 		return [true, v]
 	if item[0] and v is String:
@@ -164,7 +166,7 @@ static func safe(v: Variant) -> Variant:
 
 
 static func any_part(p_name: String, p_desc := "") -> DCType.Part:
-	return part_custom(
+	var p := part_custom(
 		p_name,
 		"<any>",
 		p_desc,
@@ -172,3 +174,5 @@ static func any_part(p_name: String, p_desc := "") -> DCType.Part:
 		"any value",
 		range(TYPE_BOOL, TYPE_MAX),
 	)
+	p.nullable = true
+	return p

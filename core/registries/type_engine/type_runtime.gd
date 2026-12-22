@@ -79,7 +79,7 @@ static func _run(
 		for i in parts.size() if not s.parts.is_empty() else 0:
 			var part: DCType.Part = s.parts[mini(i, s.parts.size() - 1)]
 			var v = _extract(part, parts[i], consts, resolver)
-			if v == null:
+			if v == null and not (part.nullable and parts[i].success and parts[i].value == null):
 				failure = _part_error(type_name, part, parts[i], consts, resolver)
 				break
 			values.append(v)

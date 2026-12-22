@@ -76,8 +76,11 @@ static func build(p_name: String, fn: Callable, p_description: String) -> Dictio
 			var r: DCResult = await ctx.arg(i)
 			if not r.success:
 				return r
+			var v: Variant = r.value
+			if types[i] in [TYPE_STRING, TYPE_STRING_NAME] and not r._text.is_empty():
+				v = r._text
 			var c := _fit(
-				_lookup(r.value, contract.rule_at(i).get("enum", { })),
+				_lookup(v, contract.rule_at(i).get("enum", { })),
 				types[i],
 				sigs[i],
 				key_sigs[i],

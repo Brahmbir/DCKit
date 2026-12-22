@@ -91,8 +91,6 @@ var _script_roots: Array[DCContext] = []
 
 var _root_exec: _DCKitNS.Executor.Execution = null # the user's run only; nested run_nested never replaces it
 
-var _abort_requested := false
-
 
 func _init(
 	cmd_reg: _DCKitNS.Registries.CommandRegistry,
@@ -122,6 +120,7 @@ func get_state() -> _DCKitNS.Executor.ExecutorState:
 
 
 func reset() -> void:
+	abort()
 	_active_ctx = null
 	_tracker.end()
 
@@ -143,15 +142,18 @@ func run(raw: String) -> DCResult:
 	)
 
 	_tracker.begin(exec, raw)
-	_abort_requested = false
+
 	var result: DCResult = await _run_execution(exec)
-	_tracker.end()
+	if _tracker.current() == exec: # a reset() run must not end the new one
+		_tracker.end()
 	command_executed.emit(raw, result)
 	return result
 
 
 func abort() -> void:
-	_abort_requested = true
+	if _tracker.current() != null:
+		_tracker.current().call_stack.aborted = true
+
 	for root in _script_roots.duplicate():
 		root.abort()
 	if _active_ctx != null:
@@ -206,7 +208,7 @@ func _run_execution(exec: _DCKitNS.Executor.Execution) -> DCResult:
 	# failed. A skipped command does not change that status (same as sh / bash).
 	var last_ok := true
 	for i in total:
-		if _abort_requested:
+		if exec.call_stack.aborted or (exec.abort_root != null and exec.abort_root.is_aborted()):
 			return DCResult.fail("Aborted.")
 		var cmd: _DCKitNS.Analyzer.Parser.CommandNode = exec.commands[i]
 		var skip: bool = (
@@ -346,7 +348,7 @@ func _execute(
 	if profiled:
 		profiler.end()
 
-	if is_root:
+	if is_root and _active_ctx == cmd_ctx: # was: if is_root:
 		_active_ctx = null
 
 	var result := _normalise(raw_result)
@@ -418,7 +420,7 @@ func _resolve_group(node, exec: _DCKitNS.Executor.Execution, root_ctx: DCContext
 	var last := DCResult.say("")
 	var last_ok := true
 	for cmd in node.commands:
-		if _abort_requested:
+		if exec.call_stack.aborted or (exec.abort_root != null and exec.abort_root.is_aborted()):
 			return DCResult.fail("Aborted.")
 		if (cmd.link == Link.AND and not last_ok) or (cmd.link == Link.OR and last_ok):
 			continue
@@ -588,12 +590,12 @@ func _resolve_dict(
 
 
 # A command argument gets its natural type too: 5 → int, true → bool. Any other word stays text.
-func _literal_result(node: _DCKitNS.Analyzer.Parser.StringNode) -> DCResult:
-	var v: Variant = _collection_literal(node)
-	if v is String:
-		return DCResult._from_literal(v)
-	var r := DCResult.ok(v)
+func _literal_result(node) -> DCResult:
+	var r := DCResult.ok(_collection_literal(node))
 	r._literal = true
+	r._quoted = node.quoted
+	if not node.quoted:
+		r._text = node.value
 	return r
 
 

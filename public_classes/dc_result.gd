@@ -28,6 +28,8 @@ var message: String
 var _has_value := true
 var _literal := false
 var _source := ""
+var _quoted := false
+var _text := "" # bare source text
 
 
 #region Making results
@@ -52,6 +54,7 @@ static func fail(p_message := "") -> DCResult:
 static func _from_literal(s: String) -> DCResult:
 	var r := _make(true, s, "")
 	r._literal = true
+	r._quoted = true
 	return r
 
 
@@ -77,6 +80,8 @@ func is_literal() -> bool:
 
 ## The value as a string: "" for null, a string as itself, anything else as var_to_str().
 func value_text() -> String:
+	if not _text.is_empty():
+		return _text
 	if value == null:
 		return ""
 	if value is String:

@@ -53,6 +53,7 @@ class CallStack:
 	var frames: Array = []
 	# Variables being resolved in this tree right now (circular guard).
 	var resolving: Array[String] = []
+	var aborted := false
 
 	var _execution_depth: int = 0
 	var _argument_depth: int = 0
@@ -160,6 +161,10 @@ class StateTracker extends RefCounted:
 
 	func snapshot() -> _DCKitNS.Executor.ExecutorState:
 		return _state.duplicate()
+
+
+	func current() -> _DCKitNS.Executor.Execution:
+		return _root
 
 
 	func begin(exec: _DCKitNS.Executor.Execution, raw: String) -> void:

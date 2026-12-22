@@ -269,6 +269,7 @@ class Part extends RefCounted:
 	var name: String # Slot label shown in the info panel   e.g. "x"
 	var type_hint: String # Type label                           e.g. "<float>"
 	var description: String # BBCode — shown below the slot label
+	var nullable := false
 	var spec: Variant:
 		# see DCHint; assign any shorthand to replace it, completions() adds to it
 		get:
