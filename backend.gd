@@ -5,12 +5,12 @@ const CORE_BUILTIN_MODULES: Array[Script] = [
 	preload("./modules/diagnostics_module.gd"),
 ]
 const OPTIONAL_BUILTIN_MODULES: Array[Dictionary] = [
-	{ "path": "modules/utility_module.gd", "setting": _DCKitSetting.MODULES_UTILITY },
-	{ "path": "modules/logic_module.gd", "setting": _DCKitSetting.MODULES_LOGIC },
-	{ "path": "modules/math_module.gd", "setting": _DCKitSetting.MODULES_MATH },
-	{ "path": "modules/string_module.gd", "setting": _DCKitSetting.MODULES_STRING },
-	{ "path": "modules/batch_module.gd", "setting": _DCKitSetting.MODULES_BATCH },
-	{ "path": "modules/system_module.gd", "setting": _DCKitSetting.MODULES_SYSTEM },
+	{ "path": preload("./modules/utility_module.gd"), "setting": _DCKitSetting.MODULES_UTILITY },
+	{ "path": preload("./modules/logic_module.gd"), "setting": _DCKitSetting.MODULES_LOGIC },
+	{ "path": preload("./modules/math_module.gd"), "setting": _DCKitSetting.MODULES_MATH },
+	{ "path": preload("./modules/string_module.gd"), "setting": _DCKitSetting.MODULES_STRING },
+	{ "path": preload("./modules/batch_module.gd"), "setting": _DCKitSetting.MODULES_BATCH },
+	{ "path": preload("./modules/system_module.gd"), "setting": _DCKitSetting.MODULES_SYSTEM },
 ]
 
 const UI_HOST_PRIVATE_INTERFACE = preload("./ui/dckit_host_interface.gd")
@@ -54,11 +54,11 @@ func _init() -> void:
 
 func init_ui() -> UI_HOST_INTERFACE:
 	var dckit_host := DCKIT_HOST.instantiate() as UI_HOST_INTERFACE
-	_dckit_host_ref = weakref(dckit_host)
-
 	if not dckit_host:
 		_DCKitNS.error("DCKit.init_ui()", "DCKIT_HOST is `null`")
 		return null
+
+	_dckit_host_ref = weakref(dckit_host)
 
 	dckit_host.ready.connect(dckit_host.hide_console)
 	dckit_host.set_connection_request_callback(_on_host_connection_requested)
@@ -368,9 +368,7 @@ func _load_builtin_modules() -> void:
 		if not _DCKitSetting.is_module_enabled(entry.setting):
 			continue
 
-		var module_res := (
-			load(get_script().resource_path.get_base_dir().path_join(entry.path)) as Script
-		)
+		var module_res: Script = entry.script
 
 		if module_res and module_res.can_instantiate():
 			_register_module(module_res.new(), true)

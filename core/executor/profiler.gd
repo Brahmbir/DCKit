@@ -1,7 +1,7 @@
 extends RefCounted
 
 var enabled := false
-var root: ProfilerNode = null
+var roots: Array[ProfilerNode] = []
 
 var _stack: Array[ProfilerNode] = []
 
@@ -12,7 +12,7 @@ func begin(command: String) -> void:
 	node.start_us = Time.get_ticks_usec()
 
 	if _stack.is_empty():
-		root = node
+		roots.append(node)
 	else:
 		_stack.back().children.append(node)
 
@@ -27,18 +27,19 @@ func end() -> void:
 
 
 func reset() -> void:
-	root = null
+	roots.clear()
 	_stack.clear()
 
 
 func report() -> String:
-	if root == null:
+	if roots.is_empty():
 		return "No profiling data."
-
 	var out: PackedStringArray = []
-	_print(root, "", true, out)
-	out.append("")
-	out.append("Total: %.3f ms" % root.total_ms())
+	var total := 0.0
+	for r in roots:
+		_print(r, "", true, out)
+		total += r.total_ms()
+	out.append("\nTotal: %.3f ms" % total)
 	return "\n".join(out)
 
 

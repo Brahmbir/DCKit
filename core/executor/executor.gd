@@ -163,9 +163,21 @@ func abort() -> void:
 		command_aborted.emit()
 
 
+var _read_depth := 0
+var _read_frame := -1
+
+
 ## Async read for code outside a running command (autoloads, game scripts).
 ## Same resolver as $name, so live values behave identically.
 func resolve_var(key: String) -> DCResult:
+	var frame := Engine.get_process_frames()
+	if frame != _read_frame:
+		_read_frame = frame
+		_read_depth = 0
+	if _read_depth >= MAX_ARGUMENT_DEPTH:
+		return DCResult.fail("Variable '$%s': recursion too deep." % key)
+	_read_depth += 1
+
 	var root := DCContext.new([], Callable()) # non-null: not a "root run"
 	var exec := _DCKitNS.Executor.Execution.new(
 		"",
@@ -177,6 +189,8 @@ func resolve_var(key: String) -> DCResult:
 	var node := _DCKitNS.Analyzer.Parser.VariableNode.new(key)
 	var result: DCResult = await _resolve_variable(node, exec, root)
 	_script_roots.erase(root)
+
+	_read_depth = maxi(_read_depth - 1, 0)
 	return result
 
 
