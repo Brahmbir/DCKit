@@ -239,9 +239,9 @@ func _open_quote(tokens: Array, i: int) -> String:
 #region SOURCES
 func _command_items(prefix: String) -> Array:
 	var out: Array = []
-	for def in _cmd_reg.get_matching(prefix):
+	for def in _cmd_reg.get_matching(prefix, MAX_ITEMS):
 		out.append(CompletionItem.new(def.name, CompletionItem.Kind.COMMAND, def.description))
-	for alias in _cmd_reg.get_alias_matches(prefix):
+	for alias in _cmd_reg.get_alias_matches(prefix, MAX_ITEMS - out.size()):
 		out.append(
 			CompletionItem.new(
 				alias.alias,
@@ -266,11 +266,19 @@ func _close_types(items: Array, cur: int, loc: Dictionary) -> Array:
 
 func _type_items(prefix: String) -> Array:
 	var out: Array = []
-	var p := prefix.to_lower()
-	for def in _type_reg.get_all():
-		if def.name.to_lower().begins_with(p):
-			out.append(CompletionItem.new(def.name, CompletionItem.Kind.TYPE, def.description))
+	for def in _type_reg.get_prefixed(prefix, MAX_ITEMS):
+		out.append(CompletionItem.new(def.name, CompletionItem.Kind.TYPE, def.description))
 	return out
+
+
+# The one constructor a typed slot accepts, if what is typed leads to it.
+func _type_named(type_name: String, prefix: String) -> Array:
+	var def = _type_reg.get_definition(type_name)
+	if def == null or def.name != type_name or not type_name.to_lower().begins_with(
+			prefix.to_lower()
+		):
+		return []
+	return [CompletionItem.new(def.name, CompletionItem.Kind.TYPE, def.description)]
 
 
 # $name  ${name}  — the closing brace is only added when none follows the cursor.
@@ -669,10 +677,7 @@ func _typed_items(type, loc: Dictionary) -> Array:
 			)
 		if in_text:
 			return consts
-		return consts + _type_items(loc.prefix).filter(
-			func(i):
-				return i.label == "float",
-		)
+		return consts + _type_named("float", loc.prefix)
 	# Untyped and object slots accept null. Only offered once something is typed: it would
 	# otherwise crowd every empty slot, and inside text it would be the plain string "null".
 	var nulls: Array = []
@@ -682,10 +687,7 @@ func _typed_items(type, loc: Dictionary) -> Array:
 	if in_text or type == TYPE_NIL:
 		return nulls
 	var wanted := type_string(type)
-	return nulls + _type_items(loc.prefix).filter(
-		func(i):
-			return i.label == wanted,
-	)
+	return nulls + _type_named(wanted, loc.prefix)
 
 
 func _collection_spec(scope) -> Dictionary:

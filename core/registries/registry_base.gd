@@ -16,6 +16,7 @@ var _sorted: Array = [] # definitions by name, rebuilt only after a change
 var _sorted_keys := PackedStringArray()
 var _names := PackedStringArray()
 var _fresh := false
+var _alias_keys: Array = [] # sorted; emptied whenever an alias changes
 var _closest_memo: Dictionary = { } # word → suggestion, dropped whenever the names change
 
 
@@ -66,10 +67,10 @@ func get_names() -> PackedStringArray:
 ## Ranked prefix search over primary names. A dotted name like "var.set" has segments [var, set]:
 ##   rank 0 the whole name, 1 a prefix of the name, 2 a prefix of the first segment, 3 of any other.
 ## Alphabetical within a rank; an empty query returns everything.
-func get_matching(query: String) -> Array:
+func get_matching(query: String, limit := -1) -> Array:
 	_refresh()
 	if query.is_empty():
-		return _sorted.duplicate()
+		return _sorted.duplicate() if limit < 0 else _sorted.slice(0, limit)
 	var q := _key(query)
 	var buckets: Array = [[], [], [], []]
 	for i in _sorted.size():
@@ -79,22 +80,39 @@ func get_matching(query: String) -> Array:
 	var out: Array = []
 	for bucket in buckets:
 		out.append_array(bucket)
+	return out if limit < 0 else out.slice(0, limit)
+
+
+## Definitions whose key starts with `prefix`, in name order. Stops at `limit`.
+func get_prefixed(prefix: String, limit: int) -> Array:
+	_refresh()
+	var p := _key(prefix)
+	var out: Array = []
+	for i in _sorted.size():
+		if _sorted_keys[i].begins_with(p):
+			out.append(_sorted[i])
+			if out.size() >= limit:
+				break
 	return out
 
 
 ## The same over aliases: [{ alias, def }].
-func get_alias_matches(query: String) -> Array:
+func get_alias_matches(query: String, limit := -1) -> Array:
 	var q := _key(query)
-	var keys := _aliases.keys()
-	keys.sort()
+	if _alias_keys.is_empty():
+		_alias_keys = _aliases.keys()
+		_alias_keys.sort()
 	var buckets: Array = [[], [], [], []]
-	for alias in keys:
+	for alias in _alias_keys:
 		var rank := _rank(alias, q) if not q.is_empty() else 1
 		if rank >= 0:
-			buckets[rank].append({ "alias": alias, "def": _defs[_aliases[alias]] })
+			buckets[rank].append(alias)
 	var out: Array = []
 	for bucket in buckets:
-		out.append_array(bucket)
+		for alias in bucket:
+			if limit >= 0 and out.size() >= limit:
+				return out
+			out.append({ "alias": alias, "def": _defs[_aliases[alias]] })
 	return out
 #endregion
 
@@ -212,12 +230,14 @@ func _insert(def, owner: String = "") -> void:
 func _link_alias(key: String, alias: String) -> void:
 	var akey := _key(alias)
 	_aliases[akey] = key
+	_alias_keys.clear()
 	_segments[akey] = akey.split(".")
 
 
 func _unlink_alias(alias: String) -> void:
 	var akey := _key(alias)
 	_aliases.erase(akey)
+	_alias_keys.clear()
 	_segments.erase(akey)
 
 
@@ -231,6 +251,7 @@ func _remove(key: String) -> void:
 	for akey in _aliases.keys():
 		if _aliases[akey] == key:
 			_aliases.erase(akey)
+			_alias_keys.clear()
 			_segments.erase(akey)
 	for owner_id in _owners.keys():
 		_owners[owner_id].erase(key)
