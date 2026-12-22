@@ -112,17 +112,26 @@ static func float_word(f: float) -> String:
 #    lists start/end on their own line.
 #  - Style tags are stripped. Anything that is not a known tag (e.g. "list[0]") stays as typed.
 static func plain_text(text: String) -> String:
+	if not "[" in text: # most log entries have no tags
+		return text
 	if _bbcode == null:
 		_bbcode = RegEx.create_from_string(
-			"\\[/?(?:%s)(?:[= ][^\\]]*)?\\]" % "|".join(_BBCODE_TAGS)
+			"\\[/?(?:%s)(?:[= ][^\\[\\]]*)?\\]" % "|".join(_BBCODE_TAGS)
 		)
-		_img = RegEx.create_from_string("(?s)\\[img(?:[= ][^\\]]*)?\\](.*?)\\[/img\\]")
-		_url_named = RegEx.create_from_string("(?s)\\[url=([^\\]]*)\\](.*?)\\[/url\\]")
-		_url_bare = RegEx.create_from_string("(?s)\\[url\\](.*?)\\[/url\\]")
-		_table = RegEx.create_from_string("(?s)\\[table(?:=(\\d+))?[^\\]]*\\](.*?)\\[/table\\]")
-		_list_open = RegEx.create_from_string("(?<=[^\\n])\\[(?:ul|ol)(?:[= ][^\\]]*)?\\]")
+		_img = RegEx.create_from_string(
+			"(?s)\\[img(?:[= ][^\\[\\]]*)?\\]((?:(?!\\[img).)*?)\\[/img\\]"
+		)
+		_url_named = RegEx.create_from_string(
+			"(?s)\\[url=([^\\[\\]]*)\\]((?:(?!\\[url).)*?)\\[/url\\]"
+		)
+		_url_bare = RegEx.create_from_string("(?s)\\[url\\]((?:(?!\\[url).)*?)\\[/url\\]")
+		_table = RegEx.create_from_string(
+			"(?s)\\[table(?:=(\\d+))?[^\\[\\]]*\\]((?:(?!\\[table).)*?)\\[/table\\]"
+		)
+
+		_list_open = RegEx.create_from_string("(?<=[^\\n])\\[(?:ul|ol)(?:[= ][^\\[\\]]*)?\\]")
 		_list_close = RegEx.create_from_string("\\[/(?:ul|ol)\\](?!\\n|$)")
-		_cell = RegEx.create_from_string("(?s)\\[cell[^\\]]*\\](.*?)\\[/cell\\]")
+		_cell = RegEx.create_from_string("(?s)\\[cell[^\\[\\]]*\\]((?:(?!\\[cell).)*?)\\[/cell\\]")
 	text = _img.sub(text, "![image]($1)", true)
 	text = _url_named.sub(text, "[$2]($1)", true)
 	text = _url_bare.sub(text, "$1", true)

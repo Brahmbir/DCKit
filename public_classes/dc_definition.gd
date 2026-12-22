@@ -139,6 +139,9 @@ class Param extends RefCounted:
 	## If true, this parameter consumes all remaining tokens.
 	var is_rest := false
 
+	var _read: Dictionary = { }
+	var _read_hash := -1
+
 
 	func _init(p_name: String, p_hint: Variant = null) -> void:
 		name = p_name
@@ -168,4 +171,8 @@ class Param extends RefCounted:
 	## The hint for readers: re-checked, so an in-place edit that broke its shape is reported and left out
 	## instead of trusted.
 	func read_hint() -> Dictionary:
-		return DCHint.normalize(_hint)
+		var h := _hint.hash() # deep, so in-place edits change it
+		if h != _read_hash:
+			_read = DCHint.normalize(_hint)
+			_read_hash = h
+		return _read
