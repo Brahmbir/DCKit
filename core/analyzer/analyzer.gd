@@ -14,6 +14,8 @@ const Registry := preload("../registries/registry_base.gd")
 const MAX_DIAGNOSTICS := DCAnalysisResult.MAX_DIAGNOSTICS
 const Keywords := _DCKitNS.Keywords
 const FAR := 1 << 30
+## Longer input is refused before lexing, which bounds the cost of one analysis.
+const MAX_INPUT_LENGTH := 4096
 
 # Maximum nested argument / fallback depth allowed for one command tree.
 var max_depth: int = _DCKitSetting.get_max_argument_depth()
@@ -36,6 +38,10 @@ func _init(cmd_reg = null, type_reg = null, var_store = null) -> void:
 #region PUBLIC
 ## lex -> parse -> semantic. Every stage recovers, so the AST and the scope are always usable.
 func analyze(input: String, cursor_pos := -1) -> DCAnalysisResult:
+	if input.length() > MAX_INPUT_LENGTH:
+		return DCAnalysisResult.failed(
+			"Input is %d characters; the limit is %d." % [input.length(), MAX_INPUT_LENGTH],
+		)
 	var result := DCAnalysisResult.new()
 	if cursor_pos < 0:
 		cursor_pos = input.length()

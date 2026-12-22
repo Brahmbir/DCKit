@@ -50,6 +50,8 @@ func _get_line_syntax_highlighting(line: int) -> Dictionary:
 
 #region INTERNALS
 func _analyze(text: String) -> Array:
+	if text.length() > _DCKitNS.Analyzer.Analyzer.MAX_INPUT_LENGTH:
+		return [] # too long to run, so not worth colouring
 	_parser.max_depth = _DCKitSetting.get_max_argument_depth()
 	var tokens := _lexer.lex(text)
 	_parser.parse_chain(tokens, text) # assigns the roles the lexer cannot know

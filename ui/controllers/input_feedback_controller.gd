@@ -8,6 +8,10 @@ signal scope_changed(scope) # DCAnalysisResult.Scope
 const DiagnosticsView = preload("./diagnostics_view.gd")
 const SignatureHelpView = preload("./signature_help_view.gd")
 
+## Lines up to this length are analyzed on every keystroke; longer ones once typing pauses.
+const LIVE_LENGTH := 512
+const PAUSE_SECONDS := 0.15
+
 ## Most recent analysis, for UI and tooling. The executor runs its own analysis on submit.
 var latest_analysis = null # DCAnalysisResult
 
@@ -23,6 +27,8 @@ var _analyzer_ref: WeakRef
 var _current_text := ""
 var _current_cursor := -1
 var _last_scope_key: Array = []
+var _request := 0 # only the newest delayed analysis runs
+var _pending := false
 
 
 func _init(analyzer) -> void:
@@ -45,6 +51,29 @@ func is_current(text: String) -> bool:
 
 #region Input events
 func handle_text_changed(text: String, cursor_pos: int) -> void:
+	_request += 1
+	var tree := Engine.get_main_loop() as SceneTree
+	_pending = text.length() > LIVE_LENGTH and tree != null
+	if not _pending:
+		_analyze(text, cursor_pos)
+		return
+
+	_current_cursor = cursor_pos
+	if completion_provider != null:
+		completion_provider.update(null, text, cursor_pos) # old offsets would no longer fit
+	# Runs while the game is paused and ignores time_scale.
+	var timer := tree.create_timer(PAUSE_SECONDS, true, false, true)
+	timer.timeout.connect(_on_typing_paused.bind(_request, text))
+
+
+func _on_typing_paused(request: int, text: String) -> void:
+	if request != _request:
+		return
+	_pending = false
+	_analyze(text, _current_cursor)
+
+
+func _analyze(text: String, cursor_pos: int) -> void:
 	var analyzer = _analyzer_ref.get_ref() as _DCKitNS.Analyzer.Analyzer
 	if analyzer == null:
 		_DCKitNS.error("InputFeedbackController.handle_text_changed()", "analyzer is null")
@@ -70,6 +99,9 @@ func handle_cursor_moved(cursor_pos: int) -> void:
 	# A caret event right after a text change reports the same position
 	# and was already handled.
 	if cursor_pos == _current_cursor:
+		return
+	if _pending:
+		_current_cursor = cursor_pos # picked up by the delayed analysis
 		return
 
 	var analyzer = _analyzer_ref.get_ref() as _DCKitNS.Analyzer.Analyzer
