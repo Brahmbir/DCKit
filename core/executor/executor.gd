@@ -92,9 +92,6 @@ var _root_exec: _DCKitNS.Executor.Execution = null # the user's run only; nested
 var _sync_depth := 0
 var _pending_reads := 0
 
-var _read_depth := 0
-var _read_frame := -1
-
 
 func _init(
 	cmd_reg: _DCKitNS.Registries.CommandRegistry,
@@ -185,14 +182,6 @@ func resolve_var(key: String) -> DCResult:
 
 
 func _read(key: String, box: _Read) -> void:
-	var frame := Engine.get_process_frames()
-	if frame != _read_frame:
-		_read_frame = frame
-		_read_depth = 0
-	if _read_depth >= MAX_ARGUMENT_DEPTH:
-		return DCResult.fail("Variable '$%s': recursion too deep." % key)
-	_read_depth += 1
-
 	var root := DCContext.new([], Callable()) # non-null: not a "root run"
 	var exec := _DCKitNS.Executor.Execution.new(
 		"",
