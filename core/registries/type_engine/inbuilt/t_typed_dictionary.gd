@@ -63,8 +63,8 @@ static func create() -> DCType:
 				var out := Dictionary({ }, kt, &"", null, vt, &"", null)
 				for i in range(2, values.size()):
 					for key in values[i]:
-						var fk := fit([false, key], kt)
-						var fv := fit([false, values[i][key]], vt)
+						var fk := fit([false, key, "", true], kt)
+						var fv := fit([false, values[i][key], "", true], vt)
 						if not fk[0]:
 							return DCResult.fail(
 								"TypedDictionary: key '%s' must be %s, got %s."
