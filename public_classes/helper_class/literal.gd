@@ -7,8 +7,8 @@ extends RefCounted
 const _Keywords := preload("./keywords.gd")
 const _BASES := { "0x": "0123456789abcdef", "0b": "01", "0o": "01234567" }
 const _INT_MAX := 9223372036854775807
-const _TRUE_WORDS := ["true", "yes", "on"]
-const _FALSE_WORDS := ["false", "no", "off"]
+const _TRUE_WORDS := ["true"] # "yes", "on"]
+const _FALSE_WORDS := ["false"] # "no", "off"]
 
 
 ## A value of `type` (TYPE_INT, TYPE_FLOAT, TYPE_BOOL; TYPE_NIL infers). null when it can't be read.
@@ -83,8 +83,7 @@ static func to_bool(value: Variant) -> Variant:
 		return true
 	if word in _FALSE_WORDS:
 		return false
-	var n: Variant = read_float(text)
-	return null if n == null else to_bool(n)
+	return null
 
 
 ## Strictly the words true / false.
