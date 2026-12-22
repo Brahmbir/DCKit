@@ -54,10 +54,10 @@ const Spec := _DCKitNS.Registries.Spec
 const Keywords := _DCKitNS.Keywords
 
 # Bare literals, in [] and {} and as command arguments, become int / float / bool (quoted text stays a String).
-
 # Errors shown when a run is rejected by analysis; the rest are summarised.
 const MAX_REPORTED_ERRORS := 5
 
+const MAX_PENDING_READS := 1024 # backstop for async loops
 const _ORIGIN_USER := "user"
 const _ORIGIN_SCRIPT := "script"
 
@@ -89,6 +89,11 @@ var _active_ctx: DCContext = null
 var _script_roots: Array[DCContext] = []
 
 var _root_exec: _DCKitNS.Executor.Execution = null # the user's run only; nested run_nested never replaces it
+var _sync_depth := 0
+var _pending_reads := 0
+
+var _read_depth := 0
+var _read_frame := -1
 
 
 func _init(
@@ -163,13 +168,23 @@ func abort() -> void:
 		command_aborted.emit()
 
 
-var _read_depth := 0
-var _read_frame := -1
-
-
 ## Async read for code outside a running command (autoloads, game scripts).
 ## Same resolver as $name, so live values behave identically.
 func resolve_var(key: String) -> DCResult:
+	if _sync_depth >= MAX_ARGUMENT_DEPTH or _pending_reads >= MAX_PENDING_READS:
+		return DCResult.fail("Variable '$%s': recursion too deep." % key)
+	var box := _Read.new()
+	_pending_reads += 1
+	_sync_depth += 1
+	_read(key, box) # no await: returns at the first suspension
+	_sync_depth -= 1
+	if box.result == null:
+		await box.done
+	_pending_reads -= 1
+	return box.result
+
+
+func _read(key: String, box: _Read) -> void:
 	var frame := Engine.get_process_frames()
 	if frame != _read_frame:
 		_read_frame = frame
@@ -190,8 +205,8 @@ func resolve_var(key: String) -> DCResult:
 	var result: DCResult = await _resolve_variable(node, exec, root)
 	_script_roots.erase(root)
 
-	_read_depth = maxi(_read_depth - 1, 0)
-	return result
+	box.result = result
+	box.done.emit()
 
 
 func _publish() -> void:
@@ -687,3 +702,8 @@ func _slice(raw: String, node: _DCKitNS.Analyzer.Parser.CommandNode) -> String:
 	var a := clampi(node.start_pos, 0, raw.length())
 	var b := clampi(node.end_pos, a, raw.length())
 	return raw.substr(a, b - a)
+
+
+class _Read:
+	signal done
+	var result: DCResult = null

@@ -89,6 +89,8 @@ static func build(p_name: String, fn: Callable, p_description: String) -> Dictio
 				return DCResult.fail("argument %d (%s): %s" % [i, contract.name_at(i), c.message])
 			values.append(c.value)
 
+		if not fn.is_valid():
+			return DCResult.fail("The owner of this command no longer exists.")
 		var ret = await fn.callv(values)
 		if ret is DCResult:
 			return ret

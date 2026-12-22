@@ -297,6 +297,9 @@ func _can_reshape(def: DCDefinition, what: String) -> bool:
 	if def.locked:
 		_DCKitNS.warn("CommandRegistry('%s')" % def.name, "cannot %s: the command is locked" % what)
 		return false
+	if def.is_fixed_arity:
+		_DCKitNS.warn("CommandRegistry('%s')" % def.name, "cannot %s: fixed arity" % what)
+		return false
 	return true
 
 

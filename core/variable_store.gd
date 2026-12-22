@@ -1,6 +1,6 @@
 # variable_store.gd
 # Flat key-value store. Values keep their real type.
-# A value can also be "live": a Callable (set from code) or a Deferred
+# A value can also be "live": a Callable (set from code) or a Deferred [No read-only variables, atleast for now]
 # expression (set by var.setd). Live values are not resolved here — the
 # executor resolves them on read, because resolving may need to await.
 # Accessed via preload; no class_name.
