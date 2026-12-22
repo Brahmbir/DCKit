@@ -179,7 +179,7 @@ func _step_code() -> void:
 
 	var c := _s.unicode_at(_i)
 	match c:
-		C_HASH:
+		C_HASH: # put in QUOTE to use `#` like "#ffffff"
 			_push(TokenType.COMMENT, _i, _n, _s.substr(_i + 1))
 			_i = _n
 		C_LPAREN:
