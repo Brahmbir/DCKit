@@ -477,12 +477,19 @@ func _parse_dict() -> AstNode:
 		func():
 			var e := _parse_entry()
 			node.entries.append(e)
-			if e.key is StringNode and not e.key.bad:
-				var k: String = e.key.value
+			if (
+				(e.key is StringNode or e.key is NullNode or e.key is FloatConstNode)
+				and not e.key.bad
+			):
+				var k: Variant = null
+				if e.key is StringNode:
+					k = e.key.value if e.key.quoted else _DCKitNS.Literal.infer(e.key.value)
+				elif e.key is FloatConstNode:
+					k = e.key.value
 				if seen.has(k):
 					var first: DictEntry = seen[k]
 					_warn(
-						"Duplicate key '%s'." % k,
+						"Duplicate key '%s'." % [k],
 						e.key.start_pos,
 						maxi(e.key.end_pos - e.key.start_pos, 1),
 					) \
@@ -532,13 +539,16 @@ func _parse_key() -> AstNode:
 	var t := _peek()
 	match t.type:
 		TT.WORD, TT.NUMBER, TT.STRING:
-			var nx := _peek_next()
-			if (
-				t.type == TT.WORD
-				and (t.value == Keywords.NULL or (nx.type == TT.LPAREN and nx.glued))
-			):
-				return _parse_value()
-			t.role = Role.KEY
+			if t.type != TT.STRING:
+				var nx := _peek_next()
+				if (
+					t.value == Keywords.NULL or Keywords.float_of(t.value) != null
+					or (t.type == TT.WORD and nx.type == TT.LPAREN and nx.glued)
+				):
+					return _parse_value()
+			# numbers, true and false keep their value colour
+			if t.type == TT.STRING or (t.type == TT.WORD and not Keywords.WORDS.has(t.value)):
+				t.role = Role.KEY
 			return _literal()
 		TT.QUOTE_OPEN:
 			var k := _parse_template()
@@ -554,11 +564,20 @@ func _parse_key() -> AstNode:
 		TT.COLON:
 			_error("Expected a key before ':'.", t.start, 1)
 			return ErrorNode.new(t.start, t.start, true)
+		TT.DOLLAR:
+			var v := _parse_value()
+			v.bad = true
+			_error(
+				"Variables are not supported as dictionary keys.",
+				v.start_pos,
+				maxi(v.end_pos - v.start_pos, 1),
+			).with_hint("Use it as a value: {name: ${x}}.")
+			return v
 		_:
 			var v := _parse_value()
 			v.bad = true
 			_error(
-				"Dictionary keys must be a word, number or string.",
+				"Dictionary keys must be a word, number, string, null or Type().",
 				v.start_pos,
 				maxi(v.end_pos - v.start_pos, 1),
 			)

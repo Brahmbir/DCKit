@@ -591,7 +591,7 @@ func _resolve_array(
 	return DCResult.ok(out)
 
 
-# {key: value} → Dictionary. Bare/quoted keys are Strings; null and Type() keys keep their value. A repeated key keeps the last value.
+# {key: value} → Dictionary. Keys are typed like values; quoted keys stay Strings. A repeated key keeps the last value.
 func _resolve_dict(
 	node: _DCKitNS.Analyzer.Parser.DictNode,
 	exec: _DCKitNS.Executor.Execution,
@@ -601,7 +601,7 @@ func _resolve_dict(
 	for e in node.entries:
 		var key: Variant
 		if e.key is _DCKitNS.Analyzer.Parser.StringNode:
-			key = e.key.value
+			key = _collection_literal(e.key)
 		else:
 			var k: DCResult = await _resolve_node(e.key, exec, root_ctx)
 			if not k.success or not k.has_value():
@@ -650,6 +650,8 @@ func _enforce(r: DCResult, contract, index: int) -> DCResult:
 	if not r.has_value():
 		return DCResult.fail("argument %d (%s): the command returned no value." % [index, label])
 	var err := Spec.check(r.value, rules)
+	if not r._text.is_empty() and rules.get("type", TYPE_NIL) in [TYPE_STRING, TYPE_STRING_NAME]:
+		r.value = r._text
 	return r if err.is_empty() else DCResult.fail("argument %d (%s): %s" % [index, label, err])
 
 

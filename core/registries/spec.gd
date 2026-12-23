@@ -49,6 +49,10 @@ static func _type_error(v: Variant, spec: Dictionary) -> String:
 			return ""
 		if t == TYPE_BOOL:
 			return "expected true/false."
+		if t == TYPE_INT:
+			var s: String = v.strip_edges()
+			if _DCKitNS.Literal._is_integer(s) and _DCKitNS.Literal.read_int(s) == null:
+				return "integer out of range."
 		var is_float: bool = (
 			t == TYPE_INT and not v.strip_edges().is_valid_int()
 			and _DCKitNS.Literal.read_float(v) != null

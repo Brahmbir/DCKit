@@ -309,7 +309,21 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 	elif n is Nodes.DictNode:
 		var fields: Dictionary = spec.get("fields", { })
 		for e in n.entries:
-			if not (e.key is Nodes.StringNode) or e.key.bad:
+			if e.key.bad:
+				continue
+			if not (e.key is Nodes.StringNode):
+				var any = fields.get("*")
+				if any != null:
+					_check_spec(e.value, any, out)
+				elif not fields.is_empty():
+					out.append(
+						_diag(
+							"Only the declared keys are allowed here.",
+							e.key.start_pos,
+							maxi(e.key.end_pos - e.key.start_pos, 1),
+							Diagnostic.Severity.ERROR,
+						),
+					)
 				continue
 			var key: String = e.key.value
 			var field = Spec.field_of(fields, key)
@@ -608,14 +622,11 @@ func _dict_scope(node: Nodes.DictNode, c: int, owner: Scope, path: Array) -> Sco
 	if idx < node.entries.size():
 		var e: Nodes.DictEntry = node.entries[idx]
 		s.key = e.key.value if e.key is Nodes.StringNode else ""
-		if e.colon_pos >= 0 and c > e.colon_pos:
-			var in_value := e.colon_pos >= 0 and c > e.colon_pos
-			var inner := _dive([e.value if in_value else e.key], c, owner, path + [s.key])
-			if inner != null:
-				return inner
-			s.kind = Scope.Kind.DICT_VALUE if in_value else Scope.Kind.DICT_KEY
-		else:
-			s.kind = Scope.Kind.DICT_KEY
+		var in_value := e.colon_pos >= 0 and c > e.colon_pos
+		var inner := _dive([e.value if in_value else e.key], c, owner, path + [s.key])
+		if inner != null:
+			return inner
+		s.kind = Scope.Kind.DICT_VALUE if in_value else Scope.Kind.DICT_KEY
 	else:
 		s.key = ""
 	return s
