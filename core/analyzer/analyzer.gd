@@ -609,10 +609,11 @@ func _dict_scope(node: Nodes.DictNode, c: int, owner: Scope, path: Array) -> Sco
 		var e: Nodes.DictEntry = node.entries[idx]
 		s.key = e.key.value if e.key is Nodes.StringNode else ""
 		if e.colon_pos >= 0 and c > e.colon_pos:
-			var inner := _dive([e.value], c, owner, path + [s.key])
+			var in_value := e.colon_pos >= 0 and c > e.colon_pos
+			var inner := _dive([e.value if in_value else e.key], c, owner, path + [s.key])
 			if inner != null:
 				return inner
-			s.kind = Scope.Kind.DICT_VALUE
+			s.kind = Scope.Kind.DICT_VALUE if in_value else Scope.Kind.DICT_KEY
 		else:
 			s.kind = Scope.Kind.DICT_KEY
 	else:

@@ -532,6 +532,12 @@ func _parse_key() -> AstNode:
 	var t := _peek()
 	match t.type:
 		TT.WORD, TT.NUMBER, TT.STRING:
+			var nx := _peek_next()
+			if (
+				t.type == TT.WORD
+				and (t.value == Keywords.NULL or (nx.type == TT.LPAREN and nx.glued))
+			):
+				return _parse_value()
 			t.role = Role.KEY
 			return _literal()
 		TT.QUOTE_OPEN:

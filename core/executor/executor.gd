@@ -591,7 +591,7 @@ func _resolve_array(
 	return DCResult.ok(out)
 
 
-# {key: value} → Dictionary. Keys are always Strings; a repeated key keeps the last value.
+# {key: value} → Dictionary. Bare/quoted keys are Strings; null and Type() keys keep their value. A repeated key keeps the last value.
 func _resolve_dict(
 	node: _DCKitNS.Analyzer.Parser.DictNode,
 	exec: _DCKitNS.Executor.Execution,
@@ -599,7 +599,18 @@ func _resolve_dict(
 ) -> DCResult:
 	var out := { }
 	for e in node.entries:
-		var key: String = e.key.value
+		var key: Variant
+		if e.key is _DCKitNS.Analyzer.Parser.StringNode:
+			key = e.key.value
+		else:
+			var k: DCResult = await _resolve_node(e.key, exec, root_ctx)
+			if not k.success or not k.has_value():
+				return DCResult.fail(
+					"Dictionary key: %s"
+					% (k.full_message() if not k.success else _no_value_text(e.key))
+				)
+			key = k.value
+
 		if e.value is _DCKitNS.Analyzer.Parser.StringNode:
 			out[key] = _collection_literal(e.value)
 			continue
