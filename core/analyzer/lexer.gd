@@ -37,6 +37,7 @@ const C_RBRACKET := KEY_BRACKETRIGHT
 const C_BACKSLASH := KEY_BACKSLASH
 const C_LBRACE := KEY_BRACELEFT
 const C_RBRACE := KEY_BRACERIGHT
+const C_PREFIX_PATH := 0x5e # '^'
 const C_PREFIX_RAW := 0x72 # 'r'
 const C_PREFIX_TEMPLATE := 0x74 # 't'
 const WS_CHARS := " \t\n\r"
@@ -196,6 +197,8 @@ func _step_code() -> void:
 			if _i + 1 < _n and _s.unicode_at(_i + 1) == c:
 				_push(TokenType.AND if c == C_AMP else TokenType.OR, _i, _i + 2)
 				_i += 2
+			elif _starts_prefixed_string(c):
+				_lex_quoted()
 			else:
 				_lex_word()
 		C_LBRACKET:
@@ -256,9 +259,9 @@ func _is_number(raw: String) -> bool:
 	return _number.search(raw) != null
 
 
-# True when `c` is a string prefix letter directly followed by a quote: r"..." or t"...".
+# True when `c` is a string prefix directly followed by a quote: r"..." t"..." ^"..." &"...".
 func _starts_prefixed_string(c: int) -> bool:
-	if c != C_PREFIX_RAW and c != C_PREFIX_TEMPLATE:
+	if c not in [C_PREFIX_RAW, C_PREFIX_TEMPLATE, C_PREFIX_PATH, C_AMP]:
 		return false
 	if _i + 1 >= _n:
 		return false
@@ -269,6 +272,8 @@ func _starts_prefixed_string(c: int) -> bool:
 # A quoted string, with an optional prefix letter right before the quote:
 #   r"..."  raw       no escapes, no ${...}; ends at the first matching quote
 #   t"..."  template  escapes and ${...}
+#   ^"..."  NodePath  escapes only
+#   &"..."  StringName  escapes only
 #   "..."   a template when the quote is the template quote (setting), else plain: escapes only
 func _lex_quoted() -> void:
 	var start := _i
@@ -278,6 +283,9 @@ func _lex_quoted() -> void:
 	if c == C_PREFIX_RAW or c == C_PREFIX_TEMPLATE:
 		raw = c == C_PREFIX_RAW
 		template = not raw
+		_i += 1
+		c = _s.unicode_at(_i)
+	elif c == C_PREFIX_PATH or c == C_AMP:
 		_i += 1
 		c = _s.unicode_at(_i)
 	else:

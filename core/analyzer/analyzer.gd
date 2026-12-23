@@ -356,6 +356,17 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 					Diagnostic.Severity.ERROR,
 				)
 			)
+	elif n is Nodes.StringNode and n.cast != TYPE_NIL:
+		var cast_err := Spec.check(n.literal(), spec) # same check as at run time
+		if not cast_err.is_empty():
+			out.append(
+				_diag(
+					cast_err[0].to_upper() + cast_err.substr(1),
+					n.start_pos,
+					span,
+					Diagnostic.Severity.ERROR,
+				),
+			)
 	elif n is Nodes.StringNode:
 		if spec.has("enum"):
 			var names: Array = spec["enum"].keys().map(str)

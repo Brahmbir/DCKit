@@ -75,6 +75,7 @@ class GroupNode extends AstNode:
 class StringNode extends AstNode:
 	var value: String
 	var quoted: bool
+	var cast := TYPE_NIL # NodePath / StringName for ^"..." / &"..."
 
 
 	func _init(p_value: String, p_quoted := false, p_start := -1, p_end := -1) -> void:
@@ -82,6 +83,16 @@ class StringNode extends AstNode:
 		quoted = p_quoted
 		start_pos = p_start
 		end_pos = p_end if p_end != -1 else p_start + p_value.length()
+
+
+	## The runtime value: bare text gets its natural type, quoted text stays text.
+	func literal() -> Variant:
+		match cast:
+			TYPE_NODE_PATH:
+				return NodePath(value)
+			TYPE_STRING_NAME:
+				return StringName(value)
+		return value if quoted else _DCKitNS.Literal.infer(value)
 
 
 ## "text ${var} text" — only when it interpolates; plain "text" collapses to StringNode.

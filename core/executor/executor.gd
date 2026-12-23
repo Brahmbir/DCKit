@@ -639,7 +639,7 @@ func _literal_result(node) -> DCResult:
 
 # Bare literals get their natural type (see Literal.infer). Quoted text always stays a String.
 func _collection_literal(node: _DCKitNS.Analyzer.Parser.StringNode) -> Variant:
-	return node.value if node.quoted else _DCKitNS.Literal.infer(node.value)
+	return node.literal()
 
 
 # The command's contract (enum, min, max, type) on a resolved argument. null for a manual handler: it guards
@@ -655,6 +655,8 @@ func _enforce(r: DCResult, contract, index: int) -> DCResult:
 		return DCResult.fail("argument %d (%s): the command returned no value." % [index, label])
 	if not r._text.is_empty() and rules.get("type", TYPE_NIL) in [TYPE_STRING, TYPE_STRING_NAME]:
 		r.value = r._text
+	if r.value is NodePath and rules.get("type", TYPE_NIL) in [TYPE_STRING, TYPE_STRING_NAME]:
+		r.value = String(r.value)
 	var err := Spec.check(r.value, rules)
 	return r if err.is_empty() else DCResult.fail("argument %d (%s): %s" % [index, label, err])
 

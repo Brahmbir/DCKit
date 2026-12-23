@@ -216,7 +216,14 @@ func _parse_value() -> AstNode:
 
 func _literal() -> StringNode:
 	var t := _next()
-	return StringNode.new(t.value, t.type == TT.STRING, t.start, t.end)
+	var node := StringNode.new(t.value, t.type == TT.STRING, t.start, t.end)
+	if t.type == TT.STRING:
+		match _text(t).left(1):
+			"^":
+				node.cast = TYPE_NODE_PATH
+			"&":
+				node.cast = TYPE_STRING_NAME
+	return node
 
 
 func _parse_nested() -> AstNode:
@@ -483,7 +490,7 @@ func _parse_dict() -> AstNode:
 			):
 				var k: Variant = null
 				if e.key is StringNode:
-					k = e.key.value if e.key.quoted else _DCKitNS.Literal.infer(e.key.value)
+					k = e.key.literal()
 				elif e.key is FloatConstNode:
 					k = e.key.value
 				if seen.has(k):

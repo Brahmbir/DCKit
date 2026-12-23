@@ -65,6 +65,7 @@ static func _type_error(v: Variant, spec: Dictionary) -> String:
 		return ""
 	if (
 		(t == TYPE_STRING and (got == TYPE_NIL or got == TYPE_STRING_NAME))
+		or (t in [TYPE_STRING, TYPE_STRING_NAME] and got == TYPE_NODE_PATH)
 		or (t == TYPE_ARRAY and as_array(v) != null) or (PACKED_ITEMS.has(t) and v is Array) # the handler builds the packed array from a literal list
 	):
 		return ""
