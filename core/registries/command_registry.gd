@@ -324,15 +324,15 @@ func _named(param: DCDefinition.Param, index: int) -> DCDefinition.Param:
 
 
 # Names follow the lexer's word rules, so the parser never chokes: dot-separated segments, each
-# [A-Za-z_][A-Za-z0-9_]*, none empty.
+# a Unicode identifier, none empty.
 func _name_error(name: String, _is_alias: bool) -> String:
 	if name.is_empty():
 		return "name cannot be empty."
 	for segment in name.split("."):
 		if segment.is_empty():
 			return "empty segment (leading, trailing or double dot)."
-		if not segment.is_valid_ascii_identifier():
-			return "segment '%s' must match [A-Za-z_][A-Za-z0-9_]*." % segment
+		if not segment.is_valid_unicode_identifier():
+			return "segment '%s' must be an identifier." % segment
 	return ""
 
 

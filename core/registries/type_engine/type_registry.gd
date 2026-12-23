@@ -121,8 +121,8 @@ func _name_error(name: String, is_alias: bool) -> String:
 		return "alias is empty."
 	if "." in name:
 		return "alias cannot contain a dot (the parser rejects dotted type names)."
-	if not name.is_valid_ascii_identifier():
-		return "alias must match [A-Za-z_][A-Za-z0-9_]*."
+	if not name.is_valid_unicode_identifier():
+		return "alias must be an identifier."
 	return ""
 
 

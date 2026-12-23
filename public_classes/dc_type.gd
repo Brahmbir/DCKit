@@ -123,7 +123,7 @@ func is_sealed() -> bool:
 
 ## First problem that makes this type unregistrable, "" when it is fine.
 func validate() -> String:
-	if name.is_empty() or "." in name or not name.is_valid_identifier():
+	if name.is_empty() or "." in name or not name.is_valid_unicode_identifier():
 		return "type name '%s' must be a plain identifier." % name
 	if return_type < 0:
 		return "call returns(TYPE_…) so other types can refer to it."

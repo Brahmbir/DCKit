@@ -85,6 +85,6 @@ static func _number(f: float) -> String:
 
 # Bare when a bare word reads back unchanged, otherwise quoted.
 static func _text(s: String) -> String:
-	if s.is_valid_ascii_identifier() and not Keywords.ALL.has(s.to_lower()):
+	if s.is_valid_unicode_identifier() and not Keywords.ALL.has(s.to_lower()):
 		return s
 	return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"

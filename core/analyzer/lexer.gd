@@ -564,7 +564,12 @@ static func is_digit(c: int) -> bool:
 
 
 static func _has(c: int, flag: int) -> bool:
-	return c >= 0 and c < ASCII_LIMIT and (_cls[c] & flag) != 0
+	if c < ASCII_LIMIT:
+		return c >= 0 and (_cls[c] & flag) != 0
+	# Past ASCII only identifier characters are classified, by Godot's Unicode rules.
+	if flag & F_IDC:
+		return ("_" + char(c)).is_valid_unicode_identifier()
+	return flag & F_IDS != 0 and char(c).is_valid_unicode_identifier()
 
 
 func _push(type: int, start: int, end: int, value := "") -> void:

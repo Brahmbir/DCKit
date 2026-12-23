@@ -92,7 +92,7 @@ func delete(key: String) -> bool:
 
 #region Internals
 func is_valid_key(key: String) -> bool:
-	return key.is_valid_ascii_identifier()
+	return key.is_valid_unicode_identifier()
 
 
 func _fail(msg: String) -> Dictionary:
