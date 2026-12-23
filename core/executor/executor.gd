@@ -397,7 +397,9 @@ func _execute(
 # used as abort parent for anything resolved under it.
 func _resolve_node(node, exec: _DCKitNS.Executor.Execution, root_ctx: DCContext) -> DCResult:
 	if node is _DCKitNS.Analyzer.Parser.NullNode:
-		return DCResult.ok(null)
+		var n := DCResult.ok(null)
+		n._text = "null"
+		return n
 	if node is _DCKitNS.Analyzer.Parser.FloatConstNode:
 		var f := DCResult.ok(node.value)
 		f._text = str(node.value)
@@ -651,9 +653,9 @@ func _enforce(r: DCResult, contract, index: int) -> DCResult:
 	var label: String = contract.name_at(index)
 	if not r.has_value():
 		return DCResult.fail("argument %d (%s): the command returned no value." % [index, label])
-	var err := Spec.check(r.value, rules)
 	if not r._text.is_empty() and rules.get("type", TYPE_NIL) in [TYPE_STRING, TYPE_STRING_NAME]:
 		r.value = r._text
+	var err := Spec.check(r.value, rules)
 	return r if err.is_empty() else DCResult.fail("argument %d (%s): %s" % [index, label, err])
 
 
