@@ -87,9 +87,9 @@ func arg_count() -> int:
 func arg(n: int, should_cache: bool = true) -> DCResult:
 	if n < 0 or n >= _raw_args.size():
 		return DCResult.fail(
-			"Argument %d does not exist — command received %d argument(s)." \
-					% [n, _raw_args.size()]
+			"Argument %d does not exist — command received %d argument(s)." % [n, _raw_args.size()]
 		)
+
 	if is_aborted():
 		return DCResult.fail("Aborted.")
 
@@ -104,10 +104,16 @@ func arg(n: int, should_cache: bool = true) -> DCResult:
 		_pending[n] = p
 
 	var result: DCResult = await _resolver.call(_raw_args[n], _root_ctx if _root_ctx else self)
+
+	# Cancellation may have happened while resolving.
+	if is_aborted():
+		result = DCResult.fail("Aborted.")
+
 	if should_cache:
 		_cache[n] = result
 		_pending.erase(n)
 		p.done.emit(result)
+
 	return result
 
 

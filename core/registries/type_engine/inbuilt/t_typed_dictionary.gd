@@ -63,7 +63,7 @@ static func create() -> DCType:
 				var out := Dictionary({ }, kt, &"", null, vt, &"", null)
 				for i in range(2, values.size()):
 					for key in values[i]:
-						var fk := fit([false, key, "", true], kt)
+						var fk := fit([false, _read_key(key, kt), "", true], kt)
 						var fv := fit([false, values[i][key], "", true], vt)
 						if not fk[0]:
 							return DCResult.fail(
@@ -79,6 +79,14 @@ static func create() -> DCType:
 				return out,
 		)
 	)
+
+
+# A dictionary literal writes its keys as text, so read one as the key type when it can be.
+static func _read_key(key: Variant, type: int) -> Variant:
+	if not key is String or type == TYPE_NIL:
+		return key
+	var read: Variant = _DCKitNS.Literal.read(key, type)
+	return key if read == null else read
 
 
 static func _name(t: int) -> String:
