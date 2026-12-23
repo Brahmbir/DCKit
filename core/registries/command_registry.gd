@@ -224,16 +224,23 @@ func clear_aliases(command: String) -> bool:
 	return true
 
 
-## Replaces all aliases. Returns false if any one was rejected (the rest still apply).
+## Replaces all aliases, or none: false if any one is rejected.
 func set_aliases(command: String, aliases: PackedStringArray) -> bool:
-	if get_definition(command) == null:
+	var def := get_definition(command)
+	if def == null:
 		_DCKitNS.warn("CommandRegistry.set_aliases('%s')" % command, "unknown command")
 		return false
-	clear_aliases(command)
-	var all_ok := true
+	var old := def.aliases.duplicate()
+	clear_aliases(def.name)
 	for a in aliases:
-		all_ok = add_alias(command, a) and all_ok
-	return all_ok
+		if a in def.aliases: # repeated in the list
+			continue
+		if not add_alias(def.name, a):
+			clear_aliases(def.name)
+			for o in old:
+				add_alias(def.name, o)
+			return false
+	return true
 
 
 ## Resolves primary names first, then aliases; null when unknown.
