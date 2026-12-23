@@ -198,6 +198,11 @@ func _locate(tokens: Array, cur: int) -> Dictionary:
 			var raw: bool = t.is_raw(_input) # r"..." keeps the prefix in the token
 			var quote_at: int = t.start + (1 if raw else 0)
 			var closed: bool = t.end - quote_at >= 2 and _input[t.end - 1] == _input[quote_at]
+			if closed and not raw: # an odd run of backslashes escapes that last quote
+				var b: int = t.end - 2
+				while b > quote_at and _input[b] == "\\":
+					b -= 1
+				closed = (t.end - 2 - b) % 2 == 0
 			if cur > quote_at and not (closed and cur == t.end):
 				out.start = quote_at + 1
 				out.mode = Mode.STRING
@@ -372,7 +377,7 @@ func _hosted_part_items(scope, loc: Dictionary):
 			var names := { }
 			for k in fields:
 				if k != "*":
-					names[k.trim_suffix("!").trim_suffix("?")] = fields[k].get("desc", "")
+					names[k] = fields[k].get("desc", "")
 			return _suggested(names, loc, "key", 0, "hk:%s" % [scope.host_path], [], fields)
 		var key: String = parts[0].value if parts[0] is Nodes.StringNode else ""
 		return _value_items(
@@ -609,22 +614,12 @@ func _value_items(
 
 func _key_items(fields: Dictionary, scope, loc: Dictionary, cur: int) -> Array:
 	var cands := { }
-	var optional := { }
 	for k in fields:
-		var key: String = str(k)
-		if key == "*":
+		var name: String = str(k)
+		if name == "*" or scope.used_keys.has(name):
 			continue
-		var is_req := key.ends_with("!") # "hp!" required; "name" and "name?" optional
-		var name := key.trim_suffix("!").trim_suffix("?")
-		if scope.used_keys.has(name):
-			continue
-		var f: Dictionary = fields[k]
-		var parts: Array = ["required" if is_req else "optional"]
-		var t = f.get("type")
-		if t is int and t != TYPE_NIL:
-			parts.append(type_string(t))
-		(cands if is_req else optional)[name] = " · ".join(parts)
-	cands.merge(optional) # required keys first
+		var t = fields[k].get("type")
+		cands[name] = type_string(t) if t is int and t != TYPE_NIL else ""
 	var in_text: bool = loc.mode == Mode.STRING or loc.mode == Mode.TEMPLATE
 	var out: Array = []
 	for name in _rank(cands, loc.prefix):
@@ -702,10 +697,6 @@ func _field_spec(spec: Dictionary, key: String) -> Dictionary:
 	var fields: Dictionary = spec.get("fields", { })
 	if fields.has(key):
 		return fields[key]
-	if fields.has(key + "?"):
-		return fields[key + "?"]
-	if fields.has(key + "!"):
-		return fields[key + "!"]
 	return fields.get("*", { })
 #endregion
 

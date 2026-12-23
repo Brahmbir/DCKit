@@ -220,9 +220,9 @@ static func type_from_name(type_name: String) -> int:
 	return -1
 
 
-## The spec of dictionary key `key` ("key", "key?", "key!" or "*"), or null when the key is not allowed.
+## The spec of dictionary key `key` ("key" or "*"), or null when the key is not allowed.
 static func field_of(fields: Dictionary, key: String) -> Variant:
-	for k in [key, key + "?", key + "!", "*"]:
+	for k in [key, "*"]:
 		if fields.has(k):
 			return fields[k]
 	return null
@@ -327,3 +327,17 @@ static func range_error(val: DCResult) -> String:
 	return ""
 
 # Internal
+
+
+## The enum key `name` refers to: the exact one, else the only one differing just by case. null when
+## there is none or several (ambiguous).
+static func find_key(enum_map: Dictionary, name: String) -> Variant:
+	var found: Variant = null
+	var hits := 0
+	for k in enum_map:
+		if str(k) == name:
+			return k
+		if str(k).nocasecmp_to(name) == 0:
+			found = k
+			hits += 1
+	return found if hits == 1 else null

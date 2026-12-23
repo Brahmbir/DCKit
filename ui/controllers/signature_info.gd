@@ -16,7 +16,6 @@ class SpecInfo:
 
 class FieldInfo:
 	var name := ""
-	var required := false
 	var spec: SpecInfo
 
 

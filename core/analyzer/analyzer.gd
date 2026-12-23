@@ -308,19 +308,14 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 			_check_spec(item, spec.get("items", { }), out)
 	elif n is Nodes.DictNode:
 		var fields: Dictionary = spec.get("fields", { })
-		var present := { }
 		for e in n.entries:
 			if not (e.key is Nodes.StringNode) or e.key.bad:
 				continue
 			var key: String = e.key.value
-			present[key] = true
 			var field = Spec.field_of(fields, key)
 			if field == null:
 				if not fields.is_empty():
-					var names: Array = fields.keys().map(
-						func(k):
-							return k.trim_suffix("!").trim_suffix("?"),
-					)
+					var names: Array = fields.keys()
 					var near := Registry.closest(key, names)
 					var d := _diag(
 						"Unknown key '%s'." % key,
@@ -338,20 +333,6 @@ func _check_spec(n, spec: Dictionary, out: Array) -> void:
 					out.append(d)
 			else:
 				_check_spec(e.value, field, out)
-		for f in fields:
-			var name: String = f.trim_suffix("!")
-			if f.ends_with("!") and not present.has(name):
-				var at: int = n.end_pos - 1 if not n.open else n.end_pos
-				var text := ("" if n.entries.is_empty() else ", ") + name + ": "
-				out.append(
-					_diag(
-						"Missing required key '%s'." % name,
-						n.start_pos,
-						1,
-						Diagnostic.Severity.ERROR,
-					) \
-							.with_fix("Add '%s'" % name, at, at, text),
-				)
 		if spec.has("max") and n.entries.size() > spec["max"]:
 			out.append(
 				_diag(

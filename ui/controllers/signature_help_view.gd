@@ -136,8 +136,7 @@ func _spec_info(spec: Dictionary, depth := 0) -> _DCKitNS.UI.Signature.SpecInfo:
 			s.item = _spec_info(spec["items"], depth + 1)
 		for k: String in spec.get("fields", { }):
 			var f := _DCKitNS.UI.Signature.FieldInfo.new()
-			f.required = k.ends_with("!")
-			f.name = k.trim_suffix("!").trim_suffix("?")
+			f.name = k
 			f.spec = _spec_info(spec["fields"][k], depth + 1)
 			s.fields.append(f)
 	return s

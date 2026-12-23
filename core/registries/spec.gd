@@ -49,7 +49,11 @@ static func _type_error(v: Variant, spec: Dictionary) -> String:
 			return ""
 		if t == TYPE_BOOL:
 			return "expected true/false."
-		return "expected %s, got text." % type_string(t)
+		var is_float: bool = (
+			t == TYPE_INT and not v.strip_edges().is_valid_int()
+			and _DCKitNS.Literal.read_float(v) != null
+		)
+		return "expected %s, got %s." % [type_string(t), "float" if is_float else "text"]
 	if (
 		got == t or (t == TYPE_FLOAT and got == TYPE_INT)
 		or (t == TYPE_INT and v is float and v == floorf(v))
@@ -105,9 +109,6 @@ static func _check_dictionary(v: Dictionary, spec: Dictionary) -> String:
 		var err := check(v[key], field)
 		if not err.is_empty():
 			return "key '%s': %s" % [key, err]
-	for f in fields:
-		if f.ends_with("!") and not v.has(f.trim_suffix("!")):
-			return "missing required key '%s'." % f.trim_suffix("!")
 	return ""
 
 
@@ -148,7 +149,6 @@ static func _typed(v: Variant, spec: Dictionary) -> Variant:
 
 static func _in_enum(v: Variant, enum_map: Dictionary) -> bool:
 	if v is String or v is int or v is float or v is bool:
-		for k in enum_map:
-			if str(k).nocasecmp_to(str(v)) == 0:
-				return true
+		if find_key(enum_map, str(v)) != null:
+			return true
 	return enum_map.values().has(v)

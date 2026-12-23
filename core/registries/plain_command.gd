@@ -151,11 +151,12 @@ static func _lookup(v: Variant, enum_map: Dictionary) -> Variant:
 	if enum_map.is_empty() or not (v is String or v is int or v is float or v is bool):
 		return v
 	var s: String = str(v).strip_edges() # a bare 1 or true still names the key "1" / "true"
-	for k in enum_map:
-		if String(k).nocasecmp_to(s) == 0:
-			var val = enum_map[k]
-			return val.call() if val is Callable else val
-	return v
+	var key: Variant = Spec.find_key(enum_map, s)
+	return v if key == null else _enum_value(enum_map[key])
+
+
+static func _enum_value(val: Variant) -> Variant:
+	return val.call() if val is Callable else val
 
 
 static func _returns_nothing(info: Dictionary) -> bool:
@@ -297,9 +298,9 @@ static func _coerce_enum(v: Variant, enum_map: Dictionary) -> DCResult:
 	var raw = v
 	if raw is String:
 		var s: String = raw.strip_edges()
-		for k in enum_map:
-			if String(k).nocasecmp_to(s) == 0:
-				return DCResult.ok(enum_map[k])
+		var key: Variant = Spec.find_key(enum_map, s)
+		if key != null:
+			return DCResult.ok(_enum_value(enum_map[key]))
 		var n: Variant = _DCKitNS.Literal.read_int(s)
 		if n != null and enum_map.values().has(n):
 			return DCResult.ok(n)

@@ -3,7 +3,7 @@
 ## (Array / Callable -> suggestions, TYPE_* -> type, Dictionary -> the hint itself); a builder is for nesting.
 ##
 ##   DCHint.array(DCHint.of(TYPE_STRING))
-##   DCHint.dict({ "name!": TYPE_STRING, "tags": DCHint.array(TYPE_STRING) }).open()
+##   DCHint.dict({ "name": TYPE_STRING, "tags": DCHint.array(TYPE_STRING) }).open()
 class_name DCHint
 extends RefCounted
 
@@ -18,8 +18,6 @@ const HINT_KEYS := ["type", "items", "fields", "completions"]
 const MAX_DEPTH := Spec.MAX_DEPTH
 const MAX_ENTRIES := 10000 # per `fields` or `completions`
 
-## Inside dict(): this field must be present.
-var is_required := false
 var _data: Dictionary = { }
 
 
@@ -45,7 +43,7 @@ static func array(item: Variant = null) -> DCHint:
 	return h
 
 
-## A Dictionary with the given fields: { key: schema }. A key ending in "!" is required, "?" optional.
+## A Dictionary with the given fields: { key: schema }.
 static func dict(fields: Dictionary = { }) -> DCHint:
 	var h := DCHint.new()
 	for key in fields:
@@ -61,13 +59,8 @@ func suggest(source: Variant) -> DCHint:
 
 
 func field(key: String, schema: Variant) -> DCHint:
-	var name := key.trim_suffix("!").trim_suffix("?")
-	if key.ends_with("!") or (schema is DCHint and schema.is_required):
-		name += "!"
 	var fields: Dictionary = _data.get("fields", { })
-	for s in ["", "!", "?"]:
-		fields.erase(name.trim_suffix("!") + s)
-	fields[name] = normalize(schema)
+	fields[key] = normalize(schema)
 	_data["fields"] = fields
 	return self
 
@@ -75,12 +68,6 @@ func field(key: String, schema: Variant) -> DCHint:
 ## Any other key is allowed, with this schema.
 func open(value: Variant = null) -> DCHint:
 	return field("*", value)
-
-
-## Marks this hint as a required field when it is nested in dict() / field().
-func required() -> DCHint:
-	is_required = true
-	return self
 
 
 ## The hint as a plain Dictionary: an independent copy.

@@ -187,7 +187,7 @@ func _notes(s: Sig.SpecInfo) -> String:
 	if not s.suggestions.is_empty():
 		bits.append(_esc(" | ".join(s.suggestions)))
 	for f in s.fields:
-		bits.append("%s%s: %s" % [_esc(f.name), "*" if f.required else "", _esc(f.spec.type)])
+		bits.append("%s: %s" % [_esc(f.name), _esc(f.spec.type)])
 	return "  ·  ".join(bits)
 
 
@@ -200,9 +200,8 @@ func _focus_detail() -> String:
 	if _focus.desc != "":
 		out += "\n" + _focus.desc
 	for f in _focus.fields:
-		var line := "%s%s  [color=%s]%s[/color]" % [
+		var line := "%s  [color=%s]%s[/color]" % [
 			_esc(f.name),
-			"*" if f.required else "",
 			_hex("text_muted"),
 			_esc(f.spec.type),
 		]
