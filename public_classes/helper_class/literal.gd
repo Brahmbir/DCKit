@@ -157,6 +157,15 @@ static func _is_digits(s: String) -> bool:
 	return true
 
 
+# Per base: the smallest int divided by the base, rounded towards zero.
+const _MIN_BEFORE_SHIFT := {
+	2: -4611686018427387904,
+	8: -1152921504606846976,
+	10: -922337203685477580,
+	16: -576460752303423488,
+}
+
+
 # Accumulates as a negative number, so that the smallest int fits too. null on overflow.
 static func _digits_to_int(s: String) -> Variant:
 	var negative := s.begins_with("-")
@@ -171,7 +180,8 @@ static func _digits_to_int(s: String) -> Variant:
 	var lowest := -_INT_MAX - 1
 	for ch in body.to_lower():
 		var d := digits.find(ch)
-		if value < (lowest + d) / base:
+		# The first test keeps `value * base` from overflowing.
+		if value < _MIN_BEFORE_SHIFT[base] or value * base < lowest + d:
 			return null
 		value = value * base - d
 	if negative:

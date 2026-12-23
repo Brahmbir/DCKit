@@ -120,7 +120,7 @@ func get_alias_matches(query: String, limit := -1) -> Array:
 ## The candidate nearest to `word` by edit distance, "" when none is within about a third of its length.
 static func closest(word: String, candidates) -> String:
 	var best := ""
-	var best_d := maxi(2, word.length() / 3) + 1
+	var best_d := maxi(2, floori(word.length() / 3.0)) + 1
 	for c in candidates:
 		var s := str(c)
 		if s == word or absi(s.length() - word.length()) >= best_d:
