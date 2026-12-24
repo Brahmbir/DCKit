@@ -16,6 +16,8 @@ const MAX_EM_FONT := 10
 @export var icon_key_hash: Texture2D = preload("../../../../../assets/images/hash.svg")
 
 var _selected_index := 0
+var _pinned := false # opened with the shortcut
+var _navigated := false # moved into the list with Tab
 var _start := 0
 var _items: Array = [] # Array[_DCKitNS.Core.AutoComplete.CompletionItem]
 
@@ -74,6 +76,7 @@ func _notification(what: int) -> void:
 func populate() -> void:
 	item_list.clear()
 	_selected_index = 0
+	_navigated = false
 
 	for item: _DCKitNS.Core.AutoComplete.CompletionItem in _items:
 		item_list.add_item(_row_text(item), _icon_for(item.kind))
@@ -83,7 +86,7 @@ func populate() -> void:
 		_fit_popup_width()
 
 	if has_items():
-		item_list.select(_selected_index)
+		_show_selection()
 		selection_changed.emit(_selected_index)
 	_tint_icons()
 
@@ -107,8 +110,7 @@ func show_popup() -> bool:
 	visible = true
 
 	_selected_index = clampi(_selected_index, 0, item_list.item_count - 1)
-	item_list.select(_selected_index)
-	item_list.ensure_current_is_visible()
+	_show_selection()
 
 	set_process_input(true)
 	opened.emit()
@@ -117,6 +119,8 @@ func show_popup() -> bool:
 
 func hide_popup() -> void:
 	set_process_input(false)
+	_pinned = false
+	_navigated = false
 	if visible:
 		closed.emit()
 	visible = false
@@ -124,6 +128,19 @@ func hide_popup() -> void:
 
 func is_open() -> bool:
 	return visible
+
+
+# Nothing is highlighted while Enter would submit the input instead of accepting.
+func _captures() -> bool:
+	return _pinned or _navigated
+
+
+func _show_selection() -> void:
+	if _captures():
+		item_list.select(_selected_index)
+		item_list.ensure_current_is_visible()
+	else:
+		item_list.deselect_all()
 
 
 # Navigation / accept
@@ -155,15 +172,26 @@ func accept(replace := false) -> void:
 
 func input_handler(event: InputEvent) -> bool:
 	if _DCKitNS.UI.shortcut_pressed(event, toggle_shortcut):
-		if is_open():
+		if is_open() and _captures():
 			hide_popup()
-		elif show_popup():
-			pass
+		elif has_items():
+			_pinned = true
+			show_popup()
 		get_viewport().set_input_as_handled()
 		return true
 
 	if not is_open():
 		return false
+
+	# Auto-opened: only Tab enters the list, Esc closes it; other keys go to the input.
+	if not _captures() and event.keycode != KEY_ESCAPE:
+		if event.keycode != KEY_TAB or not event.pressed or event.echo:
+			return false
+		_navigated = true
+		_show_selection()
+		selection_changed.emit(_selected_index)
+		get_viewport().set_input_as_handled()
+		return true
 
 	match event.keycode:
 		KEY_UP:
