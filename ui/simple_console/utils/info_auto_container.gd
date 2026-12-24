@@ -25,6 +25,7 @@ extends Container
 
 func _ready() -> void:
 	_DCKitNS.UI.mobile_layout.changed.connect(_on_layout_change)
+	_on_layout_change(_DCKitNS.UI.mobile_layout.mobile)
 
 
 func _on_layout_change(is_smaller_screen: bool):

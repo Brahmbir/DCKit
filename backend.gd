@@ -94,7 +94,12 @@ func register_method(p_name: String, fn: Callable, description: String = "") -> 
 	if not why.is_empty():
 		log_error("register_method('%s') refused: %s" % [p_name, why])
 		return false
-	var built := _DCKitNS.Registries.PlainCommand.build(p_name, fn, description, info)
+	var built := _DCKitNS.Registries.PlainCommand.build(
+		p_name,
+		fn,
+		description.replace("[", "[lb]"),
+		info,
+	)
 	return _cmd_reg.register(built.def, "", built.contract)
 
 

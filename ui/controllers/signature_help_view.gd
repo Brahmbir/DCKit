@@ -165,6 +165,7 @@ func _static_names(source: Variant) -> PackedStringArray:
 
 
 func _clear() -> void:
+	_cached_def = null
 	if current_info == null:
 		return
 	current_info = null

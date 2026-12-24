@@ -28,6 +28,8 @@ func _notification(what: int) -> void:
 		_sort_children()
 	elif what == NOTIFICATION_THEME_CHANGED:
 		update_minimum_size()
+	elif what == NOTIFICATION_READY:
+		_on_layout_change()
 
 
 func _get_minimum_size() -> Vector2:
@@ -100,8 +102,7 @@ func _popup_width() -> float:
 
 
 func _on_layout_change(_v := false):
-	var is_small = true if _DCKitNS.UI.mobile_layout.screen else false
-	set_layout(Layout.HorizontalBar if is_small else Layout.PopUp)
+	set_layout(Layout.HorizontalBar if _DCKitNS.UI.mobile_layout.mobile else Layout.PopUp)
 
 
 func _on_autocomplete_need_update() -> void:

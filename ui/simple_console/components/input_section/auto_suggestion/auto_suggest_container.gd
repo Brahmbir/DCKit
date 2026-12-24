@@ -313,6 +313,8 @@ func _fit_popup_height() -> void:
 
 
 func _fit_popup_width() -> void:
+	if _widths.size() > 512:
+		_widths.clear()
 	var font := item_list.get_theme_font("font")
 	var font_size := item_list.get_theme_font_size("font_size")
 	var w := 0.0

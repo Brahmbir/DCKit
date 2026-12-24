@@ -51,6 +51,8 @@ func set_manual(value: bool) -> void:
 
 
 func set_screen_width(width: float) -> void:
+	if width <= 0.0: # not laid out yet
+		return
 	_screen_width = width
 	_refresh_screen()
 

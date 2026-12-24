@@ -203,7 +203,7 @@ func _style() -> void:
 			if active and _focus != null:
 				t += _focus_detail()
 			_set_text(r.spec, t.strip_edges())
-		if r.panel.get_meta(&"active", null) != active:
+		if not r.panel.has_meta(&"active") or r.panel.get_meta(&"active") != active:
 			r.panel.set_meta(&"active", active)
 			r.panel.add_theme_stylebox_override("panel", _bar(active))
 
@@ -265,7 +265,7 @@ func _banner(msg: String) -> Control:
 	s.set_corner_radius_all(CORNER_RADIUS)
 	var text := "[b][color=%s]Deprecated[/color][/b]" % warn.to_html(false)
 	if msg != "":
-		text += "\n" + msg
+		text += "\n" + _esc(msg)
 	var pad := MarginContainer.new()
 	for side in ["left", "right"]:
 		pad.add_theme_constant_override("margin_" + side, _em(PAD_X))
