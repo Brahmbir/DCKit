@@ -31,6 +31,10 @@ static var mobile_layout: MobileLayout = null:
 		return mobile_layout
 
 
+## Key names for the help text, filled in by the components that own the shortcuts.
+static var shortcut_labels := { "ac": "Ctrl+Space", "info": "Ctrl+Shift+Space" }
+
+
 static func shortcut_pressed(event: InputEvent, shortcut: Shortcut) -> bool:
 	return (
 		event is InputEventKey and event.pressed
@@ -49,5 +53,13 @@ static func make_shortcut(key: Key, ctrl := false, shift := false, alt := false)
 
 	var shortcut := Shortcut.new()
 	shortcut.events = [key_event]
+	# Cmd+Space is Spotlight on macOS, so Option is offered as well (first = shown in help).
+	if key == KEY_SPACE and (OS.has_feature("macos") or OS.has_feature("web_macos")):
+		var alt_event := key_event.duplicate() as InputEventKey
+		alt_event.command_or_control_autoremap = false
+		alt_event.ctrl_pressed = false
+		alt_event.meta_pressed = false
+		alt_event.alt_pressed = true
+		shortcut.events = [alt_event, key_event]
 
 	return shortcut

@@ -4,7 +4,7 @@ var _logger_ref: WeakRef = null
 
 var _hint := """[b]Keyboard shortcuts[/b]
 [i]Autocomplete[/i]
-		[b]Ctrl+Space[/b] — toggle autocomplete
+		[b]{ac}[/b] — toggle autocomplete
 		[b]Up[/b] / [b]Down[/b] / [b]Tab[/b] — navigate suggestions (when open)
 		[b]Enter[/b] — accept highlighted suggestion (when open)
 		[b]Esc[/b] — close autocomplete (when open)
@@ -13,7 +13,12 @@ var _hint := """[b]Keyboard shortcuts[/b]
 		[b]Ctrl+Up[/b] / [b]Ctrl+Down[/b] — navigate prefix-matched history
 [i]Misc[/i]
 		[b]Enter[/b] — submit
-		[b]Ctrl+Shift+Space[/b] — expand/collapse info panel"""
+		[b]{info}[/b] — expand/collapse info panel"""
+
+
+# Deferred by the caller, so every component has registered its shortcut.
+func _print_hint(logger: _DCKitNS.Core.Tracer) -> void:
+	logger.simple_print(_hint.format(_DCKitNS.UI.shortcut_labels))
 
 
 func connect_logger(logger: _DCKitNS.Core.Tracer) -> void:
@@ -27,7 +32,7 @@ func connect_logger(logger: _DCKitNS.Core.Tracer) -> void:
 	# Hint is tied to the logger changing, so re-calling setup() with the
 	# same logger doesn't spam it.
 	if logger and logger != previous:
-		logger.simple_print(_hint)
+		_print_hint.call_deferred(logger)
 		for e in logger.get_entries():
 			_append_entry(e)
 

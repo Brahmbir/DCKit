@@ -26,6 +26,7 @@ var _widths := { } # row text -> pixel width
 func _ready() -> void:
 	if toggle_shortcut == null:
 		toggle_shortcut = _DCKitNS.UI.make_shortcut(KEY_SPACE, true)
+	_DCKitNS.UI.shortcut_labels["ac"] = toggle_shortcut.get_as_text()
 
 	hide_popup()
 	item_list.item_activated.connect(_on_item_activated)
@@ -235,6 +236,12 @@ func _on_autocomplete_need_update() -> void:
 	_end = r.get("end", _start)
 	_items = r.items
 	populate()
+	# Touch has no shortcut: the bar follows the typing.
+	if layout == Layout.HorizontalBar:
+		if has_items():
+			show_popup()
+		else:
+			hide_popup()
 
 
 func _on_scale_change(_v := 1):

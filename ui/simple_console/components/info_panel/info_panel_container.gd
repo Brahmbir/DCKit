@@ -46,6 +46,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if toggle_shortcut:
+		_DCKitNS.UI.shortcut_labels["info"] = toggle_shortcut.get_as_text()
 	_change_layout()
 	_queue_budget()
 
