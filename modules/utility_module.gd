@@ -67,7 +67,12 @@ func _wait_cmd() -> DCDefinition:
 			if ctx.is_aborted():
 				return DCResult.fail("Wait aborted.")
 
-			var timer: SceneTreeTimer = Engine.get_main_loop().create_timer(seconds)
+			var timer: SceneTreeTimer = Engine.get_main_loop().create_timer(
+				seconds,
+				true,
+				false,
+				true,
+			)
 
 			if not await ctx.wait_for(timer.timeout):
 				return DCResult.fail("Wait aborted.")

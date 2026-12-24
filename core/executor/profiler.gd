@@ -31,6 +31,48 @@ func reset() -> void:
 	_stack.clear()
 
 
+var _sessions := 0
+
+
+## Starts a profiling session and returns its root node. Sessions can nest or overlap:
+## profiling stays on until the last one ends, and each session reports only its own subtree.
+func start_session(label: String) -> ProfilerNode:
+	if _sessions == 0:
+		reset()
+	_sessions += 1
+	enabled = true
+	begin(label)
+	return _stack.back()
+
+
+## Ends a session and returns its report. `skip_root` leaves out the session's own line.
+func end_session(session: ProfilerNode, skip_root := false) -> String:
+	session.end_us = Time.get_ticks_usec()
+	_stack.erase(session)
+	var text := _report_of(session, skip_root)
+	_sessions = maxi(_sessions - 1, 0)
+	if _sessions == 0:
+		enabled = false
+		reset()
+	return text
+
+
+func _report_of(node: ProfilerNode, skip_root: bool) -> String:
+	var out: PackedStringArray = []
+	var total := 0.0
+	if skip_root:
+		if node.children.is_empty():
+			return "No profiling data."
+		for child in node.children:
+			_print(child, "", true, out)
+			total += child.total_ms()
+	else:
+		_print(node, "", true, out)
+		total = node.total_ms()
+	out.append("\nTotal: %.3f ms" % total)
+	return "\n".join(out)
+
+
 func report() -> String:
 	if roots.is_empty():
 		return "No profiling data."

@@ -655,8 +655,11 @@ func _enforce(r: DCResult, contract, index: int) -> DCResult:
 		return DCResult.fail("argument %d (%s): the command returned no value." % [index, label])
 	if not r._text.is_empty() and rules.get("type", TYPE_NIL) in [TYPE_STRING, TYPE_STRING_NAME]:
 		r.value = r._text
-	if r.value is NodePath and rules.get("type", TYPE_NIL) in [TYPE_STRING, TYPE_STRING_NAME]:
-		r.value = String(r.value)
+	if (
+		rules.get("type", TYPE_NIL) in [TYPE_STRING, TYPE_STRING_NAME]
+		and r.value != null and not (r.value is String or r.value is StringName)
+	):
+		r.value = r.value_text()
 	var err := Spec.check(r.value, rules)
 	return r if err.is_empty() else DCResult.fail("argument %d (%s): %s" % [index, label, err])
 

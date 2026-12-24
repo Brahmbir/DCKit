@@ -27,8 +27,8 @@ func _len_cmd() -> DCDefinition:
 	return _unary_string_command(
 		"str.len",
 		"Returns the number of characters in the string.",
-		func(value: String) -> String:
-			return str(value.length()),
+		func(value: String) -> int:
+			return value.length(),
 	)
 
 
@@ -110,7 +110,12 @@ func _split_cmd() -> DCDefinition:
 			var values := await _resolve_strings(ctx, 2, 3)
 			if not values.success:
 				return DCResult.fail(values.message)
-			var allow_empty := values.items.size() == 3 and values.items[2].to_lower() == "true"
+			var allow_empty := false
+			if values.items.size() == 3:
+				var flag: Variant = _DCKitNS.Literal.to_bool(values.items[2])
+				if flag == null:
+					return DCResult.fail("str.split: allow_empty must be true or false.")
+				allow_empty = flag
 			var parts := values.items[0].split(values.items[1], allow_empty)
 			return DCResult.ok(parts),
 		"Splits a string using a delimiter. Optional third argument enables empty entries when set to true.",
@@ -154,6 +159,8 @@ func _slice_cmd() -> DCDefinition:
 			if _DCKitNS.Literal.read_int(start_text) == null:
 				return DCResult.fail("str.slice: start must be an integer.")
 			var start: int = _DCKitNS.Literal.read_int(start_text)
+			if start < 0:
+				return DCResult.fail("str.slice: start cannot be negative.")
 			var length := -1
 			if values.items.size() == 3:
 				if _DCKitNS.Literal.read_int(values.items[2]) == null:

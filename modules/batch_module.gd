@@ -10,7 +10,12 @@
 ##   • When ctx.is_aborted(), the loop stops after the current line completes.
 extends DCModule
 
+const SCRIPT_CACHE_MSEC := 2000
+const MAX_SCAN_DEPTH := 8
+
 var _root_folder := ""
+var _script_cache: Array[String] = []
+var _script_cache_msec := -SCRIPT_CACHE_MSEC
 
 var _predefined_files: Dictionary[String, String] = {
 	#"init": "res://batch_file/init.txt",
@@ -111,14 +116,7 @@ func _bat() -> DCDefinition:
 			.describe("Path to the script file. Relative paths resolve from the configured root folder.")
 			.completions(
 				func() -> Array[String]:
-					var out: Array[String] = []
-
-					for alias in _predefined_files:
-						out.append(alias)
-					_collect_scripts(_root_folder, "", out)
-
-					out.sort()
-					return out,
+					return _script_names(),
 			)
 		],
 		true,
@@ -177,7 +175,23 @@ func _resolve_script_path(path: String) -> String:
 	return _root_folder.path_join(path)
 
 
-func _collect_scripts(folder: String, relative: String, out: Array[String]) -> void:
+## Script names for completion. The folder scan is cached briefly because completion asks on every keystroke.
+func _script_names() -> Array[String]:
+	var now := Time.get_ticks_msec()
+	if now - _script_cache_msec >= SCRIPT_CACHE_MSEC:
+		var out: Array[String] = []
+		for alias in _predefined_files:
+			out.append(alias)
+		_collect_scripts(_root_folder, "", out)
+		out.sort()
+		_script_cache = out
+		_script_cache_msec = now
+	return _script_cache
+
+
+func _collect_scripts(folder: String, relative: String, out: Array[String], depth := 0) -> void:
+	if depth > MAX_SCAN_DEPTH: # also stops symlink loops
+		return
 	var dir := DirAccess.open(folder)
 	if dir == null:
 		return
@@ -205,7 +219,7 @@ func _collect_scripts(folder: String, relative: String, out: Array[String]) -> v
 		var full := folder.path_join(name)
 
 		if dir.current_is_dir():
-			_collect_scripts(full, rel, out)
+			_collect_scripts(full, rel, out, depth + 1)
 		elif ext == "txt":
 			out.append("%s" % rel.get_basename())
 

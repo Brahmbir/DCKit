@@ -43,6 +43,8 @@ func _if_cmd() -> DCDefinition:
 				return DCResult.fail("Requires 2 or 3 arguments:  if (condition) (then) [else]")
 
 			var condition := await ctx.arg(0)
+			if not condition.success:
+				return condition # a failing condition is an error, not "false"
 			if _truthy(condition):
 				return await ctx.arg(1)
 
@@ -50,8 +52,9 @@ func _if_cmd() -> DCDefinition:
 				return await ctx.arg(2)
 			return _ok(_truthy(condition)),
 		"Evaluates a condition and runs one of two branches.\n"
-		+ "A result is [b]truthy[/b] when it succeeds and its value is not null, zero, "
-		+ "empty text or [code]\"false\"[/code].",
+		+ "A result is [b]truthy[/b] when its value is not null, zero, empty text, "
+		+ "[code]\"false\"[/code], [code]\"no\"[/code] or [code]\"off\"[/code].\n"
+		+ "If the condition itself fails, [b]if[/b] fails with that error and runs neither branch.",
 		[
 			DCDefinition
 			.Param
@@ -195,7 +198,7 @@ func _repeat_cmd() -> DCDefinition:
 			DCDefinition
 			.Param
 			.new("count")
-			.describe("Number of iterations. Truncated to an integer."),
+			.describe("Number of iterations. Must be a whole number."),
 			DCDefinition
 			.Param
 			.new("commands")
@@ -221,16 +224,18 @@ func _while_cmd() -> DCDefinition:
 					return DCResult.fail("While aborted.")
 				var condition := await ctx.arg(0, false)
 				if not _truthy(condition):
-					break
+					return last
 				for arg_index in range(1, ctx.arg_count()):
 					last = await ctx.arg(arg_index, false)
 					if not last.success:
 						return last
-			return last,
+			return DCResult.fail(
+				"while stopped after %d iterations: the limit was reached." % MAX_WHILE_ITERS
+			),
 		"Re-evaluates a condition before every iteration and executes one or more "
 		+ "commands while it is truthy.\n" + "Commands are executed in order each iteration.\n"
 		+ "Returns the last command result, or an empty string if the body never ran.\n"
-		+ "Hard limit: %d iterations." % MAX_WHILE_ITERS,
+		+ "Hard limit: %d iterations; reaching it fails." % MAX_WHILE_ITERS,
 		[
 			DCDefinition.Param.new("condition").describe("Re-evaluated before each iteration."),
 			DCDefinition
@@ -250,6 +255,8 @@ func _compare_values(a: Variant, b: Variant) -> bool:
 	if na != null and nb != null:
 		if na is int and nb is int:
 			return na == nb
+		if (na is float and is_nan(na)) or (nb is float and is_nan(nb)):
+			return _as_text(a) == _as_text(b) # NaN is never equal to itself as a number
 		return float(na) == float(nb)
 	return _as_text(a) == _as_text(b)
 

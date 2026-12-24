@@ -46,12 +46,9 @@ func _profile() -> DCDefinition:
 			if count == 0:
 				return DCResult.fail("Requires at least one nested command.")
 
-			_profiler.reset()
-			_profiler.enabled = true
-			# The profiler keeps a single root, so several commands are wrapped
-			# in one synthetic node. A single command is profiled as before.
-			if count > 1:
-				_profiler.begin("profile (%d commands)" % count)
+			# Each call is its own session, so nested or overlapping profile calls
+			# don't reset or switch off each other's profiling.
+			var session := _profiler.start_session("profile (%d commands)" % count)
 
 			var outputs: PackedStringArray = []
 			var failure := ""
@@ -64,11 +61,7 @@ func _profile() -> DCDefinition:
 				if not text.is_empty():
 					outputs.append(text)
 
-			if count > 1:
-				_profiler.end()
-			_profiler.enabled = false
-
-			var _report = _profiler.report()
+			var _report := _profiler.end_session(session, count == 1)
 			if not failure.is_empty():
 				return DCResult.fail("%s\n%s" % [failure, _report])
 			if outputs.is_empty():
@@ -97,7 +90,8 @@ func _help() -> DCDefinition:
 			var def := _registry.get_definition(name)
 			if def == null:
 				return DCResult.fail("Unknown command '%s'. Try 'list_cmd %s'." % [name, name])
-			return DCResult.ok(_format_help(def)),
+			var text := _format_help(def)
+			return DCResult.ok(_DCKitNS.Keywords.plain_text(text), text),
 		"Shows usage, parameters and description of a command.",
 		[
 			DCDefinition
@@ -127,11 +121,13 @@ func _list_cmd() -> DCDefinition:
 			var lines: PackedStringArray = ["%d command(s)" % defs.size(), ""]
 			for def: DCDefinition in defs:
 				var summary := def.description.get_slice("\n", 0)
+				var name := DCResult.escape(def.name)
 				if summary.is_empty():
-					lines.append(def.name)
+					lines.append(name)
 				else:
-					lines.append("%s — %s" % [def.name, summary])
-			return DCResult.ok("\n".join(lines)),
+					lines.append("%s — %s" % [name, summary]) # descriptions are BBCode
+			var text := "\n".join(lines)
+			return DCResult.ok(_DCKitNS.Keywords.plain_text(text), text),
 		"Lists registered commands. An optional query filters by name.",
 		[DCDefinition.Param.new("query").describe("Optional name or prefix, e.g. 'var'.")],
 	)
@@ -144,14 +140,18 @@ func _command_names() -> Array[String]:
 	return out
 
 
+## BBCode: names and aliases are escaped, descriptions are written as BBCode by their authors.
 func _format_help(def: DCDefinition) -> String:
-	var usage := def.name
+	var usage := "[b]%s[/b]" % DCResult.escape(def.name)
 	for p in def.params:
-		usage += " <%s%s>" % [p.name, "..." if p.is_rest else ""]
+		usage += " <%s%s>" % [DCResult.escape(p.name), "..." if p.is_rest else ""]
 
 	var lines: PackedStringArray = [usage]
 	if not def.aliases.is_empty():
-		lines.append("Aliases: %s" % ", ".join(def.aliases))
+		var aliases: PackedStringArray = []
+		for a in def.aliases:
+			aliases.append(DCResult.escape(a))
+		lines.append("Aliases: %s" % ", ".join(aliases))
 	if def.deprecated:
 		lines.append("Deprecated. %s" % def.deprecated_message)
 	if not def.description.is_empty():
@@ -161,9 +161,8 @@ func _format_help(def: DCDefinition) -> String:
 		lines.append("")
 		lines.append("Parameters:")
 		for p in def.params:
-			var line := "  %s" % p.name
+			var line := "  %s" % DCResult.escape(p.name)
 			if not p.description.is_empty():
 				line += " — %s" % p.description
 			lines.append(line)
 	return "\n".join(lines)
-#endregion
