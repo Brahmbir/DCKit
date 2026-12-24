@@ -50,6 +50,7 @@ var _fold_signal_pending: bool = false
 var _fold_tween: Tween = null
 var _fade_tween: Tween = null
 var _width_tier: int = -1
+var _panel_shown := false
 
 
 func _ready() -> void:
@@ -117,7 +118,7 @@ func _info_changed(had_info: bool) -> void:
 		return # replaced or cleared while waiting
 
 	_refresh_height()
-	if not had_info:
+	if not _panel_shown:
 		_show_panel()
 
 
@@ -233,6 +234,7 @@ func _on_fold_finished() -> void:
 
 
 func _show_panel() -> void:
+	_panel_shown = true
 	visible = true
 	_set_interactable(true)
 	_fade_tween = _restart(_fade_tween)
@@ -242,6 +244,7 @@ func _show_panel() -> void:
 
 
 func _hide_panel() -> void:
+	_panel_shown = false
 	# Stop blocking input immediately so clicks pass through during the fade.
 	_set_interactable(false)
 	_fade_tween = _restart(_fade_tween)

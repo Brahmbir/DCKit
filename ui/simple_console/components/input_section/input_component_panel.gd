@@ -171,13 +171,14 @@ func _on_submit(raw: String) -> void:
 	var text := raw.strip_edges()
 	if text.is_empty():
 		return
-	_last_submit = now
 
 	var executor := executor_ref.get_ref() as _DCKitNS.Executor.Executor
-	if executor:
-		text_edit.clear()
-		executor.run(text)
-		command_submitted.emit(text)
+	if executor == null or executor.is_running():
+		return # the text stays in the box
+	_last_submit = now
+	text_edit.accept(text)
+	executor.run(text)
+	command_submitted.emit(text)
 
 
 func _on_button_pressed() -> void:

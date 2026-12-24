@@ -94,14 +94,15 @@ func set_history_obj(new_history: _DCKitNS.UI.CommandHistory) -> void:
 
 func submit() -> void:
 	var cmd := text.strip_edges()
-	_shown = null
-	clear()
-
-	if _history != null:
-		_history.push(cmd) # ignores empty, dedupes, resets browse
-
 	if not cmd.is_empty():
 		text_submitted.emit(cmd)
+
+
+func accept(cmd: String) -> void:
+	_shown = null
+	clear()
+	if _history != null:
+		_history.push(cmd)
 
 
 # Quotes behave like brackets in a code editor, but only where that is unlikely to get in the way:

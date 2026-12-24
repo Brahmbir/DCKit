@@ -28,3 +28,7 @@ func _is_event_handle_by_auto_complete(event: InputEvent) -> bool:
 func submit():
 	_DCKitNS.not_implemented("submit")
 	pass
+
+
+func accept(_cmd: String) -> void:
+	_DCKitNS.not_implemented("accept")
