@@ -406,13 +406,20 @@ func _apply_default_ratio() -> void:
 	split.modulate.a = 0.0 # stale offsets must not render while layout settles
 	if not await _wait_frame(serial):
 		return
-	split.split_offsets = PackedInt32Array([0])
+	_set_split_offset(0)
 	if not await _wait_frame(serial):
 		return
 	_ratio_pending = false
 	var delta := _total() * _axis(_config.default_split_ratio) - _console_length()
-	split.split_offsets = PackedInt32Array([int(delta if _console_first() else -delta)])
+	_set_split_offset(int(delta if _console_first() else -delta))
 	_reveal_split(serial)
+
+
+func _set_split_offset(value: int) -> void:
+	if &"split_offsets" in split: # 4.6+
+		split.set(&"split_offsets", PackedInt32Array([value]))
+	else: # 4.5 and older
+		split.split_offset = value
 
 
 # False if this request went stale while waiting; reveals only if it is still the newest.
