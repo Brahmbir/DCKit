@@ -98,24 +98,28 @@ func _get_var() -> DCDefinition:
 	return DCDefinition.new(
 		"var.get",
 		func(ctx: DCContext) -> DCResult:
-			if ctx.arg_count() < 2:
-				return DCResult.fail("Requires two arguments: <name> <default>")
+			if ctx.arg_count() < 1:
+				return DCResult.fail("Requires a variable name: <name> [default]")
 			var r0 := await ctx.arg(0)
 			if not r0.success:
 				return r0
 			var key: String = r0.value_text()
 			if not _vars.is_valid_key(key):
 				return DCResult.fail("Invalid variable name '%s'." % key)
-			# Same path as ${key?:default}: the one resolver, nothing duplicated.
-			return await ctx.resolve_var(key, ctx.arg_ast_node(1)),
+			var fallback: Variant = ctx.arg_ast_node(1) # null when omitted
+			if fallback == null and not _vars.has(key):
+				return DCResult.ok(null)
+			# Same resolver as $name / ${name:default}, nothing duplicated.
+			return await ctx.resolve_var(key, fallback),
 		"Reads a variable like [code]$name[/code] does: live values are run and the current "
-		+ "value is returned. Returns the default when the variable does not exist.",
+		+ "value is returned. A missing variable gives the default, or null without one.\n"
+		+ "With a default, a null or empty value is replaced by it too.",
 		[
 			DCDefinition.Param.new("name").completions(_vars.get_keys),
 			DCDefinition
 			.Param
 			.new("default")
-			.describe("Returned as-is when the variable does not exist."),
+			.describe("Optional. Used when the variable is missing, null or empty."),
 		],
 	)
 
