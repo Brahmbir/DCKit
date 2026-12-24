@@ -83,8 +83,12 @@ func run(path: String, ctx: DCContext) -> DCResult:
 	file.close()
 
 	var last_result := DCResult.say("")
+	var slice_start := Time.get_ticks_usec()
 
 	for entry: ScriptLine in lines:
+		if Time.get_ticks_usec() - slice_start >= _DCKitNS.Executor.Executor.CHAIN_BUDGET_USEC:
+			await Engine.get_main_loop().process_frame
+			slice_start = Time.get_ticks_usec()
 		if ctx.is_aborted():
 			return DCResult.fail("Script '%s' aborted at line %d." % [path, entry.line_number])
 
