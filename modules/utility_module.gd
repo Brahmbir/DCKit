@@ -77,7 +77,7 @@ func _wait_cmd() -> DCDefinition:
 			if not await ctx.wait_for(timer.timeout):
 				return DCResult.fail("Wait aborted.")
 
-			return DCResult.say("Waited %s." % DCResult.escape(duration_text)),
+			return DCResult.say("Waited %s." % duration_text),
 		"Pauses execution for a duration.",
 		[DCDefinition.Param.new("duration").describe("Examples: 500ms, 2s, 1m")],
 	).as_utility()
@@ -123,7 +123,7 @@ func _time_cmd() -> DCDefinition:
 			if not result.success:
 				return DCResult.fail(_join_lines(result.full_message(), timing))
 
-			return DCResult.ok(elapsed_ms, _join_lines(result.display_text(), timing)),
+			return DCResult.ok(elapsed_ms, _join_lines(result.display_text(), timing)).rich(),
 		"Measures how long a nested command takes.",
 		[DCDefinition.Param.new("command").describe("Command to execute.")],
 		true,

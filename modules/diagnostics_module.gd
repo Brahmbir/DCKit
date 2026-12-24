@@ -91,7 +91,7 @@ func _help() -> DCDefinition:
 			if def == null:
 				return DCResult.fail("Unknown command '%s'. Try 'list_cmd %s'." % [name, name])
 			var text := _format_help(def)
-			return DCResult.ok(_DCKitNS.Keywords.plain_text(text), text),
+			return DCResult.ok(_DCKitNS.Keywords.plain_text(text), text).rich(),
 		"Shows usage, parameters and description of a command.",
 		[
 			DCDefinition
@@ -127,7 +127,7 @@ func _list_cmd() -> DCDefinition:
 				else:
 					lines.append("%s — %s" % [name, summary]) # descriptions are BBCode
 			var text := "\n".join(lines)
-			return DCResult.ok(_DCKitNS.Keywords.plain_text(text), text),
+			return DCResult.ok(_DCKitNS.Keywords.plain_text(text), text).rich(),
 		"Lists registered commands. An optional query filters by name.",
 		[DCDefinition.Param.new("query").describe("Optional name or prefix, e.g. 'var'.")],
 	)

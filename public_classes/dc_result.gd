@@ -25,6 +25,7 @@ var value: Variant
 ## Display text for the console and log. On failure, the error text.
 var message: String
 
+var _rich := false # message is BBCode
 var _has_value := true
 var _literal := false
 var _source := ""
@@ -40,7 +41,7 @@ static func ok(p_value: Variant = null, p_message := "") -> DCResult:
 
 
 ## Success with text only: nothing to hand back, and [method has_value] is false.
-## The text is shown as BBCode: wrap any user-supplied text in it with [method escape].
+## The text is shown as typed. For BBCode, chain [method rich].
 static func say(p_message: String) -> DCResult:
 	var r := _make(true, null, p_message)
 	r._has_value = false
@@ -50,6 +51,12 @@ static func say(p_message: String) -> DCResult:
 ## Failure. Scripts see no value, only the error text.
 static func fail(p_message := "") -> DCResult:
 	return _make(false, null, p_message)
+
+
+## Shows [member message] as BBCode. Wrap anything untrusted inside it with [method escape].
+func rich() -> DCResult:
+	_rich = true
+	return self
 
 
 # Executor only: a bare word the parser kept as a string.
@@ -110,7 +117,7 @@ func display_text() -> String:
 	if not success:
 		return escape(full_message())
 	if not message.is_empty():
-		return message
+		return message if _rich else escape(message)
 	if _has_value and value == null:
 		return _NULL_TEXT
 	return value_text().replace("[", "[lb]")

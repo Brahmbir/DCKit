@@ -262,6 +262,10 @@ func log_error(msg: Variant, details: String = "") -> void:
 
 func log_help(msg: Variant, details: String = "") -> void:
 	_tracer.help(msg, details)
+
+
+func log_rich(bbcode: String, details: String = "") -> void:
+	_tracer.rich(bbcode, details)
 #endregion
 
 
@@ -362,7 +366,7 @@ func _report_read_failure(key: String, message: String) -> void:
 	if _read_warned.get(key, "") == message:
 		return # one warning per variable and message, not one per read
 	_read_warned[key] = message
-	_tracer.warn(DCResult.escape("get_var('%s') failed: %s" % [key, message]))
+	_tracer.warn("get_var('%s') failed: %s" % [key, message])
 #endregion
 
 

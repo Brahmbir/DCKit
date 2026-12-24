@@ -39,6 +39,10 @@ func log_error(msg: Variant, details: String = "") -> void:
 
 func log_help(msg: Variant, details: String = "") -> void:
 	pass
+
+
+func log_rich(bbcode: String, details: String = "") -> void:
+	pass
 #endregion
 
 

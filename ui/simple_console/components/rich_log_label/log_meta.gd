@@ -36,6 +36,12 @@ static func classify(meta: Variant) -> Kind:
 
 
 static func is_path(s: String) -> bool:
+	# No network shares: even the exists check can contact the server.
+	if (
+		s.replace("\\", "/").begins_with("//")
+		or (s.begins_with("file://") and not s.begins_with("file:///"))
+	):
+		return false
 	if not (s.is_absolute_path() or s.begins_with("file://")):
 		return false
 	var g := to_global(s)
@@ -56,7 +62,7 @@ static func open(meta: Variant) -> bool:
 		Kind.URL:
 			OS.shell_open(str(meta))
 		Kind.PATH:
-			OS.shell_open(to_global(str(meta)))
+			OS.shell_show_in_file_manager(to_global(str(meta)), false) # reveal, never launch
 		_:
 			return false
 	return true

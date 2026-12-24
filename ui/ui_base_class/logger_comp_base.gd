@@ -18,7 +18,7 @@ var _hint := """[b]Keyboard shortcuts[/b]
 
 # Deferred by the caller, so every component has registered its shortcut.
 func _print_hint(logger: _DCKitNS.Core.Tracer) -> void:
-	logger.simple_print(_hint.format(_DCKitNS.UI.shortcut_labels))
+	logger.rich(_hint.format(_DCKitNS.UI.shortcut_labels), "", "")
 
 
 func connect_logger(logger: _DCKitNS.Core.Tracer) -> void:

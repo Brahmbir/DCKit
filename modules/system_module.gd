@@ -42,7 +42,7 @@ func _sys_info_cmd() -> DCDefinition:
 				]
 			)
 
-			return DCResult.say("\n".join(output)),
+			return DCResult.say("\n".join(output)).rich(),
 		"Displays Godot engine, operating system, build and renderer information.",
 		[],
 		true,
@@ -82,7 +82,7 @@ func _perf_cmd() -> DCDefinition:
 				% Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 			)
 
-			return DCResult.say("\n".join(output)),
+			return DCResult.say("\n".join(output)).rich(),
 		"Displays performance monitor values. Optionally specify one monitor.",
 		[
 			DCDefinition
@@ -193,7 +193,7 @@ func _tree_cmd() -> DCDefinition:
 			if lines.size() >= MAX_TREE_LINES:
 				lines.append("... Output truncated.")
 
-			return DCResult.say("\n".join(lines)),
+			return DCResult.say("\n".join(lines)).rich(),
 		"Dumps the scene tree. Optionally specify a node path and maximum depth.",
 		[
 			DCDefinition
@@ -264,7 +264,7 @@ func _orphans_cmd() -> DCDefinition:
 					)
 				)
 
-			return DCResult.ok(found_ids, "\n".join(output)),
+			return DCResult.ok(found_ids, "\n".join(output)).rich(),
 		"Lists nodes that are not inside the active scene tree (debug builds only).",
 		[],
 		true,

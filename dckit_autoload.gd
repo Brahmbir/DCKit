@@ -95,7 +95,7 @@ func abort() -> void:
 
 
 #region Logger API
-## Log text is shown as BBCode. Wrap untrusted text (player names, chat, file contents) in DCResult.escape().
+## Log text is shown as typed, except through [method log_rich].
 func log_info(msg: Variant, details: String = "") -> void:
 	if _guard():
 		return
@@ -118,6 +118,13 @@ func log_help(msg: Variant, details: String = "") -> void:
 	if _guard():
 		return
 	_backend.log_help(msg, details)
+
+
+## Logs BBCode. Wrap untrusted parts in DCResult.escape().
+func log_rich(bbcode: String, details: String = "") -> void:
+	if _guard():
+		return
+	_backend.log_rich(bbcode, details)
 #endregion
 
 

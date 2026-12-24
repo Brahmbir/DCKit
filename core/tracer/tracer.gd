@@ -45,7 +45,7 @@ func open_session() -> void:
 # Write API. `details` is optional short context (tooltip + log file, cut to
 # LogEntry.DETAILS_LIMIT). The executor passes its breadcrumb here.
 func simple_print(text: String) -> void:
-	_add("LOG", "", text)
+	_add("LOG", "", DCResult.escape(text))
 
 
 func log_command(raw: String, details: String = "") -> void:
@@ -61,19 +61,24 @@ func log_result(result: DCResult, details: String = "") -> void:
 
 
 func info(msg: Variant, details: String = "") -> void:
-	_add("LOG", "INFO", str(msg), details)
+	_add("LOG", "INFO", DCResult.escape(str(msg)), details)
 
 
 func warn(msg: Variant, details: String = "") -> void:
-	_add("LOG", "WARN", str(msg), details)
+	_add("LOG", "WARN", DCResult.escape(str(msg)), details)
 
 
 func error(msg: Variant, details: String = "") -> void:
-	_add("LOG", "ERROR", str(msg), details)
+	_add("LOG", "ERROR", DCResult.escape(str(msg)), details)
 
 
 func help(msg: Variant, details: String = "") -> void:
-	_add("LOG", "HELP", str(msg), details)
+	_add("LOG", "HELP", DCResult.escape(str(msg)), details)
+
+
+## The only log call that reads BBCode. Never pass it untrusted text unescaped.
+func rich(bbcode: String, details: String = "", level: String = "INFO") -> void:
+	_add("LOG", level, bbcode, details)
 
 
 func clear() -> void:
