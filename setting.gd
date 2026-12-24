@@ -30,6 +30,7 @@ const WINDOW_EDGE = "window_edge"
 const DEFAULT_CANVAS_LAYER = "default_canvas_layer"
 
 const BATCH_DIR = "batch_directory"
+const BATCH_ALLOW_OUTSIDE_ROOT = "batch_allow_outside_root"
 
 const DEFAULT_FONT_SCALE = "scale/default_font_scale"
 const DEFAULT_SPACE_SCALE = "scale/default_space_scale"
@@ -107,6 +108,8 @@ static func register_dckit_settings():
 	declare_setting(MODULES_SYSTEM, true, TYPE_BOOL)
 
 	declare_setting(BATCH_DIR, "res://batch_file", TYPE_STRING, PROPERTY_HINT_GLOBAL_DIR)
+	# Off by default: bat only runs scripts inside the batch directory.
+	declare_setting(BATCH_ALLOW_OUTSIDE_ROOT, false, TYPE_BOOL)
 
 	declare_setting(
 		DEFAULT_FONT_SCALE,
@@ -233,6 +236,10 @@ static func is_module_enabled(key: String) -> bool:
 #region Batch Directory setting Getter
 static func get_batch_directory() -> String:
 	return get_setting(BATCH_DIR, "res://batch_file") as String
+
+
+static func get_batch_allow_outside_root() -> bool:
+	return get_setting(BATCH_ALLOW_OUTSIDE_ROOT, false) as bool
 #endregion
 
 

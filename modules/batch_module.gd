@@ -48,7 +48,17 @@ func register_file_alias(name: String, file_path: String) -> void:
 #            ctx.run_nested(), so they share this command's call stack (log
 #            ancestry) and abort scope (ctx.is_aborted()).
 func run(path: String, ctx: DCContext) -> DCResult:
+	var requested := path
 	path = _resolve_script_path(path)
+
+	if not _is_allowed(requested, path):
+		return DCResult.fail(
+			(
+				"'%s' is outside the batch folder. Turn on the 'batch_allow_outside_root' "
+				+ "project setting to run scripts from other locations."
+			)
+			% requested
+		)
 
 	if not FileAccess.file_exists(path):
 		return DCResult.fail("File not found '%s'." % path)
@@ -108,7 +118,9 @@ func _bat() -> DCDefinition:
 			return await run(r0.value_text(), ctx),
 		"Executes a [b]bat.txt[/b] script file line by line.\n\n"
 		+ "Lines beginning with [code]#[/code] are comments. "
-		+ "Nested [b]bat[/b] calls are fully supported.",
+		+ "Nested [b]bat[/b] calls are fully supported.\n"
+		+ "Scripts must be inside the batch folder unless the "
+		+ "[code]batch_allow_outside_root[/code] project setting is on.",
 		[
 			DCDefinition
 			.Param
@@ -152,6 +164,21 @@ func _resolve_batch_root(path: String) -> String:
 
 
 # INTERNAL
+## Scripts must sit inside the batch folder (".." and absolute paths included), unless the
+## project setting allows more. File aliases are registered by game code, so they are trusted.
+## Symlinks are not resolved, so a link inside the folder can still point outside it.
+func _is_allowed(requested: String, resolved: String) -> bool:
+	if _predefined_files.has(requested) or _DCKitSetting.get_batch_allow_outside_root():
+		return true
+	var root := _normalized(_root_folder)
+	return not root.is_empty() and _normalized(resolved).begins_with(root + "/")
+
+
+static func _normalized(path: String) -> String:
+	var clean := path.replace("\\", "/").simplify_path().trim_suffix("/")
+	return clean.to_lower() if OS.get_name() == "Windows" else clean
+
+
 func _resolve_script_path(path: String) -> String:
 	if _predefined_files.has(path):
 		path = _predefined_files[path]
