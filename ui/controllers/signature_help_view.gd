@@ -14,6 +14,7 @@ var current_index: int = -1
 # Single-entry cache: the cursor stays on one definition for many keystrokes.
 var _cached_def = null
 var _cached_info: _DCKitNS.UI.Signature.SignatureInfo = null
+var _focus_key := [] # what focus_changed was last emitted for
 
 
 func update(scope: DCAnalysisResult.Scope) -> void:
@@ -44,6 +45,7 @@ func update(scope: DCAnalysisResult.Scope) -> void:
 		return
 
 	if current_info != _cached_info:
+		_focus_key = []
 		current_info = _cached_info
 		current_index = index
 		definition_changed.emit(current_info)
@@ -113,6 +115,12 @@ func _update_focus(scope: DCAnalysisResult.Scope) -> void:
 			label = "key"
 		DCAnalysisResult.Scope.Kind.DICT_VALUE:
 			label = "value of '%s'" % scope.key
+	var key := []
+	if not label.is_empty():
+		key = [label, scope.target_spec(), scope.used_keys.duplicate()]
+	if key == _focus_key:
+		return
+	_focus_key = key
 	var info: _DCKitNS.UI.Signature.SpecInfo = null
 	if not label.is_empty():
 		info = _spec_info(scope.target_spec())
@@ -161,4 +169,5 @@ func _clear() -> void:
 		return
 	current_info = null
 	current_index = -1
+	_focus_key = []
 	definition_changed.emit(null)

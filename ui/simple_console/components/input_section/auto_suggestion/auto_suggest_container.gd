@@ -20,6 +20,7 @@ var _start := 0
 var _items: Array = [] # Array[_DCKitNS.Core.AutoComplete.CompletionItem]
 
 var _end := 0
+var _widths := { } # row text -> pixel width
 
 
 func _ready() -> void:
@@ -28,6 +29,7 @@ func _ready() -> void:
 
 	hide_popup()
 	item_list.item_activated.connect(_on_item_activated)
+	item_list.gui_input.connect(_on_list_hover)
 
 	_DCKitNS.UI.mobile_layout.get_scales().font_changed.connect(_on_scale_change)
 	_DCKitNS.UI.mobile_layout.get_scales().space_changed.connect(_on_scale_change)
@@ -62,6 +64,7 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 			hide_popup()
 		NOTIFICATION_THEME_CHANGED:
+			_widths.clear()
 			if is_node_ready() and item_list:
 				_tint_icons()
 
@@ -72,8 +75,7 @@ func populate() -> void:
 	_selected_index = 0
 
 	for item: _DCKitNS.Core.AutoComplete.CompletionItem in _items:
-		var idx := item_list.add_item(_row_text(item), _icon_for(item.kind))
-		item_list.set_item_tooltip(idx, _DCKitNS.Keywords.plain_text(item.detail))
+		item_list.add_item(_row_text(item), _icon_for(item.kind))
 
 	if layout == Layout.PopUp:
 		_fit_popup_height()
@@ -280,7 +282,10 @@ func _fit_popup_width() -> void:
 	var font_size := item_list.get_theme_font_size("font_size")
 	var w := 0.0
 	for item in _items:
-		w = maxf(w, font.get_string_size(_row_text(item), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+		var text := _row_text(item)
+		if not _widths.has(text):
+			_widths[text] = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		w = maxf(w, _widths[text])
 	var panel := item_list.get_theme_stylebox("panel")
 	w += item_list.fixed_icon_size.x + item_list.get_theme_constant("icon_margin")
 	w += panel.get_margin(SIDE_LEFT) + panel.get_margin(SIDE_RIGHT) if panel else 0.0
@@ -290,6 +295,15 @@ func _fit_popup_width() -> void:
 
 	item_list.fixed_column_width = clampf(w, min_w, max_w)
 	item_list.custom_minimum_size.x = minf(w, min_w)
+
+
+# Tooltips are built on first hover, not for every row on every keystroke.
+func _on_list_hover(event: InputEvent) -> void:
+	if not event is InputEventMouseMotion:
+		return
+	var i := item_list.get_item_at_position(event.position, true)
+	if i >= 0 and i < _items.size() and item_list.get_item_tooltip(i).is_empty():
+		item_list.set_item_tooltip(i, _DCKitNS.Keywords.plain_text(_items[i].detail))
 
 
 func _icon_for(kind) -> Texture2D:

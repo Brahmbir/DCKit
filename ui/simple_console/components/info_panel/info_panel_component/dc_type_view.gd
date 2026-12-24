@@ -17,6 +17,7 @@ const GAP_PART_ROWS := 0.3 # between parts
 const RULE_HEIGHT := 1
 const RULE_ALPHA := 0.6
 
+var _stamp := []
 var _info: Sig.TypeInfo = null
 
 
@@ -25,8 +26,31 @@ func show_type(info: Sig.TypeInfo) -> void:
 	_rebuild()
 
 
+# Every theme value the view bakes into its children.
+func _theme_stamp() -> Array:
+	var out := [_em(10.0)]
+	for role in [
+		"text",
+		"text_dim",
+		"text_muted",
+		"text_strong",
+		"primary",
+		"primary_soft",
+		"primary_bg",
+		"success",
+		"warning",
+		"special",
+		"border",
+	]:
+		out.append(_c(role))
+	return out
+
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_THEME_CHANGED and _info != null and is_node_ready():
+	if (
+		what == NOTIFICATION_THEME_CHANGED and _info != null
+		and is_node_ready() and _theme_stamp() != _stamp
+	):
 		_rebuild.call_deferred()
 
 
@@ -38,6 +62,7 @@ func _ready() -> void:
 
 
 func _rebuild() -> void:
+	_stamp = _theme_stamp()
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()

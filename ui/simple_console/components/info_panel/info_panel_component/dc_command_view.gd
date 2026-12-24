@@ -21,6 +21,7 @@ const CORNER_RADIUS := 3
 const BANNER_BG_ALPHA := 0.1
 const FOCUS_USED_ALPHA := 0.5
 
+var _stamp := []
 var _info: Sig.CommandInfo = null
 var _rows: Array[Row] = []
 var _usage: RichTextLabel = null
@@ -44,8 +45,9 @@ func show_command(info: Sig.CommandInfo) -> void:
 
 ## Marks the argument at `index` (-1 for none). Returns its panel so the host can scroll to it.
 func set_active(index: int) -> Control:
-	_active = index
-	_style()
+	if index != _active:
+		_active = index
+		_style()
 	for r in _rows:
 		if r.info.index == index:
 			return r.panel
@@ -65,12 +67,36 @@ func _ready() -> void:
 		_rebuild()
 
 
+# Every theme value the view bakes into its children.
+func _theme_stamp() -> Array:
+	var out := [_em(10.0)]
+	for role in [
+		"text",
+		"text_dim",
+		"text_muted",
+		"text_strong",
+		"primary",
+		"primary_soft",
+		"primary_bg",
+		"success",
+		"warning",
+		"special",
+		"border",
+	]:
+		out.append(_c(role))
+	return out
+
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_THEME_CHANGED and _info != null and is_node_ready():
+	if (
+		what == NOTIFICATION_THEME_CHANGED and _info != null
+		and is_node_ready() and _theme_stamp() != _stamp
+	):
 		_rebuild.call_deferred()
 
 
 func _rebuild() -> void:
+	_stamp = _theme_stamp()
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
@@ -152,33 +178,39 @@ func _style() -> void:
 			var role := "primary_soft" if p.index == _active else "text_dim"
 			bits.append("[color=%s]%s[/color]" % [_hex(role), label])
 		var head := _esc(_info.title) + " " if _info.title != "" else ""
-		_usage.text = "[code][b][color=%s]%s[/color][/b]%s[/code]" % [
-			_hex("text_strong"),
-			head,
-			" ".join(bits),
-		]
+		_set_text(
+			_usage,
+			"[code][b][color=%s]%s[/color][/b]%s[/code]"
+			% [_hex("text_strong"), head, " ".join(bits)],
+		)
 
 	for r in _rows:
 		var active := r.info.index == _active
 		var p := r.info
 		var hint := p.spec.type if p.spec != null and p.spec.type != "" else ""
-		r.head.text = "[code][b][color=%s]%s[/color][/b][/code]%s%s" % [
+		var line := "[code][b][color=%s]%s[/color][/b][/code]%s%s" % [
 			_hex("text_strong" if active else "text"),
 			_esc(p.name) + ("…" if p.is_rest else ""),
 			("  [color=%s]%s[/color]" % [_hex("text_muted"), _esc(hint)]) if hint != "" else "",
 			("  [color=%s]suggests[/color]" % _hex("success")) if p.has_suggestions else "",
 		]
+		_set_text(r.head, line)
 		if r.desc:
-			r.desc.text = "[color=%s]%s[/color]" % [
-				_hex("text" if active else "text_dim"),
-				p.description,
-			]
+			var role := "text" if active else "text_dim"
+			_set_text(r.desc, "[color=%s]%s[/color]" % [_hex(role), p.description])
 		if r.spec:
 			var t := _notes(p.spec)
 			if active and _focus != null:
 				t += _focus_detail()
-			r.spec.text = t.strip_edges()
-		r.panel.add_theme_stylebox_override("panel", _bar(active))
+			_set_text(r.spec, t.strip_edges())
+		if r.panel.get_meta(&"active", null) != active:
+			r.panel.set_meta(&"active", active)
+			r.panel.add_theme_stylebox_override("panel", _bar(active))
+
+
+func _set_text(label: RichTextLabel, text: String) -> void:
+	if label.text != text:
+		label.text = text
 
 
 # Suggestions and fields of a spec, without the type (the heading already shows it).
